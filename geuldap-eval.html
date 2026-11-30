@@ -632,7 +632,13 @@
           <div style="font-size:11.5px; color:#999; margin-top:4px;">① 사진에서 글 추출 → ② 번호가 빠졌거나 잘못 인식됐으면 직접 (1), (2)처럼 괄호숫자로 채워 넣고(①②로 쳐도 됨) "번호·삭제표시 정리" 버튼을 눌러주세요. 마지막 번호(예: 가장 큰 번호) 뒤에 적힌 내용은 그 뒤에 나오는 모든 글이 전부 그 번호 자리에 삽입됩니다. (삭제표시는 추출 단계에서 이미 반영됩니다)</div>
         </div>
       </div>
-      <div style="margin-top:20px; display:flex; gap:8px; flex-wrap:wrap;">
+      <div style="margin-top:16px;">
+        <label style="display:flex; align-items:flex-start; gap:6px; font-weight:normal; background:#f1faf4; border:1px solid #bfe3cc; border-radius:8px; padding:10px 12px; font-size:13px; cursor:pointer;">
+          <input type="checkbox" id="quickMode" style="width:auto; margin-top:3px;" onchange="setQuickMode(this.checked)">
+          <span>⚡ <b>빠른 등록</b> — AI 평가 없이 글만 바로 올려요. 맞춤법·띄어쓰기를 이미 다 고친 글일 때 사용하세요. 단락(빈 줄)만 정리해서 등록하고, 점수·총평은 만들지 않아요.</span>
+        </label>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn btn-primary" id="evalBtn" onclick="evaluateAndAutoSave()">🤖 AI 평가 시작</button>
         <button class="btn btn-primary" id="reevalAutoSaveBtn" style="display:none; background:#4a7c59;" onclick="reevaluateAndAutoSave()">🔄 재평가 후 자동 등록</button>
       </div>
@@ -2397,7 +2403,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v8.75';
+  const APP_VERSION = 'v8.77';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2618,7 +2624,9 @@
     'v8.73 — [변경] 상승을 더 어렵게: 점수 컷을 넘어도 새 급수 자체의 정답률이 70% 미만이면 그 급수로 인정하지 않음(어휘·문해력 공용)',
     'v8.73b — [신규] "✅ 할 일" 탭 — 메모하듯 적고 체크, 기한·중요(⭐) 표시, 기한 지남 강조, 완료 목록 접기, 탭에 남은 개수 표시, 서버 저장(집·학원 공유)',
     'v8.74 — [신규] 수납 관리의 "🎓 특강 수납" 단추 — 특강 등록(재원생/재원생 외 비용·기간·수납월), 신청자 추가, 납부 체크·입금일·방법·금액 수정, 수납 요약줄에 특강별 청구·수납·미납 표시. 정규 수업료와 분리 저장',
-    'v8.75 — [신규] 특강 수납 영수증 — 납부 체크된 신청자 줄의 "🧾 영수증"으로 교습비등영수증(별지 제24호 양식, 과정명=특강·교습기간=특강 기간) 발급·인쇄, 일련번호는 정규 영수증과 이어서 부여하고 재인쇄해도 같은 번호'
+    'v8.75 — [신규] 특강 수납 영수증 — 납부 체크된 신청자 줄의 "🧾 영수증"으로 교습비등영수증(별지 제24호 양식, 과정명=특강·교습기간=특강 기간) 발급·인쇄, 일련번호는 정규 영수증과 이어서 부여하고 재인쇄해도 같은 번호',
+    'v8.76 — [신규] 글 업로드 "⚡ 빠른 등록"(기본 켜짐) — AI 평가 없이 글만 바로 등록(이미 맞춤법·띄어쓰기를 고친 글). 단락(빈 줄)만 정리하고, 한 덩어리 긴 글만 AI로 단락 나눔(글자 변경 시 취소). 점수·총평 없이 📝로 표시, 평가 기록 그래프·성장리포트에서는 제외, 학부모 보고서·수정 재평가는 그대로 사용 가능',
+    'v8.77 — [수정] AI 평가 오류 대응: 응답이 깨지거나 잘리거나 점수 항목이 빠지면 최대 3번 자동 재시도(앞뒤 군더더기 제거 후 JSON 추출), 오류 안내 문구 개선. 빠른 등록은 기본 꺼짐으로 변경(원래대로 AI 평가)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -11018,7 +11026,52 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     const on = document.getElementById('readingOnlyMode').checked;
     document.getElementById('writingContentGroup').style.display = on ? 'none' : '';
     document.getElementById('photoUploadGroup').style.display = on ? 'none' : '';
-    document.getElementById('evalBtn').textContent = on ? '📖 독서 기록 저장' : '🤖 AI 평가 시작';
+    updateEvalBtnLabel();
+  }
+  // ===== v8.76: 빠른 등록(AI 평가 없이 단락만 정리해 바로 저장) =====
+  function quickOn() { const c = document.getElementById('quickMode'); return !!(c && c.checked) && !editingRecordId; }
+  function setQuickMode(v) { try { localStorage.setItem('glQuick', v ? '1' : '0'); } catch (e) {} updateEvalBtnLabel(); }
+  function updateEvalBtnLabel() {
+    const ro = document.getElementById('readingOnlyMode').checked;
+    document.getElementById('evalBtn').textContent = ro ? '📖 독서 기록 저장' : (quickOn() ? '⚡ 바로 등록 (단락 정리)' : '🤖 AI 평가 시작');
+  }
+  // 한 덩어리로 붙어 있는 긴 글만 AI로 단락을 나눈다(글자는 한 글자도 바꾸지 못하게 검증, 어긋나면 그대로 둠)
+  async function splitParagraphsKeepText(text) {
+    const base = formatStudentTextForKakao(text);
+    if (/\n\s*\n/.test(base) || base.length < 250) return base;
+    try {
+      const raw = await callGemini('다음 학생 글을 의미 흐름에 맞게 단락으로 나누세요. 단락 사이는 빈 줄(줄바꿈 두 번)로 구분하고, 한 단락은 2~5문장으로 하세요. 글자·띄어쓰기·맞춤법·문장부호는 절대 고치지 말고 단락 나누기만 하세요. 설명 없이 글만 출력하세요.\n\n' + base);
+      const out = String(raw).replace(/```[a-z]*|```/g, '').trim();
+      if (out.replace(/\s+/g, '') === base.replace(/\s+/g, '')) return out.replace(/\n{3,}/g, '\n\n');
+    } catch (e) { console.log('단락 나누기 AI 실패:', e); }
+    return base;
+  }
+  async function quickSaveRecord() {
+    if (!selectedStudent) { alert('학생을 선택해주세요'); return; }
+    const content = document.getElementById('writingContent').value.trim();
+    if (!content) { alert('글 내용을 입력해주세요'); return; }
+    const dateVal = document.getElementById('writingDate').value;
+    setLoading(true, '단락을 정리하고 등록하는 중...');
+    try {
+      const formatted = await splitParagraphsKeepText(content);
+      const topic = document.getElementById('writingTopic').value.trim();
+      const id = Date.now().toString();
+      let photoUrls = [];
+      if (uploadedImages.length && window._fbReady) {
+        try { photoUrls = await window._uploadPhotos(selectedStudent.id, id, uploadedImages); } catch (e) { console.error('사진 업로드 오류:', e); }
+      }
+      const r = { id, studentId: selectedStudent.id, studentName: selectedStudent.name, grade: selectedStudent.grade, type: document.getElementById('writingType').value, topic: topic,
+        genre: document.getElementById('writingGenre').value, title: topic || '(제목 없음)', date: dateVal ? new Date(dateVal).toLocaleDateString('ko-KR') : new Date().toLocaleDateString('ko-KR'),
+        content: content, correctedContent: formatted, noEval: true, completionStatus: '완성', scores: {}, totalScore: 0, summary: '', strengths: [], improvements: [], encouragement: '', compare: '',
+        nextGoal: '', parentComments: [], photoUrls: photoUrls };
+      _records.push(r);
+      localStorage.setItem('gr', JSON.stringify(_records));
+      if (window._fbReady) await window._add(window._col(window._db, 'geuldap_records'), r).catch(console.error);
+      await syncReadingFromRecord(r);
+      setLoading(false);
+      alert('등록했어요! (AI 평가 없이 단락만 정리해서 저장)');
+      resetUpload(); renderStudents();
+    } catch (e) { setLoading(false); alert('등록 오류: ' + e.message); }
   }
 
   // 책만 읽고 글은 안 쓴 경우: AI 평가 없이 참고 도서/주제·장르만으로 바로 저장한다(글쓰기 평가 기록에는 남지 않고 독서 기록에만 쌓임).
@@ -11051,16 +11104,30 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     const type = document.getElementById('writingType').value;
     const topic = document.getElementById('writingTopic').value;
     const dateVal = document.getElementById('writingDate').value;
-    const prevRecs = _records.filter(r=>r.studentId===selectedStudent.id && !r.readingOnly).slice(-3);
+    const prevRecs = _records.filter(r=>r.studentId===selectedStudent.id && !r.readingOnly && !r.noEval).slice(-3);
     const prevInfo = prevRecs.length>0 ? '이전 글: '+prevRecs.map(r=>`[${r.date}] ${r.totalScore}점`).join(', ') : '첫 번째 글';
     setLoading(true,'AI가 글을 분석하고 있습니다...');
     document.getElementById('evalResult').style.display='none';
     try {
       const prompt = `당신은 22년 경력의 국어 교사입니다. ${selectedStudent.grade} 학생의 ${type} 글을, 그 학년 눈높이에 맞춰 정직하고 구체적으로, 그러나 아이가 자신감을 잃지 않도록 따뜻한 태도로 평가해주세요.\n\n채점 기준: 점수는 '완성된 작가의 글'이 아니라 '${selectedStudent.grade} 또래 학생의 평균적인 글'을 기준(약 78~82점)으로 삼아 후하게 매기세요. 또래 대비 잘한 점이 있으면 그만큼 높게 주고, 부족한 점이 있어도 사소한 흠 때문에 점수를 크게 깎지 마세요. 아이들이 점수를 보고 의욕을 잃지 않도록, 애매하면 낮은 쪽보다 높은 쪽으로 판단하세요.\n채점 항목에 맞춤법·오타는 절대 포함하지 마세요. 사진으로 옮겨 적는 과정(OCR)에서 손글씨가 실제와 다르게 읽혔을 가능성이 있어, 맞춤법·오타 지적은 부정확하고 아이에게 억울할 수 있습니다. strengths·improvements·summary 어디에서도 맞춤법·띄어쓰기·오타를 언급하지 마세요.\n피드백 원칙: strengths(잘된 점)는 반드시 이 글에서 실제로 찾을 수 있는 구체적인 부분을 근거로 들어 작성하고, improvements(아쉬운 점)는 비난이 아니라 다음에 시도해볼 만한 방향으로 제시하세요(맞춤법 관련 내용 제외). encouragement(한마디)는 학생을 진심으로 격려하는 내용으로 작성하세요. 학생을 부를 때는 성을 빼고 이름만 불러주세요(예: 학생 이름이 '구아라'면 '구아라야'가 아니라 '아라야'로).\n\ncorrectedContent: 아래 [학생 글]의 띄어쓰기와 명백한 맞춤법 오류만 조용히 자연스럽게 고친 전체 글입니다(이건 지적이 아니라 그냥 매끄럽게 다듬는 용도입니다). 문장 내용, 표현, 문체는 절대 바꾸지 마세요. 단락은 반드시 보존하고, 단락과 단락 사이는 빈 줄(줄바꿈 두 번)로 구분하세요. 원문에 단락 구분이 없거나 줄이 문장 중간에서 끊겨 있으면 내용의 흐름에 맞춰 자연스럽게 단락을 나누고(문단당 2~5문장), 문장 중간의 줄바꿈은 없애 한 문장이 한 줄로 이어지게 하세요.\n\nimprovementExample(다음 글에 바로 쓸 수 있는 첨삭 예시 — 아이가 직접 봅니다): [학생 글] 안에서 표현이 평이하거나 더 생생하게 쓸 수 있는 문장을 딱 1개만 원문 그대로 골라서 original에 넣고, 같은 의미를 살리면서 더 좋은 표현으로 다듬은 문장을 improved에 넣으세요. 맞춤법 교정이 아니라 표현력·구체성을 살리는 방향으로 고치세요(예: 막연한 감정 표현을 구체적인 장면 묘사로, 단조로운 서술을 생생한 표현으로). 그리고 문장 전체를 다시 읽지 않아도 뭐가 바뀌었는지 한눈에 보이도록, original 중에서 실제로 바뀐 부분만 짧게 그대로 잘라내 originalHighlight에 넣고, improved 중에서 그 자리에 해당하는 새로운 표현만 짧게 잘라내 improvedHighlight에 넣으세요(둘 다 반드시 original/improved 문장 안에 토씨 하나 안 틀리고 그대로 들어있는 부분 문자열이어야 하며, 문장 전체를 넣지 말고 정말 바뀐 낱말·구절만 넣을 것). reason에는 왜 이렇게 바꾸면 더 좋은지 아이 눈높이로 한 문장 설명을 넣으세요. 반드시 [학생 글]에 실제로 있는 문장을 그대로 인용하세요(지어내지 말 것).\n\nnextGoal(다음 글쓰기 목표 — 아이가 직접 봅니다): 이 글 전체에서 반복되는 패턴 하나를 찾아(예: 접속사를 계속 같은 것만 씀, 문장이 다 비슷한 길이임, 대화 없이 서술만 이어짐 등) 다음 글을 쓸 때 딱 하나만 신경 쓰면 되는 짧고 구체적인 목표 한 문장으로 만드세요. 친근한 말투로("다음 글에서는 ~해보세요" 식) 작성하고, 너무 많은 걸 요구하지 말고 정말 한 가지만 담으세요.\n\nteacherParagraphGuide(선생님만 보는 지도 참고용 — 학생·학부모에게는 절대 보여주지 않습니다): 이 글을 보고 조금이라도 더 보완하면 좋겠다 싶은 부분이 있으면 작성하세요(또래 평균과 비교해서 판단할 필요 없이, 선생님이 직접 보고 판단할 것이므로 사소한 것도 괜찮습니다). correctedContent 전체 글을 그대로 사용하되, 내용을 보강하면 좋을 자리(단락과 단락 사이, 또는 한 단락 안에서 설명이 빈약한 지점)에 《 》 기호로 감싼 안내 문구를 끼워 넣어 하나의 완성된 문자열로 만드세요. 절대로 완성된 문장을 대신 써주지 말고, 그 자리에 어떤 내용을 어느 정도 분량으로 쓰면 좋을지만 구체적으로 안내하세요(예: 《 이 자리에 그때 느꼈던 감정을 2~3문장으로 구체적으로 써보세요 》, 《 이 자리에 그 상황을 더 자세히 묘사하는 문장을 2~3개 추가해보세요 》, 《 이 자리에 왜 그렇게 생각했는지 이유를 1~2문장 덧붙여보세요 》). 한 글에 2~4개 정도만 넣고, 이미 충분히 잘 쓴 글이면 빈 문자열("")로 두세요.\n\nparentComments: 학부모님께 이 학생의 글에 대해 전달할 만한 구체적인 코멘트 문장을 5~8개 만들어주세요. 정중한 습니다체로, 이 글에서 실제로 확인할 수 있는 내용을 근거로 들어 작성하세요(추상적인 칭찬 금지, 맞춤법·오타 언급 금지). 잘된 점, 흥미로운 시도 등 긍정적인 내용 위주로 섞어서 만드세요. 아쉬운 점이나 개선이 필요한 부분을 언급할 때는 학부모에게 '~하면 좋겠습니다', '~연습을 추천합니다'처럼 학부모가 직접 지도해야 하는 것처럼 쓰지 말고, '앞으로 ~하도록 지도하겠습니다', '~부분을 좀 더 살펴보겠습니다', '~하도록 도와주겠습니다'처럼 선생님이 주도적으로 지도하겠다는 어투로 작성하세요. 선생님이 이 중 마음에 드는 것만 골라 학부모에게 보낼 예정이니, 각 문장은 그 자체로 완결된 하나의 코멘트여야 합니다.\n\n학생: ${selectedStudent.name} (${selectedStudent.grade})\n글 종류: ${type}${topic?'\n주제: '+topic:''}\n${prevInfo}\n\n[학생 글]\n${content}\n\n아래 JSON 형식으로만 응답하세요:\n{"title":"글 제목","scores":{"논리성":점수,"소재참신성":점수,"어휘풍부성":점수,"문장구성력":점수,"표현다양성":점수,"주제일관성":점수,"감수성창의성":점수},"strengths":["잘된 점1","잘된 점2","잘된 점3"],"improvements":["아쉬운 점1","아쉬운 점2"],"summary":"전체 총평 3-4문장","compare":"이전 글과 비교 또는 앞으로 방향","encouragement":"학생에게 한마디","correctedContent":"띄어쓰기·맞춤법만 고치고 단락을 빈 줄로 구분한 전체 글","improvementExample":{"original":"원문에서 그대로 인용한 문장","originalHighlight":"original 중 실제로 바뀐 짧은 부분","improved":"더 좋게 다듬은 문장","improvedHighlight":"improved 중 새로 바뀐 짧은 부분","reason":"왜 이렇게 바꾸면 좋은지 한 문장"},"nextGoal":"다음 글쓰기 목표 한 문장","teacherParagraphGuide":"선생님 전용 단락 보완 가이드가 삽입된 전체 글(필요 없으면 빈 문자열)","parentComments":["코멘트1","코멘트2","코멘트3","코멘트4","코멘트5"]}`;
 
-      const rawText = await callGemini(prompt);
-      const text = rawText.replace(/```json|```/g,'').trim();
-      currentEval = JSON.parse(text);
+      // v8.77: 평가 오류가 자주 나서 — AI 응답이 잘렸거나 JSON이 깨졌거나 서버가 잠깐 막힌 경우 최대 3번까지 자동으로 다시 시도한다
+      let lastErr = null; currentEval = null;
+      for (let attempt = 0; attempt < 3 && !currentEval; attempt++) {
+        try {
+          if (attempt) setLoading(true, 'AI 응답이 불안정해서 다시 시도하는 중... (' + (attempt + 1) + '/3)');
+          const rawText = await callGemini(prompt);
+          let text = rawText.replace(/```json|```/g,'').trim();
+          const a = text.indexOf('{'), b = text.lastIndexOf('}');
+          if (a < 0 || b <= a) throw new Error('AI 응답이 JSON 형식이 아니거나 중간에 잘렸어요');
+          text = text.slice(a, b + 1);
+          const parsed = JSON.parse(text);
+          const sc = parsed.scores;
+          if (!sc || typeof sc !== 'object' || !Object.keys(sc).length || Object.values(sc).some(function(v) { return typeof v !== 'number' || isNaN(v); })) throw new Error('AI 응답에 점수 항목이 빠졌어요');
+          currentEval = parsed;
+        } catch (err) { lastErr = err; console.log('평가 시도 ' + (attempt + 1) + ' 실패:', err); }
+      }
+      if (!currentEval) throw lastErr || new Error('AI 응답을 받지 못했어요');
       currentEval.studentId = selectedStudent.id;
       currentEval.studentName = selectedStudent.name;
       currentEval.grade = selectedStudent.grade;
@@ -11072,7 +11139,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
       currentEval.totalScore = Math.round(Object.values(currentEval.scores).reduce((a,b)=>a+b,0)/7*10)/10;
       currentEval.parentComments = (currentEval.parentComments || []).map(t => ({ text: t, checked: false }));
       renderEval();
-    } catch(e) { alert('평가 오류: '+e.message); }
+    } catch(e) { currentEval = null; alert('평가 오류: '+e.message+'\n\n(3번 자동으로 다시 시도했어요. 잠시 뒤 다시 눌러 보시고, 계속되면 이 메시지를 알려주세요.)'); }
     setLoading(false);
   }
 
@@ -11576,7 +11643,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     document.getElementById('recordListTitle').textContent=`${s.name} 평가 기록 (${recs.length}편)`;
 
     // 성장 리포트 영역 초기화
-    const writingRecs = recs.filter(r=>!r.readingOnly);
+    const writingRecs = recs.filter(r=>!r.readingOnly && !r.noEval);
     document.getElementById('growthReportSection').style.display = recs.length>0 ? 'block' : 'none';
     document.getElementById('growthReportBody').innerHTML = writingRecs.length>=2
       ? '기록이 2편 이상 쌓이면, 꾸준히 좋아지는 점과 계속 반복되는 아쉬운 점을 AI가 정리해드려요. 버튼을 눌러주세요.'
@@ -11606,11 +11673,11 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     document.getElementById('recordList').innerHTML = filtered.map((r)=>{
       const i = recs.indexOf(r);
       const prev = recs[i+1];
-      const diff = (prev && !r.readingOnly && !prev.readingOnly) ? (r.totalScore-prev.totalScore).toFixed(1) : null;
+      const diff = (prev && !r.readingOnly && !prev.readingOnly && !r.noEval && !prev.noEval) ? (r.totalScore-prev.totalScore).toFixed(1) : null;
       const ch = diff===null?'':(diff>0?`<span class="record-change up">▲${diff}</span>`:`<span class="record-change down">▼${Math.abs(diff)}</span>`);
       const status = r.completionStatus || '완성';
       const statusBadge = `<span style="font-size:11px; color:#fff; background:${status==='완성'?'#4a7c59':'#c0392b'}; padding:2px 7px; border-radius:8px; margin-left:6px;">${status}</span>`;
-      const scoreCell = r.readingOnly ? `<div class="record-score" style="font-size:20px;">📖</div>` : `<div class="record-score">${r.totalScore}</div>`;
+      const scoreCell = r.readingOnly ? `<div class="record-score" style="font-size:20px;">📖</div>` : r.noEval ? `<div class="record-score" style="font-size:20px;" title="AI 평가 없이 등록">📝</div>` : `<div class="record-score">${r.totalScore}</div>`;
       return `<div class="record-item" onclick="openRecordDetail('${r.id}')"><div class="record-date">${r.date}</div><div><div class="record-title">${r.title}${statusBadge}</div><div style="font-size:12px;color:#888;">${r.type}</div></div>${ch}${scoreCell}</div>`;
     }).join('');
   }
@@ -11618,7 +11685,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
   // ===== 점수 추이 그래프 (오래된 글 → 최신 글 순) =====
   function renderGrowthChart(recsNewestFirst) {
     const section = document.getElementById('growthChartSection');
-    const recs = [...recsNewestFirst].reverse().filter(r=>!r.readingOnly); // 오래된 순, 독서만 기록한 항목은 점수가 없어 제외
+    const recs = [...recsNewestFirst].reverse().filter(r=>!r.readingOnly && !r.noEval); // 오래된 순, 독서만 기록한 항목은 점수가 없어 제외
     if (recs.length < 2) { section.style.display = 'none'; return; }
     section.style.display = 'block';
     const W = 640, H = 160, PAD = 30;
@@ -11662,7 +11729,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     const to = document.getElementById('growthReportTo').value;
     const fromDate = from ? new Date(from + 'T00:00:00') : null;
     const toDate = to ? new Date(to + 'T23:59:59') : null;
-    let recs = _records.filter(r=>r.studentId===id && !r.readingOnly);
+    let recs = _records.filter(r=>r.studentId===id && !r.readingOnly && !r.noEval);
     if (fromDate) recs = recs.filter(r => { const d = parseRecordDate(r.date); return d && d >= fromDate; });
     if (toDate) recs = recs.filter(r => { const d = parseRecordDate(r.date); return d && d <= toDate; });
     recs = recs.sort((a,b)=> (a.id > b.id ? 1 : -1));
@@ -11700,6 +11767,14 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
       document.getElementById('recordDetailImprovementCard').style.display = 'none';
       document.getElementById('recordDetailParagraphGuideCard').style.display = 'none';
       document.getElementById('recordDetailContent').textContent = '';
+    } else if (r.noEval) {
+      document.getElementById('recordDetailHeader').innerHTML = `<div class="eval-student">${r.studentName} · ${r.grade||''} · ${r.type||''}</div><div class="eval-title">📝 ${r.title||''}</div><div class="eval-date">${r.date}</div>`;
+      document.getElementById('recordDetailScoreGrid').innerHTML = '';
+      document.getElementById('recordDetailSummary').innerHTML = `<div class="eval-text">AI 평가 없이 글만 등록한 항목입니다(단락만 정리). 평가가 필요하면 아래 "수정·재평가"를 누르세요.</div>`;
+      document.getElementById('recordDetailCompare').innerHTML = '';
+      document.getElementById('recordDetailImprovementCard').style.display = 'none';
+      document.getElementById('recordDetailParagraphGuideCard').style.display = 'none';
+      document.getElementById('recordDetailContent').textContent = r.correctedContent || r.content || '';
     } else {
       document.getElementById('recordDetailHeader').innerHTML = evalHeaderHTML(r);
       document.getElementById('recordDetailScoreGrid').innerHTML = scoreGridHTML(r.scores);
@@ -11774,6 +11849,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
   // 보고 나서 "💾 기록 저장"을 따로 눌러야 했는데, 그 단계를 없애고 자동으로 저장한다.
   // 재평가(reevaluateAndAutoSave)에서 이미 쓰던 것과 같은 패턴이라 안전하다.
   async function evaluateAndAutoSave() {
+    if (!document.getElementById('readingOnlyMode').checked && quickOn()) { await quickSaveRecord(); return; }
     await evaluateWriting();
     if (!currentEval) return; // 평가 실패 시(예: 글 내용 비어있음) 중단
     await saveRecord();
@@ -11786,6 +11862,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
   }
 
   // ===== 리셋 =====
+  (function() { try { setTimeout(function() { const c = document.getElementById('quickMode'); if (c) { c.checked = localStorage.getItem('glQuick') === '1'; updateEvalBtnLabel(); } }, 0); } catch (e) {} })();
   function resetUpload() {
     document.getElementById('writingContent').value='';
     document.getElementById('writingTopic').value='';
@@ -11796,8 +11873,8 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     document.getElementById('reevalAutoSaveBtn').style.display='none';
     document.getElementById('reevalAutoSaveHint').style.display='none';
     document.getElementById('readingOnlyMode').checked = false;
-    toggleReadingOnlyMode();
     uploadedImages=[]; currentEval=null; editingRecordId=null;
+    toggleReadingOnlyMode();
     window.scrollTo(0,0);
   }
 
