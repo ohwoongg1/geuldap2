@@ -2411,7 +2411,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v8.80';
+  const APP_VERSION = 'v8.81';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2637,7 +2637,8 @@
     'v8.77 — [수정] AI 평가 오류 대응: 응답이 깨지거나 잘리거나 점수 항목이 빠지면 최대 3번 자동 재시도(앞뒤 군더더기 제거 후 JSON 추출), 오류 안내 문구 개선. 빠른 등록은 기본 꺼짐으로 변경(원래대로 AI 평가)',
     'v8.78 — [신규] 시간표 "🕐 1시간30분·2시간 수업이 가능한 요일·시간 찾기" — 운영 시간 안에서 정원 여유(또는 빈 시간) 기준으로 90분·120분 수업 시작 가능 구간을 요일별로 정리',
     'v8.79 — [개선] 수업 가능 시간 찾기: 운영 시간 입력 없이 월·화·목·금 14~19시, 수 16~19시로 고정, 시간표를 열면 바로 표시',
-    'v8.80 — [개선] 수업 가능 시간 찾기에 토요일(9:30~12:00, 14:30~17:00 중학생반) 추가'
+    'v8.80 — [개선] 수업 가능 시간 찾기에 토요일(9:30~12:00, 14:30~17:00 중학생반) 추가',
+    'v8.81 — [신규] 수업 가능 시간 찾기에 "⚠️ 조건부 가능" 추가 — 정원을 넘는(정원+1명) 시간이 30분 이하이고 그 이상 넘치지 않는 시작 시각을 주황색으로 따로 표시'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3693,6 +3694,7 @@
     const HOURS = { '월': [[14 * 60, 19 * 60]], '화': [[14 * 60, 19 * 60]], '수': [[16 * 60, 19 * 60]], '목': [[14 * 60, 19 * 60]], '금': [[14 * 60, 19 * 60]], '토': [[9 * 60 + 30, 12 * 60], [14 * 60 + 30, 17 * 60]] };
     const days = TIMETABLE_DAYS.filter(function(d) { return HOURS[d]; });
     const ok = function(day, t) { const c = concurrentCountAt(withTimeEntries, day, t); return mode === 'empty' ? c === 0 : c < cap; };
+    const LIMIT_OVER = 30; // 정원+1명이 되는 시간이 이 분수 이하면 "조건부 가능"으로 따로 알려 준다
     const section = function(D) {
       const lines = days.map(function(d) {
         const runs = [];
@@ -3707,11 +3709,30 @@
         const txt = runs.length ? runs.map(function(r) {
           return '<span style="display:inline-block; background:#eaf3ec; color:#2f5d41; border-radius:6px; padding:2px 8px; margin:2px 4px 2px 0;"><b>' + minToHHMM(r.a) + '~' + minToHHMM(r.b) + '</b> 사이 <span style="font-size:12px;">(시작 ' + minToHHMM(r.a) + (r.b - D > r.a ? '~' + minToHHMM(r.b - D) : '') + ' 가능' + (mode === 'cap' ? ' · 남는 자리 최소 ' + r.seat + '명' : '') + ')</span></span>';
         }).join('') : '<span style="color:#aaa;">가능한 시간 없음</span>';
-        return '<div style="padding:5px 0; border-bottom:1px solid #f0f0f0;"><b style="display:inline-block; width:34px;">' + d + '</b>' + txt + '</div>';
+        // 조건부: 정원을 넘는(정원+1명) 순간이 합쳐서 30분 이하이고 그 이상 넘치지 않는 시작 시각 — 정원 여유 기준일 때만
+        let extra = '';
+        if (mode === 'cap') {
+          const tight = [];
+          HOURS[d].forEach(function(win) {
+            let a = null, lo = 0, hi = 0, last = null;
+            for (let st = win[0]; st + D <= win[1]; st += 10) {
+              let over = 0, bad = false;
+              for (let t = st; t < st + D; t += 10) { const c = concurrentCountAt(withTimeEntries, d, t); if (c > cap) bad = true; else if (c === cap) over += 10; }
+              const good = !bad && over > 0 && over <= LIMIT_OVER;
+              if (good) { if (a === null) { a = st; lo = over; hi = over; } lo = Math.min(lo, over); hi = Math.max(hi, over); last = st; }
+              else if (a !== null) { tight.push({ a: a, b: last, lo: lo, hi: hi }); a = null; }
+            }
+            if (a !== null) tight.push({ a: a, b: last, lo: lo, hi: hi });
+          });
+          if (tight.length) extra = '<div style="margin:2px 0 4px 34px;">' + tight.map(function(r) {
+            return '<span style="display:inline-block; background:#fff4e0; color:#b35c00; border-radius:6px; padding:2px 8px; margin:2px 4px 2px 0; font-size:13px;">⚠️ 시작 <b>' + minToHHMM(r.a) + (r.b > r.a ? '~' + minToHHMM(r.b) : '') + '</b> <span style="font-size:12px;">(' + (cap + 1) + '명 겹침 ' + (r.lo === r.hi ? r.lo : r.lo + '~' + r.hi) + '분)</span></span>';
+          }).join('') + '</div>';
+        }
+        return '<div style="padding:5px 0; border-bottom:1px solid #f0f0f0;"><b style="display:inline-block; width:34px;">' + d + '</b>' + txt + extra + '</div>';
       }).join('');
       return '<div style="margin-bottom:14px;"><div style="font-weight:700; color:#0d6b6b; margin:4px 0;">' + (D === 90 ? '1시간30분 수업' : D === 120 ? '2시간 수업' : D + '분 수업') + '</div>' + lines + '</div>';
     };
-    box.innerHTML = '<div style="font-size:12px; color:#888; margin-bottom:8px;">' + (mode === 'empty' ? '수업이 하나도 없는 시간' : '정원 ' + cap + '명 미만인 시간(수업 중에도 자리가 있으면 가능)') + ' 기준</div>' + section(90) + section(120);
+    box.innerHTML = '<div style="font-size:12px; color:#888; margin-bottom:8px;">' + (mode === 'empty' ? '수업이 하나도 없는 시간' : '정원 ' + cap + '명 미만인 시간(수업 중에도 자리가 있으면 가능)') + ' 기준' + (mode === 'cap' ? ' · <span style="color:#b35c00;">⚠️ 주황색 = 정원을 넘는 시간이 30분 이하(' + (cap + 1) + '명이 잠깐 겹침)인 조건부 가능 시각</span>' : '') + '</div>' + section(90) + section(120);
   }
   function minToHHMM(m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
 
