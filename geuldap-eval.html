@@ -2324,7 +2324,7 @@
     if (window._fbWriteReady()) {
       // 표준 시험지도 대상에 포함: 예전엔 빠져 있어서, 서버 저장이 조용히 실패한 시험지가 이 컴퓨터
       // 로컬에만 남아 있으면 free-test.html(서버만 조회)에서 "진단 문항 준비 중"이 뜨는 문제가 있었다.
-      const healTargets = [['geuldap_students', window._students], ['geuldap_vocab_records', window._vocabRecords], ['geuldap_materials', window._materials], ['geuldap_vocab_standard_tests', window._vocabStandardTests]];
+      const healTargets = [['geuldap_students', window._students], ['geuldap_leads', window._leads], ['geuldap_vocab_records', window._vocabRecords], ['geuldap_materials', window._materials], ['geuldap_vocab_standard_tests', window._vocabStandardTests]];
       window._healFailures = [];
       for (const [collName, arr] of healTargets) {
         const serverIds = serverIdSets[collName];
@@ -2414,7 +2414,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v8.88';
+  const APP_VERSION = 'v8.89';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2648,7 +2648,8 @@
     'v8.85 — [신규] 시간표 "🕐 30분 단위로 보기" 체크 — 요일 × 30분 칸마다 그 시간에 있는 모든 학생 이름·인원·여유를 중복 표시(투입 가능 시간 확인용). 상담용 출력 2장의 시간표와 같은 표를 공유',
     'v8.86 — [신규] 30분 단위 시간표(이름 포함) "🖨️ 이 표 인쇄" — A4 세로 1장, 내부 확인용(학부모 상담용 2장과 별개)',
     'v8.87 — [수정] 30분 시간표의 "여유"가 신규 등록 가능으로 오해되던 문제 — 칸마다 그 시각에 1시간30분·2시간 수업을 시작하면 되는지(○가능/△30분 이하 7명째/✕정원 찬 시간과 겹침/–운영 시간 넘김) 표시',
-    'v8.88 — [수정] 30분 시간표·상담용 2장 인쇄가 용지 여백 설정(없음/기본)에 따라 작게·왼쪽으로 쏠려 나오던 문제 — 여백을 프로그램이 직접 잡고(@page 0 + 안쪽 여백) 한 장 맞춤 후 가로를 꽉 채움, 브라우저 머리글·바닥글도 안 찍힘'
+    'v8.88 — [수정] 30분 시간표·상담용 2장 인쇄가 용지 여백 설정(없음/기본)에 따라 작게·왼쪽으로 쏠려 나오던 문제 — 여백을 프로그램이 직접 잡고(@page 0 + 안쪽 여백) 한 장 맞춤 후 가로를 꽉 채움, 브라우저 머리글·바닥글도 안 찍힘',
+    'v8.89 — [버그 수정] 상담 등록이 "등록 안 되는" 문제 — 상담 등록·수정·삭제·무료진단 전환이 느리게 켜지는 window._fbReady 기준이라 앱을 켜자마자 등록하면 이 컴퓨터에만 저장되고 서버엔 안 올라가 다른 기기·새로고침 후 사라져 보였음 → window._fbWriteReady()로 교체, 로컬에만 남은 기존 상담도 다음 로그인 때 서버로 자동 복구(healTargets에 geuldap_leads 추가)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3218,7 +3219,7 @@
     };
     window._leads.push(lead);
     localStorage.setItem('gl', JSON.stringify(window._leads));
-    if (window._fbReady) window._add(window._col(window._db,'geuldap_leads'), lead).catch(console.error);
+    if (window._fbWriteReady && window._fbWriteReady()) window._add(window._col(window._db,'geuldap_leads'), lead).catch(console.error);
     closeLeadModal();
     renderLeads();
   }
@@ -3458,7 +3459,7 @@
     l.source = document.getElementById('leadDetailSource').value;
     document.getElementById('leadDetailTitle').textContent = l.name + ' 상담 상세';
     localStorage.setItem('gl', JSON.stringify(window._leads));
-    if (window._fbReady) await withWriteRetry(() => window._updateByFieldId('geuldap_leads', l.id, { name: l.name, phone: l.phone, grade: l.grade, source: l.source }), '상담 기본정보');
+    if (window._fbWriteReady && window._fbWriteReady()) await withWriteRetry(() => window._updateByFieldId('geuldap_leads', l.id, { name: l.name, phone: l.phone, grade: l.grade, source: l.source }), '상담 기본정보');
     alert('기본정보가 저장되었습니다.');
     renderLeads();
   }
@@ -3476,7 +3477,7 @@
     l.consultations.push(entry);
     if (entry.nextDate && l.status !== 'registered' && l.status !== 'declined') l.status = 'followup';
     localStorage.setItem('gl', JSON.stringify(window._leads));
-    if (window._fbReady) window._updateByFieldId('geuldap_leads', l.id, { consultations: l.consultations, status: l.status }).catch(console.error);
+    if (window._fbWriteReady && window._fbWriteReady()) window._updateByFieldId('geuldap_leads', l.id, { consultations: l.consultations, status: l.status }).catch(console.error);
     openLeadDetail(l.id);
   }
 
@@ -3485,7 +3486,7 @@
     if (!l) return;
     l.status = document.getElementById('leadDetailStatus').value;
     localStorage.setItem('gl', JSON.stringify(window._leads));
-    if (window._fbReady) window._updateByFieldId('geuldap_leads', l.id, { status: l.status }).catch(console.error);
+    if (window._fbWriteReady && window._fbWriteReady()) window._updateByFieldId('geuldap_leads', l.id, { status: l.status }).catch(console.error);
   }
 
   async function copyLeadMessage() {
@@ -3518,7 +3519,7 @@
     if (!confirm(`${l.name} 상담 기록을 삭제할까요?`)) return;
     window._leads = window._leads.filter(x=>x.id!==currentLeadId);
     localStorage.setItem('gl', JSON.stringify(window._leads));
-    if (window._fbReady) window._deleteByFieldId('geuldap_leads', currentLeadId).catch(console.error);
+    if (window._fbWriteReady && window._fbWriteReady()) window._deleteByFieldId('geuldap_leads', currentLeadId).catch(console.error);
     document.getElementById('leadDetailModal').classList.remove('open');
     currentLeadId = null;
     renderLeads();
@@ -6494,7 +6495,7 @@ ${a.name}`;
       if (lead) {
         lead.status = 'registered';
         localStorage.setItem('gl', JSON.stringify(window._leads));
-        if (window._fbReady) window._updateByFieldId('geuldap_leads', lead.id, { status: 'registered' }).catch(console.error);
+        if (window._fbWriteReady && window._fbWriteReady()) window._updateByFieldId('geuldap_leads', lead.id, { status: 'registered' }).catch(console.error);
       }
       convertingLeadId = null;
     }
