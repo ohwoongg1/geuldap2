@@ -910,7 +910,7 @@
         </span>
       </div>
       <div style="font-size:12px; color:#888; margin-bottom:12px;">학생 등록/수정에서 입력한 수업 요일·시각을 기준으로 자동 정리됩니다. 시각을 입력하지 않은 학생은 표 아래에 따로 모아 보여드려요. 각 시각 칸 위에 그 순간 실제로 겹치는 인원수(위에서 정하신 정원 기준)가 함께 표시돼요 — 시작 시각이 달라도 시간이 겹치면 포함됩니다.</div>
-      <label style="display:flex; align-items:center; gap:6px; font-size:13px; margin:0 0 10px; cursor:pointer; font-weight:600; color:#0d6b6b;"><input type="checkbox" id="ttSlotView" style="width:auto;" onchange="renderTimetable()"> 🕐 30분 단위로 보기 <span style="font-weight:400; color:#888;">(그 시간대에 있는 모든 학생 이름을 칸마다 중복 표시 — 어느 시간에 몇 명이 있고 투입 가능한지 한눈에)</span></label>
+      <label style="display:flex; align-items:center; gap:6px; font-size:13px; margin:0 0 10px; cursor:pointer; font-weight:600; color:#0d6b6b;"><input type="checkbox" id="ttSlotView" style="width:auto;" onchange="renderTimetable()"> 🕐 30분 단위로 보기 <span style="font-weight:400; color:#888;">(그 시간대에 있는 모든 학생 이름을 칸마다 중복 표시 — 어느 시간에 몇 명이 있고 투입 가능한지 한눈에)</span> <button type="button" class="btn btn-secondary btn-sm" onclick="event.preventDefault(); printSlotTimetable();" style="margin-left:6px;">🖨️ 이 표 인쇄</button></label>
       <div id="ttSlotBox" style="display:none; overflow-x:auto;"></div>
       <div id="ttGridWrap" style="overflow-x:auto;">
         <table id="timetableGrid" style="border-collapse:collapse; width:100%; font-size:13px;"></table>
@@ -2414,7 +2414,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v8.85';
+  const APP_VERSION = 'v8.86';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2645,7 +2645,8 @@
     'v8.82 — [신규] 상담용 2장 출력 — 1장: 1시간30분 주2회·2시간 주1회 등록 가능 시간(월화목금 14~19시, 수 16~19시, 토 중학생반) + 30분 안팎 7명 겹침은 ⚠️ 코멘트 / 2장: 시간표(30분 칸 인원·정원 여유, 기본은 이름 없이 인원수만, "이름 표시" 선택). 시간표 탭과 수납 관리 두 곳에 단추',
     'v8.83 — [신규] "앞으로 더 받을 수 있는 인원" 계산 — 정원 이내로 가상 학생을 채워 넣어 주2회(1시간30분)·주1회(2시간) 각각 약 몇 명인지 시간표 "가능 시간 찾기" 위와 상담용 1장에 표시',
     'v8.84 — [개선] 상담용 시간표 칸에 "신규 시작 불가/2시간 시작 불가" 표시(운영 시간 안에 끝나지 않는 시각의 "여유" 오해 방지)',
-    'v8.85 — [신규] 시간표 "🕐 30분 단위로 보기" 체크 — 요일 × 30분 칸마다 그 시간에 있는 모든 학생 이름·인원·여유를 중복 표시(투입 가능 시간 확인용). 상담용 출력 2장의 시간표와 같은 표를 공유'
+    'v8.85 — [신규] 시간표 "🕐 30분 단위로 보기" 체크 — 요일 × 30분 칸마다 그 시간에 있는 모든 학생 이름·인원·여유를 중복 표시(투입 가능 시간 확인용). 상담용 출력 2장의 시간표와 같은 표를 공유',
+    'v8.86 — [신규] 30분 단위 시간표(이름 포함) "🖨️ 이 표 인쇄" — A4 세로 1장, 내부 확인용(학부모 상담용 2장과 별개)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3786,6 +3787,20 @@
     }).join('');
     const hdr = '<tr><th style="background:#0d6b6b; color:#fff; border:1px solid #0d6b6b; padding:7px;">시간</th>' + days.map(function(d) { return '<th style="background:#0d6b6b; color:#fff; border:1px solid #0d6b6b; padding:7px;">' + d + (d === '토' ? '<div style="font-size:10px; font-weight:400;">중학생반</div>' : '') + '</th>'; }).join('') + '</tr>';
     return '<table style="width:100%; border-collapse:collapse;">' + hdr + tbody + '</table>';
+  }
+  // 30분 단위 시간표(학생 이름 포함) 한 장 인쇄 — 내부 확인용
+  function printSlotTimetable() {
+    const { withTimeEntries } = getTimetableEntries(); const cap = getTimetableCapacity();
+    const d0 = new Date(); const dateText = d0.getFullYear() + '. ' + (d0.getMonth() + 1) + '. ' + d0.getDate() + '. 기준';
+    const html = '<html><head><meta charset="utf-8"><title>30분 단위 시간표</title><style>@page { size: A4 portrait; margin: 10mm; } *{ box-sizing:border-box; } body{ font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; margin:0; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } td,th{ line-height:1.25; } @media screen { body{ padding:16px; } }</style></head><body>' +
+      '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:5px; margin-bottom:8px;"><div><div style="font-size:10px; letter-spacing:3px; color:#999;">' + escapeHtml(vocabAcademyName()) + '</div><div style="font-size:20px; font-weight:800; color:#0d6b6b;">30분 단위 시간표 <span style="font-size:12px; font-weight:400; color:#888;">(그 시간에 수업 중인 학생 전체)</span></div></div><div style="font-size:11px; color:#888;">' + dateText + '</div></div>' +
+      ttSlotTableHtml(true, withTimeEntries, cap, false) +
+      '<div style="margin-top:6px; font-size:10px; color:#777;"><span style="background:#e6f4ea; padding:1px 6px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 6px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 6px;">정원 마감</span> <span style="background:#f8d7d3; padding:1px 6px;">초과</span> <span style="background:#f0f0f0; padding:1px 6px;">수업 없는 시간</span> · 정원 ' + cap + '명 · 한 학생이 여러 칸에 걸치면 칸마다 이름이 나옵니다 · 학생 이름이 들어 있으니 상담 자리에서 학부모께 보여드리지 마세요.</div></body></html>';
+    const w = window.open('', '_blank');
+    if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
+    w.document.write(html); w.document.close();
+    // 이름이 많아 한 장을 넘으면 A4 한 장(세로 277mm ≈ 1047px)에 맞게 줄인다
+    setTimeout(function() { try { w.document.body.style.width = Math.floor(190 / 25.4 * 96) + 'px'; const h = w.document.body.scrollHeight, avail = Math.floor(277 / 25.4 * 96) - 4; if (h > avail) w.document.body.style.zoom = String(Math.max(0.5, avail / h)); w.print(); } catch (e) {} }, 400);
   }
   // 상담용 2장 출력: 1장=등록 가능 시간 안내(주2회 1시간30분 · 주1회 2시간), 2장=시간표(기본은 학생 이름 없이 인원수만)
   function printConsultSheet() {
