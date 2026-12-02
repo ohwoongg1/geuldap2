@@ -3809,8 +3809,20 @@
     const w = window.open('', '_blank');
     if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
     w.document.write(html); w.document.close();
-    // 이름이 많아 한 장을 넘으면 A4 한 장(세로 277mm ≈ 1047px)에 맞게 줄인다
-    setTimeout(function() { try { w.document.body.style.width = Math.floor(190 / 25.4 * 96) + 'px'; const h = w.document.body.scrollHeight, avail = Math.floor(277 / 25.4 * 96) - 4; if (h > avail) w.document.body.style.zoom = String(Math.max(0.5, avail / h)); w.print(); } catch (e) {} }, 400);
+    // 이름이 많아 한 장을 넘으면 A4 한 장(세로 277mm ≈ 1047px)에 맞게 줄인다. 줄인 만큼 폭을 늘려 가로를 꽉 채운다(글자가 불필요하게 작아지지 않게)
+    setTimeout(function() {
+      try {
+        const bd = w.document.body, pageW = Math.floor(190 / 25.4 * 96), avail = Math.floor(277 / 25.4 * 96) - 6;
+        let z = 1;
+        for (let i = 0; i < 6; i++) {
+          bd.style.zoom = String(z); bd.style.width = Math.floor(pageW / z) + 'px';
+          const hh = bd.scrollHeight; // zoom 적용 후 높이
+          if (hh <= avail) { if (i === 0 || hh >= avail * 0.93) break; z = Math.min(1, z * avail / hh); continue; }
+          z = Math.max(0.5, z * avail / hh * 0.995);
+        }
+        w.print();
+      } catch (e) { try { w.print(); } catch (e2) {} }
+    }, 400);
   }
   // 상담용 2장 출력: 1장=등록 가능 시간 안내(주2회 1시간30분 · 주1회 2시간), 2장=시간표(기본은 학생 이름 없이 인원수만)
   function printConsultSheet() {
