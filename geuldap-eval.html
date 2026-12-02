@@ -2414,7 +2414,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v8.89';
+  const APP_VERSION = 'v8.90';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2649,7 +2649,8 @@
     'v8.86 — [신규] 30분 단위 시간표(이름 포함) "🖨️ 이 표 인쇄" — A4 세로 1장, 내부 확인용(학부모 상담용 2장과 별개)',
     'v8.87 — [수정] 30분 시간표의 "여유"가 신규 등록 가능으로 오해되던 문제 — 칸마다 그 시각에 1시간30분·2시간 수업을 시작하면 되는지(○가능/△30분 이하 7명째/✕정원 찬 시간과 겹침/–운영 시간 넘김) 표시',
     'v8.88 — [수정] 30분 시간표·상담용 2장 인쇄가 용지 여백 설정(없음/기본)에 따라 작게·왼쪽으로 쏠려 나오던 문제 — 여백을 프로그램이 직접 잡고(@page 0 + 안쪽 여백) 한 장 맞춤 후 가로를 꽉 채움, 브라우저 머리글·바닥글도 안 찍힘',
-    'v8.89 — [버그 수정] 상담 등록이 "등록 안 되는" 문제 — 상담 등록·수정·삭제·무료진단 전환이 느리게 켜지는 window._fbReady 기준이라 앱을 켜자마자 등록하면 이 컴퓨터에만 저장되고 서버엔 안 올라가 다른 기기·새로고침 후 사라져 보였음 → window._fbWriteReady()로 교체, 로컬에만 남은 기존 상담도 다음 로그인 때 서버로 자동 복구(healTargets에 geuldap_leads 추가)'
+    'v8.89 — [버그 수정] 상담 등록이 "등록 안 되는" 문제 — 상담 등록·수정·삭제·무료진단 전환이 느리게 켜지는 window._fbReady 기준이라 앱을 켜자마자 등록하면 이 컴퓨터에만 저장되고 서버엔 안 올라가 다른 기기·새로고침 후 사라져 보였음 → window._fbWriteReady()로 교체, 로컬에만 남은 기존 상담도 다음 로그인 때 서버로 자동 복구(healTargets에 geuldap_leads 추가)',
+    'v8.90 — [수정] 전체 시간표 인쇄 시 표 아래 테두리가 잘리던 문제 — 용지 여백 0 + 자체 여백, 실제 A4 인쇄 영역 크기에 맞춰 자동 축소(zoom)하고 내용이 적으면 테두리가 용지 끝까지 채워지도록 변경'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3637,10 +3638,10 @@
     const studentCount = new Set(withTimeEntries.map(function(e) { return e.name; })).size;
     const d0 = new Date(); const dateText = d0.getFullYear() + '. ' + (d0.getMonth() + 1) + '. ' + d0.getDate() + '. 기준';
     const H = orient === 'landscape' ? '188mm' : '275mm';
-    const html = '<html><head><meta charset="utf-8"><title>글답 전체 시간표</title><style>@page { size: A4 ' + orient + '; margin: 10mm; } *{ box-sizing:border-box; } body{ font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; margin:0; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .wrap{ height:' + H + '; overflow:hidden; } .sheet{ min-height:' + H + '; display:flex; flex-direction:column; border:2.5px double #0d6b6b; padding:12px 16px; transform-origin:0 0; } table{ border-collapse:collapse; width:100%; flex:1; table-layout:fixed; } th:first-child{ width:78px; }</style></head><body><div class="wrap"><div class="sheet" id="sheet">' +
+    const html = '<html><head><meta charset="utf-8"><title>글답 전체 시간표</title><style>@page { size: A4 ' + orient + '; margin: 0; } *{ box-sizing:border-box; } html,body{ margin:0; } body{ padding:10mm; font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .sheet{ display:flex; flex-direction:column; border:2.5px double #0d6b6b; padding:12px 16px; } table{ border-collapse:collapse; width:100%; flex:1; table-layout:fixed; } th:first-child{ width:78px; } @media screen { body{ padding:16px; } }</style></head><body><div id="wr"><div class="sheet" id="sheet">' +
       '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #0d6b6b; padding-bottom:8px; margin-bottom:10px;"><div><div style="font-size:11px; color:#999; letter-spacing:2px;">GEULDAP KOREAN READING &amp; ESSAY ACADEMY</div><div style="font-size:24px; font-weight:800; color:#0d6b6b;">' + escapeHtml(vocabAcademyName()) + ' <span style="font-size:18px; font-weight:700; color:#333;">수업 시간표</span></div></div><div style="text-align:right; font-size:12px; color:#777;">' + dateText + '<br>재원생 ' + studentCount + '명</div></div>' +
       '<table><tr><th style="background:#0d6b6b; color:#fff; border:1px solid #0d6b6b; font-size:' + fs + 'px;">시간</th>' + dayHead + '</tr>' + rows + '</table>' + noTime +
-      '<div style="margin-top:8px; display:flex; justify-content:space-between; font-size:10.5px; color:#999;"><span>' + (showGrade ? '<span style="color:#2f5d41;">● 초등</span>&nbsp; <span style="color:#2c4f80;">● 중등</span>&nbsp; <span style="color:#58398a;">● 고등</span>' : '') + '</span><span>수업 시간 변경은 원장님께 미리 연락 주세요 · ' + escapeHtml(vocabAcademyName()) + '</span></div></div></div><script>window.onload=function(){var s=document.getElementById(\"sheet\");var H=s.parentNode.clientHeight*0.98;var k=1;for(var i=0;i<10;i++){s.style.width=(100/k)+\"%\";s.style.minHeight=\"0\";var h=s.scrollHeight;var nk=Math.min(1,H/h);if(Math.abs(nk-k)<0.004){k=nk;break;}k=nk;}s.style.width=(100/k)+\"%\";s.style.minHeight=(s.parentNode.clientHeight/k)+\"px\";s.style.transform=\"scale(\"+k+\")\";setTimeout(function(){window.print();},300);};<\/script></body></html>';
+      '<div style="margin-top:8px; display:flex; justify-content:space-between; font-size:10.5px; color:#999;"><span>' + (showGrade ? '<span style="color:#2f5d41;">● 초등</span>&nbsp; <span style="color:#2c4f80;">● 중등</span>&nbsp; <span style="color:#58398a;">● 고등</span>' : '') + '</span><span>수업 시간 변경은 원장님께 미리 연락 주세요 · ' + escapeHtml(vocabAcademyName()) + '</span></div></div></div><script>window.onload=function(){var s=document.getElementById("sheet");var mm=96/25.4;var W=(' + (orient==='landscape'?277:190) + ')*mm;var Hh=(' + (orient==='landscape'?190:277) + ' - 3)*mm;var wr=s.parentNode;wr.style.width=W+"px";var z=1;for(var i=0;i<12;i++){s.style.width=(W/z)+"px";s.style.minHeight="0";var h=s.offsetHeight;var nz=Math.min(1,Hh/h);if(Math.abs(nz-z)<0.003){z=nz;break;}z=nz;}z=z*0.995;s.style.width=(W/z)+"px";s.style.minHeight=(Hh/z)+"px";s.style.transformOrigin="0 0";s.style.transform="scale("+z+")";wr.style.height=Hh+"px";wr.style.overflow="hidden";setTimeout(function(){window.print();},300);};<\/script></body></html>';
     const w = window.open('', '_blank');
     if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
     w.document.write(html); w.document.close();
