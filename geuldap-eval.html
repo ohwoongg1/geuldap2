@@ -941,6 +941,28 @@
         </div>
         <div id="ttFreeResult" style="margin-top:10px; font-size:14px;"></div>
       </div>
+      <div id="waitlistCard" style="margin-top:24px; padding-top:16px; border-top:1px solid #eee;">
+        <div style="font-size:14px; font-weight:700; margin-bottom:4px;">⏳ 대기자 명단 <span id="wlCount" style="font-weight:400; color:#888; font-size:12px;"></span></div>
+        <div style="font-size:12px; color:#888; margin-bottom:8px;">정원이 차서 대기 중인 학생을 접수 순서대로 관리합니다. 자리가 나면 위에서부터 연락하세요.</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+          <input id="wlName" placeholder="이름" style="width:90px;">
+          <input id="wlGrade" placeholder="학년(예: 초5)" style="width:100px;">
+          <input id="wlPhone" placeholder="연락처" style="width:130px;">
+          <input id="wlMemo" placeholder="메모" style="width:200px;">
+        </div>
+        <div style="background:#faf8f3; border:1px solid #eee; border-radius:8px; padding:8px 10px; margin-bottom:8px;">
+          <div style="font-size:12px; color:#666; margin-bottom:6px;">희망 시간대 — 요일 선택 → 수업시간 → 시작시각 → <b>+ 시간대 추가</b> (여러 개 가능, 예: 수·목 1시간30분 15:00 / 금 2시간)</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span id="wlDays"><label style="margin-right:4px; cursor:pointer;"><input type="checkbox" value="월" style="width:auto;"> 월</label><label style="margin-right:4px; cursor:pointer;"><input type="checkbox" value="화" style="width:auto;"> 화</label><label style="margin-right:4px; cursor:pointer;"><input type="checkbox" value="수" style="width:auto;"> 수</label><label style="margin-right:4px; cursor:pointer;"><input type="checkbox" value="목" style="width:auto;"> 목</label><label style="margin-right:4px; cursor:pointer;"><input type="checkbox" value="금" style="width:auto;"> 금</label><label style="margin-right:4px; cursor:pointer;"><input type="checkbox" value="토" style="width:auto;"> 토</label></span>
+            <select id="wlDur" style="width:auto;"><option value="90">1시간30분</option><option value="120">2시간</option><option value="">수업시간 무관</option></select>
+            <select id="wlTime" style="width:auto;"><option value="">시작시각 무관</option></select>
+            <button class="btn btn-secondary btn-sm" onclick="wlAddWish()">+ 시간대 추가</button>
+          </div>
+          <div id="wlWishChips" style="margin-top:6px;"></div>
+        </div>
+        <div style="margin-bottom:10px;"><button class="btn btn-primary btn-sm" onclick="addWaitlist()">+ 대기 등록</button></div>
+        <div id="waitlistBody"></div>
+      </div>
     </div>
   </div>
 
@@ -2296,15 +2318,15 @@
     // Promise.all은 그중 하나라도 실패하면 나머지 성공한 것까지 전부 버려버려서, 신호 약한
     // 모바일에서 요청 하나만 실패해도 자료·시험 등 모든 데이터가 통째로 안 불러와지는 상태가 됐다.
     // allSettled로 바꿔서 "하나 실패해도 나머지는 살리기" + 재시도까지 추가한다.
-    const names = ['geuldap_students','geuldap_records','geuldap_quizzes','geuldap_attendance','geuldap_leads','geuldap_payments','geuldap_readings','geuldap_lr_materials','geuldap_lr_exams','geuldap_lr_wrong','geuldap_staff','geuldap_expenses','geuldap_vocab_records','geuldap_materials','geuldap_vocab_standard_tests'];
+    const names = ['geuldap_students','geuldap_records','geuldap_quizzes','geuldap_attendance','geuldap_leads','geuldap_payments','geuldap_readings','geuldap_lr_materials','geuldap_lr_exams','geuldap_lr_wrong','geuldap_staff','geuldap_expenses','geuldap_vocab_records','geuldap_materials','geuldap_vocab_standard_tests','geuldap_waitlist'];
     const results = await Promise.allSettled(names.map(n => getDocsWithRetry(n)));
-    const [ss, rs, qs, as_, ls_, ps_, rd_, lrm_, lre_, lrw_, stf_, exp_, vr_, ml_, vst_] = results;
+    const [ss, rs, qs, as_, ls_, ps_, rd_, lrm_, lre_, lrw_, stf_, exp_, vr_, ml_, vst_, wl_] = results;
     const targets = [
       [ss, window._students], [rs, window._records], [qs, window._quizzes],
       [as_, window._attendance], [ls_, window._leads], [ps_, window._payments],
       [rd_, window._readings], [lrm_, window._lrMaterials], [lre_, window._lrExams], [lrw_, window._lrWrong],
       [stf_, window._staff], [exp_, window._expenses], [vr_, window._vocabRecords], [ml_, window._materials],
-      [vst_, window._vocabStandardTests]
+      [vst_, window._vocabStandardTests], [wl_, window._waitlist]
     ];
     const serverIdSets = {};
     targets.forEach(([result, arr], i) => {
@@ -2324,7 +2346,7 @@
     if (window._fbWriteReady()) {
       // 표준 시험지도 대상에 포함: 예전엔 빠져 있어서, 서버 저장이 조용히 실패한 시험지가 이 컴퓨터
       // 로컬에만 남아 있으면 free-test.html(서버만 조회)에서 "진단 문항 준비 중"이 뜨는 문제가 있었다.
-      const healTargets = [['geuldap_students', window._students], ['geuldap_leads', window._leads], ['geuldap_vocab_records', window._vocabRecords], ['geuldap_materials', window._materials], ['geuldap_vocab_standard_tests', window._vocabStandardTests]];
+      const healTargets = [['geuldap_students', window._students], ['geuldap_leads', window._leads], ['geuldap_waitlist', window._waitlist], ['geuldap_vocab_records', window._vocabRecords], ['geuldap_materials', window._materials], ['geuldap_vocab_standard_tests', window._vocabStandardTests]];
       window._healFailures = [];
       for (const [collName, arr] of healTargets) {
         const serverIds = serverIdSets[collName];
@@ -2414,7 +2436,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v8.90';
+  const APP_VERSION = 'v8.92';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2650,7 +2672,9 @@
     'v8.87 — [수정] 30분 시간표의 "여유"가 신규 등록 가능으로 오해되던 문제 — 칸마다 그 시각에 1시간30분·2시간 수업을 시작하면 되는지(○가능/△30분 이하 7명째/✕정원 찬 시간과 겹침/–운영 시간 넘김) 표시',
     'v8.88 — [수정] 30분 시간표·상담용 2장 인쇄가 용지 여백 설정(없음/기본)에 따라 작게·왼쪽으로 쏠려 나오던 문제 — 여백을 프로그램이 직접 잡고(@page 0 + 안쪽 여백) 한 장 맞춤 후 가로를 꽉 채움, 브라우저 머리글·바닥글도 안 찍힘',
     'v8.89 — [버그 수정] 상담 등록이 "등록 안 되는" 문제 — 상담 등록·수정·삭제·무료진단 전환이 느리게 켜지는 window._fbReady 기준이라 앱을 켜자마자 등록하면 이 컴퓨터에만 저장되고 서버엔 안 올라가 다른 기기·새로고침 후 사라져 보였음 → window._fbWriteReady()로 교체, 로컬에만 남은 기존 상담도 다음 로그인 때 서버로 자동 복구(healTargets에 geuldap_leads 추가)',
-    'v8.90 — [수정] 전체 시간표 인쇄 시 표 아래 테두리가 잘리던 문제 — 용지 여백 0 + 자체 여백, 실제 A4 인쇄 영역 크기에 맞춰 자동 축소(zoom)하고 내용이 적으면 테두리가 용지 끝까지 채워지도록 변경'
+    'v8.90 — [수정] 전체 시간표 인쇄 시 표 아래 테두리가 잘리던 문제 — 용지 여백 0 + 자체 여백, 실제 A4 인쇄 영역 크기에 맞춰 자동 축소(zoom)하고 내용이 적으면 테두리가 용지 끝까지 채워지도록 변경',
+    'v8.91 — [신규] 대기자 명단 — 시간표 메뉴 맨 아래에 대기자 등록(이름·학년·연락처·희망 요일시간·수업시간·메모), 접수 순번 자동 표시, 연락함/등록완료 표시, 삭제. 서버 컬렉션 geuldap_waitlist(다른 기기와 동기화, 로컬 전용분 자동 복구 포함)',
+    'v8.92 — [개선] 대기자 명단 희망 시간대 입력 — 요일(복수 선택)·수업시간(1시간30분/2시간)·시작시각(30분 단위)을 묶어 여러 개 추가 가능(예: 수·목 1시간30분 15:00 시작 / 금 2시간). 목록에 희망 시간대가 줄별로 표시'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -2697,6 +2721,7 @@
   window._lrWrong = JSON.parse(localStorage.getItem('glrw') || '[]');
   window._staff = JSON.parse(localStorage.getItem('gstf') || '[]');
   window._expenses = JSON.parse(localStorage.getItem('gex') || '[]');
+  window._waitlist = JSON.parse(localStorage.getItem('gwl') || '[]');
   window._vocabRecords = JSON.parse(localStorage.getItem('gvr') || '[]');
   window._materials = JSON.parse(localStorage.getItem('gml') || '[]');
   window._vocabStandardTests = JSON.parse(localStorage.getItem('gvst') || '[]');
@@ -3647,7 +3672,86 @@
     w.document.write(html); w.document.close();
   }
 
+  // ===== 대기자 명단 (컬렉션 geuldap_waitlist) =====
+  function renderWaitlist() {
+    wlInitTimes();
+    const box = document.getElementById('waitlistBody'); if (!box) return;
+    const list = (window._waitlist || []).slice().sort(function(a, b) { return String(a.id).localeCompare(String(b.id)); });
+    const waiting = list.filter(function(w) { return w.status !== 'done'; });
+    const cnt = document.getElementById('wlCount'); if (cnt) cnt.textContent = '· 대기 ' + waiting.length + '명';
+    if (!list.length) { box.innerHTML = '<div style="color:#aaa; font-size:13px; padding:6px 0;">대기자가 없습니다.</div>'; return; }
+    let n = 0;
+    box.innerHTML = '<table style="border-collapse:collapse; width:100%; font-size:13px;"><tr style="background:#faf8f3;"><th style="padding:6px; border:1px solid #eee;">순번</th><th style="padding:6px; border:1px solid #eee;">이름</th><th style="padding:6px; border:1px solid #eee;">연락처</th><th style="padding:6px; border:1px solid #eee;">희망</th><th style="padding:6px; border:1px solid #eee;">접수일</th><th style="padding:6px; border:1px solid #eee;">상태</th><th style="padding:6px; border:1px solid #eee;"></th></tr>' +
+      list.map(function(w) {
+        const done = w.status === 'done';
+        const no = done ? '-' : (++n);
+        const st = done ? '<span style="color:#999;">등록 완료</span>' : (w.contacted ? '<span style="color:#b36b00; font-weight:600;">연락함</span>' : '<span style="color:#0d6b6b; font-weight:600;">대기</span>');
+        return '<tr style="' + (done ? 'opacity:.5;' : '') + '"><td style="padding:6px; border:1px solid #eee; text-align:center; font-weight:700;">' + no + '</td>' +
+          '<td style="padding:6px; border:1px solid #eee;"><b>' + escapeHtml(w.name) + '</b> <span style="color:#888; font-size:12px;">' + escapeHtml(w.grade || '') + '</span></td>' +
+          '<td style="padding:6px; border:1px solid #eee;">' + escapeHtml(w.phone || '') + '</td>' +
+          '<td style="padding:6px; border:1px solid #eee;">' + (w.wishes && w.wishes.length ? w.wishes.map(function(x) { return '<div>' + escapeHtml(wlWishText(x)) + '</div>'; }).join('') : escapeHtml(w.wish || '')) + (w.memo ? '<div style="font-size:12px; color:#888;">' + escapeHtml(w.memo) + '</div>' : '') + '</td>' +
+          '<td style="padding:6px; border:1px solid #eee; white-space:nowrap;">' + escapeHtml(w.date || '') + '</td>' +
+          '<td style="padding:6px; border:1px solid #eee; text-align:center;">' + st + '</td>' +
+          '<td style="padding:6px; border:1px solid #eee; white-space:nowrap;">' +
+            (done ? '' : '<button class="btn btn-secondary btn-sm" onclick="waitlistSet(\'' + w.id + '\',\'contacted\')">연락함</button> <button class="btn btn-secondary btn-sm" onclick="waitlistSet(\'' + w.id + '\',\'done\')">등록완료</button> ') +
+            '<button class="btn btn-secondary btn-sm" onclick="waitlistDelete(\'' + w.id + '\')">삭제</button></td></tr>';
+      }).join('') + '</table>';
+  }
+  window._wlDraft = [];
+  function wlWishText(x) {
+    return (x.days && x.days.length ? x.days.join('·') : '요일 무관') + ' ' + (x.duration ? (x.duration == 90 ? '1시간30분' : '2시간') : '수업시간 무관') + ' ' + (x.time ? x.time + ' 시작' : '시각 무관');
+  }
+  function wlInitTimes() {
+    const sel = document.getElementById('wlTime'); if (!sel || sel.options.length > 1) return;
+    for (let m = 9 * 60 + 30; m <= 18 * 60 + 30; m += 30) { const t = minToHHMM(m); sel.insertAdjacentHTML('beforeend', '<option value="' + t + '">' + t + '</option>'); }
+  }
+  function wlDrawDraft() {
+    const box = document.getElementById('wlWishChips'); if (!box) return;
+    box.innerHTML = window._wlDraft.map(function(x, i) { return '<span style="display:inline-block; background:#e6f2f2; color:#0d6b6b; border-radius:12px; padding:3px 10px; margin:2px 4px 2px 0; font-size:13px;">' + escapeHtml(wlWishText(x)) + ' <a href="#" onclick="wlRemoveWish(' + i + ');return false;" style="color:#c0392b; text-decoration:none;">✕</a></span>'; }).join('');
+  }
+  function wlRemoveWish(i) { window._wlDraft.splice(i, 1); wlDrawDraft(); }
+  function wlAddWish() {
+    const days = Array.from(document.querySelectorAll('#wlDays input:checked')).map(function(c) { return c.value; });
+    const dur = document.getElementById('wlDur').value, time = document.getElementById('wlTime').value;
+    if (!days.length && !dur && !time) { alert('요일을 선택해주세요'); return; }
+    window._wlDraft.push({ days: days, duration: dur ? parseInt(dur, 10) : 0, time: time });
+    document.querySelectorAll('#wlDays input').forEach(function(c) { c.checked = false; });
+    wlDrawDraft();
+  }
+  function waitlistSave() { try { localStorage.setItem('gwl', JSON.stringify(window._waitlist)); } catch(e) {} }
+  function addWaitlist() {
+    const name = document.getElementById('wlName').value.trim();
+    if (!name) { alert('이름을 입력해주세요'); return; }
+    const w = { id: Date.now().toString(), name: name,
+      grade: document.getElementById('wlGrade').value.trim(), phone: document.getElementById('wlPhone').value.trim(),
+      wishes: window._wlDraft.slice(),
+      memo: document.getElementById('wlMemo').value.trim(), date: todayLocalDateStr(), status: 'waiting', contacted: false };
+    if (!w.wishes.length && (document.querySelectorAll('#wlDays input:checked').length)) { wlAddWish(); w.wishes = window._wlDraft.slice(); }
+    window._wlDraft = []; wlDrawDraft();
+    window._waitlist.push(w); waitlistSave();
+    if (window._fbWriteReady && window._fbWriteReady()) window._add(window._col(window._db, 'geuldap_waitlist'), w).catch(console.error);
+    ['wlName','wlGrade','wlPhone','wlMemo'].forEach(function(id) { document.getElementById(id).value = ''; });
+    renderWaitlist();
+  }
+  function waitlistSet(id, what) {
+    const w = (window._waitlist || []).find(function(x) { return x.id === id; }); if (!w) return;
+    let patch;
+    if (what === 'done') { w.status = 'done'; patch = { status: 'done' }; }
+    else { w.contacted = !w.contacted; patch = { contacted: w.contacted }; }
+    waitlistSave();
+    if (window._fbWriteReady && window._fbWriteReady()) window._updateByFieldId('geuldap_waitlist', id, patch).catch(console.error);
+    renderWaitlist();
+  }
+  function waitlistDelete(id) {
+    const w = (window._waitlist || []).find(function(x) { return x.id === id; }); if (!w) return;
+    if (!confirm(w.name + ' 대기자를 삭제할까요?')) return;
+    window._waitlist = window._waitlist.filter(function(x) { return x.id !== id; }); waitlistSave();
+    if (window._fbWriteReady && window._fbWriteReady()) window._deleteByFieldId('geuldap_waitlist', id).catch(console.error);
+    renderWaitlist();
+  }
+
   function renderTimetable() {
+    renderWaitlist();
     renderTimetableCapacityInput();
     const slotOn = !!(document.getElementById('ttSlotView') && document.getElementById('ttSlotView').checked);
     document.getElementById('ttGridWrap').style.display = slotOn ? 'none' : '';
