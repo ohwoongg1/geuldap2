@@ -2412,7 +2412,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v8.82';
+  const APP_VERSION = 'v8.83';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2640,7 +2640,8 @@
     'v8.79 — [개선] 수업 가능 시간 찾기: 운영 시간 입력 없이 월·화·목·금 14~19시, 수 16~19시로 고정, 시간표를 열면 바로 표시',
     'v8.80 — [개선] 수업 가능 시간 찾기에 토요일(9:30~12:00, 14:30~17:00 중학생반) 추가',
     'v8.81 — [신규] 수업 가능 시간 찾기에 "⚠️ 조건부 가능" 추가 — 정원을 넘는(정원+1명) 시간이 30분 이하이고 그 이상 넘치지 않는 시작 시각을 주황색으로 따로 표시',
-    'v8.82 — [신규] 상담용 2장 출력 — 1장: 1시간30분 주2회·2시간 주1회 등록 가능 시간(월화목금 14~19시, 수 16~19시, 토 중학생반) + 30분 안팎 7명 겹침은 ⚠️ 코멘트 / 2장: 시간표(30분 칸 인원·정원 여유, 기본은 이름 없이 인원수만, "이름 표시" 선택). 시간표 탭과 수납 관리 두 곳에 단추'
+    'v8.82 — [신규] 상담용 2장 출력 — 1장: 1시간30분 주2회·2시간 주1회 등록 가능 시간(월화목금 14~19시, 수 16~19시, 토 중학생반) + 30분 안팎 7명 겹침은 ⚠️ 코멘트 / 2장: 시간표(30분 칸 인원·정원 여유, 기본은 이름 없이 인원수만, "이름 표시" 선택). 시간표 탭과 수납 관리 두 곳에 단추',
+    'v8.83 — [신규] "앞으로 더 받을 수 있는 인원" 계산 — 정원 이내로 가상 학생을 채워 넣어 주2회(1시간30분)·주1회(2시간) 각각 약 몇 명인지 시간표 "가능 시간 찾기" 위와 상담용 1장에 표시'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3716,6 +3717,38 @@
     });
     return out;
   }
+
+  // v8.83: 앞으로 더 받을 수 있는 인원 추정 — 정원을 넘지 않는 선에서 가상 학생을 하나씩 채워 넣어 센다.
+  // 주2회(1시간30분)는 서로 다른 두 요일에, 주1회(2시간)는 한 요일에 배치. 자리를 가장 알차게 쓰는(이미 많이 찬) 시간부터 채우는 방식이라 대략적인 값(약 N명)이다.
+  // 두 유형은 같은 빈자리를 나눠 쓰므로 따로따로 계산한 값(둘을 더하면 안 됨).
+  function ttHowManyMore(D, perWeek, entries, cap) {
+    const virt = entries.slice(); let n = 0;
+    const days = TIMETABLE_DAYS.filter(function(d) { return TT_OPEN_HOURS[d]; });
+    for (let guard = 0; guard < 200; guard++) {
+      const best = []; // 요일별 가장 알찬 시작 시각
+      days.forEach(function(d) {
+        let pick = null;
+        TT_OPEN_HOURS[d].forEach(function(win) {
+          for (let st = win[0]; st + D <= win[1]; st += 10) {
+            let mx = 0, sum = 0;
+            for (let t = st; t < st + D; t += 10) { const c = concurrentCountAt(virt, d, t); mx = Math.max(mx, c); sum += c; }
+            if (mx >= cap) continue;
+            if (!pick || sum > pick.sum) pick = { d: d, st: st, sum: sum };
+          }
+        });
+        if (pick) best.push(pick);
+      });
+      if (best.length < perWeek) break;
+      best.sort(function(a, b) { return b.sum - a.sum; });
+      for (let k = 0; k < perWeek; k++) virt.push({ name: '_', day: best[k].d, time: minToHHMM(best[k].st), duration: D });
+      n++;
+    }
+    return n;
+  }
+  function ttMoreSummary() {
+    const { withTimeEntries } = getTimetableEntries(); const cap = getTimetableCapacity();
+    return { n90: ttHowManyMore(90, 2, withTimeEntries, cap), n120: ttHowManyMore(120, 1, withTimeEntries, cap) };
+  }
   // 상담용 2장 출력: 1장=등록 가능 시간 안내(주2회 1시간30분 · 주1회 2시간), 2장=시간표(기본은 학생 이름 없이 인원수만)
   function printConsultSheet() {
     const { withTimeEntries } = getTimetableEntries();
@@ -3740,7 +3773,9 @@
     function tightTxtDays(a) { return a.length; }
     const d0 = new Date(); const dateText = d0.getFullYear() + '. ' + (d0.getMonth() + 1) + '. ' + d0.getDate() + '. 기준';
     const head = function(t) { return '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:6px; margin-bottom:12px;"><div><div style="font-size:11px; letter-spacing:3px; color:#999;">' + escapeHtml(vocabAcademyName()) + '</div><div style="font-size:24px; font-weight:800; color:#0d6b6b;">' + t + '</div></div><div style="font-size:12px; color:#888;">' + dateText + '</div></div>'; };
+    const more = ttMoreSummary();
     const page1 = '<div class="pg">' + head('수업 등록 가능 시간 안내') +
+      '<div style="margin-bottom:14px; padding:9px 14px; background:#f3f8f8; border:1px solid #cfe5e5; border-radius:8px; font-size:13px;">앞으로 받을 수 있는 인원 <span style="color:#666;">(대략)</span> &nbsp; 주2회 1시간30분 <b style="color:#0d6b6b; font-size:16px;">약 ' + more.n90 + '명</b> &nbsp;·&nbsp; 주1회 2시간 <b style="color:#2c4f80; font-size:16px;">약 ' + more.n120 + '명</b> <span style="font-size:11px; color:#999;">(같은 빈자리를 나눠 쓰므로 합산하지 않음)</span></div>' +
       block(90, '① 1시간30분 수업 · 주 2회', '서로 다른 두 요일을 골라 주세요. 아래는 요일별로 시작할 수 있는 시간입니다.', '#0d6b6b') +
       block(120, '② 2시간 수업 · 주 1회', '한 요일을 골라 주세요. 아래는 요일별로 시작할 수 있는 시간입니다.', '#2c4f80') +
       '<div style="font-size:11.5px; color:#888; line-height:1.7; border-top:1px dashed #ccc; padding-top:8px;">· 정원은 한 시간대 ' + cap + '명입니다. 시간표는 다음 장을 참고해 주세요.<br>· ⚠️ 표시는 정원을 넘는 시간이 30분 이하인 경우로, 상담 후 결정합니다. 수업 시작 시각은 반 상황에 따라 조정될 수 있습니다.</div></div>';
@@ -3819,7 +3854,8 @@
       }).join('');
       return '<div style="margin-bottom:14px;"><div style="font-weight:700; color:#0d6b6b; margin:4px 0;">' + (D === 90 ? '1시간30분 수업' : D === 120 ? '2시간 수업' : D + '분 수업') + '</div>' + lines + '</div>';
     };
-    box.innerHTML = '<div style="font-size:12px; color:#888; margin-bottom:8px;">' + (mode === 'empty' ? '수업이 하나도 없는 시간' : '정원 ' + cap + '명 미만인 시간(수업 중에도 자리가 있으면 가능)') + ' 기준' + (mode === 'cap' ? ' · <span style="color:#b35c00;">⚠️ 주황색 = 정원을 넘는 시간이 30분 이하(' + (cap + 1) + '명이 잠깐 겹침)인 조건부 가능 시각</span>' : '') + '</div>' + section(90) + section(120);
+    const mm = ttMoreSummary();
+    box.innerHTML = '<div style="margin-bottom:10px; padding:8px 12px; background:#f3f8f8; border:1px solid #cfe5e5; border-radius:8px; font-size:13px;"><b>앞으로 더 받을 수 있는 인원(정원 이내, 대략)</b> &nbsp; 주2회 1시간30분 <b style="color:#0d6b6b;">약 ' + mm.n90 + '명</b> · 주1회 2시간 <b style="color:#2c4f80;">약 ' + mm.n120 + '명</b> <span style="font-size:11px; color:#999;">(같은 빈자리를 나눠 쓰므로 합산하지 않음)</span></div>' + '<div style="font-size:12px; color:#888; margin-bottom:8px;">' + (mode === 'empty' ? '수업이 하나도 없는 시간' : '정원 ' + cap + '명 미만인 시간(수업 중에도 자리가 있으면 가능)') + ' 기준' + (mode === 'cap' ? ' · <span style="color:#b35c00;">⚠️ 주황색 = 정원을 넘는 시간이 30분 이하(' + (cap + 1) + '명이 잠깐 겹침)인 조건부 가능 시각</span>' : '') + '</div>' + section(90) + section(120);
   }
   function minToHHMM(m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
 
