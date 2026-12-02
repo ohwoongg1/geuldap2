@@ -2436,7 +2436,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v8.94';
+  const APP_VERSION = 'v8.95';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2676,7 +2676,8 @@
     'v8.91 — [신규] 대기자 명단 — 시간표 메뉴 맨 아래에 대기자 등록(이름·학년·연락처·희망 요일시간·수업시간·메모), 접수 순번 자동 표시, 연락함/등록완료 표시, 삭제. 서버 컬렉션 geuldap_waitlist(다른 기기와 동기화, 로컬 전용분 자동 복구 포함)',
     'v8.92 — [개선] 대기자 명단 희망 시간대 입력 — 요일(복수 선택)·수업시간(1시간30분/2시간)·시작시각(30분 단위)을 묶어 여러 개 추가 가능(예: 수·목 1시간30분 15:00 시작 / 금 2시간). 목록에 희망 시간대가 줄별로 표시',
     'v8.93 — [신규] 시간표에 대기 인원 표시 — 대기자 명단의 희망 시간대(요일+시작시각)에 해당하는 칸에 "⏳ 대기 N명(이름)" 배지 표시(화면 시간표·A4 인쇄 모두). 대기자만 있고 수업이 없는 시각도 행으로 표시. 시작시각을 "무관"으로 둔 희망은 칸에 표시되지 않음',
-    'v8.94 — [추가] 대기 인원을 30분 단위 시간표(화면·인쇄)와 상담용 2장 인쇄에도 표시 — 해당 시작 시간대 칸에 "⏳ 대기 N명". 이름은 "이름 표시" 체크 시에만 나오고(학부모에게 보여줄 때 개인정보 보호), 상담용 1장에는 현재 대기자 수 안내 문구 추가'
+    'v8.94 — [추가] 대기 인원을 30분 단위 시간표(화면·인쇄)와 상담용 2장 인쇄에도 표시 — 해당 시작 시간대 칸에 "⏳ 대기 N명". 이름은 "이름 표시" 체크 시에만 나오고(학부모에게 보여줄 때 개인정보 보호), 상담용 1장에는 현재 대기자 수 안내 문구 추가',
+    'v8.95 — [진단 강화] 대기자 명단이 다른 기기에서 안 보이는 문제 대응 — 서버 저장이 실패하면(보안 규칙 permission-denied 등) 조용히 넘기지 않고 원인과 해결 방법을 경고창으로 안내, 서버 연결 전 저장도 안내'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3734,6 +3735,14 @@
     document.querySelectorAll('#wlDays input').forEach(function(c) { c.checked = false; });
     wlDrawDraft();
   }
+  function wlServerFail(e, what) {
+    const code = (e && (e.code || e.message)) || '오류';
+    alert('⚠️ 대기자 ' + what + '이 서버에 저장되지 않았어요 (이 컴퓨터에만 저장됨 → 다른 기기에선 안 보임)\n오류: ' + code + '\n\n' + (/permission/i.test(code) ? 'Firestore 보안 규칙에 geuldap_waitlist 컬렉션 허용이 없는 것 같아요. 다른 컬렉션(예: geuldap_leads)과 똑같이 read, write를 허용해 주세요.' : '인터넷 연결을 확인하고 다시 시도해 주세요.'));
+  }
+  function wlServerWrite(fn, what) {
+    if (!(window._fbWriteReady && window._fbWriteReady())) { alert('⚠️ 아직 서버에 연결 중이라 대기자 ' + what + '이 이 컴퓨터에만 저장됐어요. 잠시 뒤 새로고침하면 자동으로 서버에 올라갑니다.'); return; }
+    Promise.resolve().then(fn).catch(function(e) { console.error('대기자 ' + what, e); wlServerFail(e, what); });
+  }
   function waitlistSave() { try { localStorage.setItem('gwl', JSON.stringify(window._waitlist)); } catch(e) {} }
   function addWaitlist() {
     const name = document.getElementById('wlName').value.trim();
@@ -3745,7 +3754,7 @@
     if (!w.wishes.length && (document.querySelectorAll('#wlDays input:checked').length)) { wlAddWish(); w.wishes = window._wlDraft.slice(); }
     window._wlDraft = []; wlDrawDraft();
     window._waitlist.push(w); waitlistSave();
-    if (window._fbWriteReady && window._fbWriteReady()) window._add(window._col(window._db, 'geuldap_waitlist'), w).catch(console.error);
+    wlServerWrite(function() { return window._add(window._col(window._db, 'geuldap_waitlist'), w); }, '등록');
     ['wlName','wlGrade','wlPhone','wlMemo'].forEach(function(id) { document.getElementById(id).value = ''; });
     renderTimetable();
   }
@@ -3755,14 +3764,14 @@
     if (what === 'done') { w.status = 'done'; patch = { status: 'done' }; }
     else { w.contacted = !w.contacted; patch = { contacted: w.contacted }; }
     waitlistSave();
-    if (window._fbWriteReady && window._fbWriteReady()) window._updateByFieldId('geuldap_waitlist', id, patch).catch(console.error);
+    wlServerWrite(function() { return window._updateByFieldId('geuldap_waitlist', id, patch); }, '변경');
     renderTimetable();
   }
   function waitlistDelete(id) {
     const w = (window._waitlist || []).find(function(x) { return x.id === id; }); if (!w) return;
     if (!confirm(w.name + ' 대기자를 삭제할까요?')) return;
     window._waitlist = window._waitlist.filter(function(x) { return x.id !== id; }); waitlistSave();
-    if (window._fbWriteReady && window._fbWriteReady()) window._deleteByFieldId('geuldap_waitlist', id).catch(console.error);
+    wlServerWrite(function() { return window._deleteByFieldId('geuldap_waitlist', id); }, '삭제');
     renderTimetable();
   }
 
