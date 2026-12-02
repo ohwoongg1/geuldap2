@@ -902,7 +902,7 @@
   <div class="page" id="page-timetable">
     <div class="card">
       <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <span>전체 시간표 <button class="btn btn-secondary btn-sm" onclick="printTimetable()" style="margin-left:8px;">🖨️ A4 인쇄</button> <select id="ttPrintOrient" style="width:auto; font-size:12px;"><option value="landscape">가로</option><option value="portrait">세로</option></select> <label style="font-size:12px; font-weight:400;"><input type="checkbox" id="ttPrintGrade" checked> 학년 표시</label></span>
+        <span>전체 시간표 <button class="btn btn-secondary btn-sm" onclick="printTimetable()" style="margin-left:8px;">🖨️ A4 인쇄</button> <button class="btn btn-primary btn-sm" onclick="printConsultSheet()" style="margin-left:4px;">🖨️ 상담용 2장 (가능 시간 + 시간표)</button> <label style="font-size:12px; font-weight:400; white-space:nowrap;"><input type="checkbox" id="ttConsultNames"> 이름 표시</label> <select id="ttPrintOrient" style="width:auto; font-size:12px;"><option value="landscape">가로</option><option value="portrait">세로</option></select> <label style="font-size:12px; font-weight:400;"><input type="checkbox" id="ttPrintGrade" checked> 학년 표시</label></span>
         <span style="font-size:13px; font-weight:400; display:flex; align-items:center; gap:6px;">
           한 시간대 정원
           <input type="number" id="ttCapacityInput" min="1" max="99" style="width:56px; padding:4px 6px; text-align:center;" onchange="saveTimetableCapacity()">
@@ -950,6 +950,7 @@
         <div style="display:flex; gap:6px;">
           <input type="month" id="payMonth" style="width:auto;" onchange="loadPayments(this.value)">
           <button class="btn btn-secondary btn-sm" onclick="toggleSpecialPanel()" id="spBtn">🎓 특강 수납</button>
+          <button class="btn btn-secondary btn-sm" onclick="printConsultSheet()">🖨️ 상담용 등록 가능 시간(2장)</button>
           <button class="btn btn-secondary btn-sm" onclick="togglePaymentCalendar()">📅 캘린더 보기</button>
           <button class="btn btn-secondary btn-sm" onclick="printPaymentCalendar()">🖨️ 캘린더 인쇄</button>
           <button class="btn btn-secondary btn-sm" onclick="openAcademySettings()">🏫 학원 정보 설정</button>
@@ -2411,7 +2412,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v8.81';
+  const APP_VERSION = 'v8.82';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2638,7 +2639,8 @@
     'v8.78 — [신규] 시간표 "🕐 1시간30분·2시간 수업이 가능한 요일·시간 찾기" — 운영 시간 안에서 정원 여유(또는 빈 시간) 기준으로 90분·120분 수업 시작 가능 구간을 요일별로 정리',
     'v8.79 — [개선] 수업 가능 시간 찾기: 운영 시간 입력 없이 월·화·목·금 14~19시, 수 16~19시로 고정, 시간표를 열면 바로 표시',
     'v8.80 — [개선] 수업 가능 시간 찾기에 토요일(9:30~12:00, 14:30~17:00 중학생반) 추가',
-    'v8.81 — [신규] 수업 가능 시간 찾기에 "⚠️ 조건부 가능" 추가 — 정원을 넘는(정원+1명) 시간이 30분 이하이고 그 이상 넘치지 않는 시작 시각을 주황색으로 따로 표시'
+    'v8.81 — [신규] 수업 가능 시간 찾기에 "⚠️ 조건부 가능" 추가 — 정원을 넘는(정원+1명) 시간이 30분 이하이고 그 이상 넘치지 않는 시작 시각을 주황색으로 따로 표시',
+    'v8.82 — [신규] 상담용 2장 출력 — 1장: 1시간30분 주2회·2시간 주1회 등록 가능 시간(월화목금 14~19시, 수 16~19시, 토 중학생반) + 30분 안팎 7명 겹침은 ⚠️ 코멘트 / 2장: 시간표(30분 칸 인원·정원 여유, 기본은 이름 없이 인원수만, "이름 표시" 선택). 시간표 탭과 수납 관리 두 곳에 단추'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3687,11 +3689,96 @@
 
   // v8.78: 시간표에서 N분(1시간30분·2시간) 수업을 넣을 수 있는 요일·시간대 정리.
   // 10분 단위로 훑어서, 수업 구간 내내 동시 인원이 정원 미만(또는 0명)인 연속 구간을 찾는다.
+
+  // v8.82: 운영 시간(요일별 수업 가능 구간) — 시간표 "가능 시간 찾기"와 상담용 2장 출력이 함께 쓴다
+  const TT_OPEN_HOURS = { '월': [[14 * 60, 19 * 60]], '화': [[14 * 60, 19 * 60]], '수': [[16 * 60, 19 * 60]], '목': [[14 * 60, 19 * 60]], '금': [[14 * 60, 19 * 60]], '토': [[9 * 60 + 30, 12 * 60], [14 * 60 + 30, 17 * 60]] };
+  const TT_TIGHT_LIMIT = 30; // 정원+1명이 되는 시간이 이 분수 이하면 "조건부 가능"
+  // D분 수업을 요일별로 훑어 {free:[{a,b,seat}(시작 a~b), tight:[{a,b,lo,hi}]} 를 돌려준다(10분 단위)
+  function ttSlotsFor(D, entries, cap) {
+    const out = {};
+    TIMETABLE_DAYS.filter(function(d) { return TT_OPEN_HOURS[d]; }).forEach(function(d) {
+      const free = [], tight = [];
+      TT_OPEN_HOURS[d].forEach(function(win) {
+        let fa = null, fl = 0, fseat = 99, ta = null, tl = 0, th = 0, tlast = null;
+        for (let st = win[0]; st + D <= win[1]; st += 10) {
+          let over = 0, bad = false, seat = 99;
+          for (let t = st; t < st + D; t += 10) { const c = concurrentCountAt(entries, d, t); if (c > cap) bad = true; else if (c === cap) over += 10; seat = Math.min(seat, cap - c); }
+          const isFree = !bad && over === 0, isTight = !bad && over > 0 && over <= TT_TIGHT_LIMIT;
+          if (isFree) { if (fa === null) { fa = st; fseat = 99; } fl = st; fseat = Math.min(fseat, seat); }
+          else if (fa !== null) { free.push({ a: fa, b: fl, seat: fseat }); fa = null; }
+          if (isTight) { if (ta === null) { ta = st; tl = over; th = over; } tl = Math.min(tl, over); th = Math.max(th, over); tlast = st; }
+          else if (ta !== null) { tight.push({ a: ta, b: tlast, lo: tl, hi: th }); ta = null; }
+        }
+        if (fa !== null) free.push({ a: fa, b: fl, seat: fseat });
+        if (ta !== null) tight.push({ a: ta, b: tlast, lo: tl, hi: th });
+      });
+      out[d] = { free: free, tight: tight };
+    });
+    return out;
+  }
+  // 상담용 2장 출력: 1장=등록 가능 시간 안내(주2회 1시간30분 · 주1회 2시간), 2장=시간표(기본은 학생 이름 없이 인원수만)
+  function printConsultSheet() {
+    const { withTimeEntries } = getTimetableEntries();
+    const cap = getTimetableCapacity();
+    const nameChk = document.getElementById('ttConsultNames');
+    const showNames = !!(nameChk && nameChk.checked);
+    const rng = function(r, D) { return minToHHMM(r.a) + (r.b > r.a ? ' ~ ' + minToHHMM(r.b) : '') + ' 시작'; };
+    const block = function(D, title, sub, accent) {
+      const sl = ttSlotsFor(D, withTimeEntries, cap);
+      const days = Object.keys(sl);
+      const okDays = days.filter(function(d) { return sl[d].free.length; });
+      const tightOnly = days.filter(function(d) { return !sl[d].free.length && sl[d].tight.length; });
+      const rows = days.map(function(d) {
+        const x = sl[d];
+        const freeTxt = x.free.length ? x.free.map(function(r) { return '<span style="display:inline-block; background:#e6f4ea; color:#1e6b3a; border:1px solid #b9dcc4; border-radius:14px; padding:2px 10px; margin:1px 3px 1px 0; font-weight:700;">' + rng(r, D) + '</span>'; }).join('') : '<span style="color:#b0392b; font-weight:700;">마감</span>';
+        const tightTxt = x.tight.length ? '<div style="margin-top:2px; font-size:11.5px; color:#a65a00; line-height:1.5;">⚠️ <b>' + x.tight.map(function(r) { return minToHHMM(r.a) + (r.b > r.a ? '~' + minToHHMM(r.b) : ''); }).join(' · ') + '</b> 시작 시 수업 중 최대 ' + Math.max.apply(null, x.tight.map(function(r) { return r.hi; })) + '분간 ' + (cap + 1) + '명이 함께 수업합니다 (정원 ' + cap + '명 초과 — 상담 후 결정)</div>' : '';
+        return '<tr><td style="border:1px solid #cfd8d8; background:#f3f8f8; text-align:center; font-weight:800; width:62px; padding:5px 4px; color:' + accent + ';">' + d + '요일' + (d === '토' ? '<div style="font-size:10px; font-weight:400; color:#888;">중학생반</div>' : '') + '</td><td style="border:1px solid #cfd8d8; padding:4px 10px; line-height:1.5;">' + freeTxt + tightTxt + '</td></tr>';
+      }).join('');
+      const summary = '<div style="margin:4px 0 6px; font-size:12.5px;">' + (okDays.length ? '바로 등록 가능한 요일: <b style="color:#1e6b3a;">' + okDays.join('·') + '</b>' : '바로 등록 가능한 요일이 없습니다') + (tightTxtDays(tightOnly) ? ' &nbsp;|&nbsp; 조건부(잠깐 ' + (cap + 1) + '명) 가능: <b style="color:#a65a00;">' + tightOnly.join('·') + '</b>' : '') + '</div>';
+      return '<div style="margin-bottom:14px;"><div style="font-size:16px; font-weight:800; color:' + accent + '; border-left:5px solid ' + accent + '; padding-left:10px;">' + title + '</div><div style="font-size:12.5px; color:#666; margin:3px 0 0 15px;">' + sub + '</div>' + summary + '<table style="width:100%; border-collapse:collapse; font-size:13px;">' + rows + '</table></div>';
+    };
+    function tightTxtDays(a) { return a.length; }
+    const d0 = new Date(); const dateText = d0.getFullYear() + '. ' + (d0.getMonth() + 1) + '. ' + d0.getDate() + '. 기준';
+    const head = function(t) { return '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:6px; margin-bottom:12px;"><div><div style="font-size:11px; letter-spacing:3px; color:#999;">' + escapeHtml(vocabAcademyName()) + '</div><div style="font-size:24px; font-weight:800; color:#0d6b6b;">' + t + '</div></div><div style="font-size:12px; color:#888;">' + dateText + '</div></div>'; };
+    const page1 = '<div class="pg">' + head('수업 등록 가능 시간 안내') +
+      block(90, '① 1시간30분 수업 · 주 2회', '서로 다른 두 요일을 골라 주세요. 아래는 요일별로 시작할 수 있는 시간입니다.', '#0d6b6b') +
+      block(120, '② 2시간 수업 · 주 1회', '한 요일을 골라 주세요. 아래는 요일별로 시작할 수 있는 시간입니다.', '#2c4f80') +
+      '<div style="font-size:11.5px; color:#888; line-height:1.7; border-top:1px dashed #ccc; padding-top:8px;">· 정원은 한 시간대 ' + cap + '명입니다. 시간표는 다음 장을 참고해 주세요.<br>· ⚠️ 표시는 정원을 넘는 시간이 30분 이하인 경우로, 상담 후 결정합니다. 수업 시작 시각은 반 상황에 따라 조정될 수 있습니다.</div></div>';
+    // 2장: 시간표 (30분 칸, 칸 안 최대 인원)
+    const days = TIMETABLE_DAYS.filter(function(d) { return TT_OPEN_HOURS[d]; });
+    const isOpen = function(d, t) { return TT_OPEN_HOURS[d].some(function(w) { return t >= w[0] && t < w[1]; }); };
+    const rowsT = [];
+    for (let t = 9 * 60 + 30; t < 19 * 60; t += 30) { if (days.some(function(d) { return isOpen(d, t); })) rowsT.push(t); } // 모든 요일이 쉬는 시간 줄은 뺀다
+    const shortName = function(e) { return escapeHtml(e.name); };
+    const tbody = rowsT.map(function(t) {
+      const cells = days.map(function(d) {
+        if (!isOpen(d, t)) return '<td style="border:1px solid #e0e0e0; background:#f0f0f0;"></td>';
+        let mx = 0; const names = {};
+        for (let m = t; m < t + 30; m += 10) { mx = Math.max(mx, concurrentCountAt(withTimeEntries, d, m)); withTimeEntries.forEach(function(e) { if (e.day === d && timeToMinutes(e.time) <= m && m < timeToMinutes(e.time) + e.duration) names[e.name] = 1; }); }
+        const left = cap - mx;
+        const bg = left < 0 ? '#f8d7d3' : (left === 0 ? '#fde3c4' : (left <= 2 ? '#fff6d6' : '#e6f4ea'));
+        const label = mx === 0 ? '<span style="color:#aaa;">비어 있음</span>' : ('<b>' + mx + '</b>/' + cap + '명' + (left > 0 ? ' <span style="color:#666;">(여유 ' + left + ')</span>' : (left === 0 ? ' <b style="color:#b35c00;">마감</b>' : ' <b style="color:#c0392b;">초과</b>')));
+        const nm = showNames && mx ? '<div style="font-size:10px; color:#555; line-height:1.3;">' + Object.keys(names).sort().map(escapeHtml).join(' ') + '</div>' : '';
+        return '<td style="border:1px solid #cfd8d8; background:' + bg + '; text-align:center; padding:3px 2px; font-size:12px;">' + label + nm + '</td>';
+      }).join('');
+      const onTheHour = t % 60 === 0;
+      return '<tr><td style="border:1px solid #cfd8d8; background:#f3f8f8; text-align:center; font-weight:' + (onTheHour ? 800 : 400) + '; font-size:12px; width:54px; color:#0d6b6b;">' + minToHHMM(t) + '</td>' + cells + '</tr>';
+    }).join('');
+    const hdr = '<tr><th style="background:#0d6b6b; color:#fff; border:1px solid #0d6b6b; padding:7px;">시간</th>' + days.map(function(d) { return '<th style="background:#0d6b6b; color:#fff; border:1px solid #0d6b6b; padding:7px;">' + d + (d === '토' ? '<div style="font-size:10px; font-weight:400;">중학생반</div>' : '') + '</th>'; }).join('') + '</tr>';
+    const page2 = '<div class="pg" style="page-break-before:always; break-before:page;">' + head('시간표 (수업 현황)') +
+      '<table style="width:100%; border-collapse:collapse;">' + hdr + tbody + '</table>' +
+      '<div style="margin-top:10px; font-size:11.5px; color:#777; line-height:1.7;"><span style="background:#e6f4ea; padding:1px 8px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 8px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 8px;">정원 마감</span> <span style="background:#f0f0f0; padding:1px 8px;">수업 없는 시간</span><br>· 숫자는 30분 칸 안에서 동시에 수업하는 가장 많은 인원입니다.' + (showNames ? '' : ' 학생 개인정보 보호를 위해 이름은 표시하지 않았습니다.') + '</div></div>';
+    const html = '<html><head><meta charset="utf-8"><title>수업 등록 가능 시간 안내</title><style>@page { size: A4 portrait; margin: 12mm; } *{ box-sizing:border-box; } body{ font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; margin:0; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .pg{ max-width:760px; margin:0 auto; } @media screen { body{ padding:16px; } .pg{ margin-bottom:30px; } }</style></head><body>' + page1 + page2 + '</body></html>';
+    const w = window.open('', '_blank');
+    if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
+    w.document.write(html); w.document.close();
+    setTimeout(function() { try { w.print(); } catch (e) {} }, 400);
+  }
   function findTimetableFreeSlots() {
     const { withTimeEntries } = getTimetableEntries();
     const box = document.getElementById('ttFreeResult');
     const mode = document.getElementById('ttFreeMode').value, cap = getTimetableCapacity();
-    const HOURS = { '월': [[14 * 60, 19 * 60]], '화': [[14 * 60, 19 * 60]], '수': [[16 * 60, 19 * 60]], '목': [[14 * 60, 19 * 60]], '금': [[14 * 60, 19 * 60]], '토': [[9 * 60 + 30, 12 * 60], [14 * 60 + 30, 17 * 60]] };
+    const HOURS = TT_OPEN_HOURS;
     const days = TIMETABLE_DAYS.filter(function(d) { return HOURS[d]; });
     const ok = function(day, t) { const c = concurrentCountAt(withTimeEntries, day, t); return mode === 'empty' ? c === 0 : c < cap; };
     const LIMIT_OVER = 30; // 정원+1명이 되는 시간이 이 분수 이하면 "조건부 가능"으로 따로 알려 준다
