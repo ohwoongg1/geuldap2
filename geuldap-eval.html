@@ -640,6 +640,7 @@
       </div>
       <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn btn-primary" id="evalBtn" onclick="evaluateAndAutoSave()">🤖 AI 평가 시작</button>
+        <button class="btn btn-secondary" id="clearUploadBtn" onclick="clearUploadForm()">🧹 전체 지우기</button>
         <button class="btn btn-primary" id="reevalAutoSaveBtn" style="display:none; background:#4a7c59;" onclick="reevaluateAndAutoSave()">🔄 재평가 후 자동 등록</button>
       </div>
       <div id="reevalAutoSaveHint" style="display:none; font-size:11.5px; color:#4a7c59; margin-top:4px;">기존 기록을 수정 중이에요 — 이 버튼을 누르면 AI가 새로 채점하고, 그 결과가 바로 저장돼요(다시 확인 후 누를 필요 없음).</div>
@@ -676,7 +677,7 @@
         </div>
       </div>
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-bottom:20px;">
-        <button class="btn btn-secondary" onclick="resetUpload()">새 글 평가</button>
+        <button class="btn btn-secondary" onclick="clearUploadForm(true)">🧹 지우고 새 글 평가</button>
         <button class="btn btn-secondary" onclick="printEvalResult()">🖨️ 평가 결과 인쇄</button>
         <button class="btn btn-secondary" onclick="openParentReport(currentEval)">👪 학부모 보고서</button>
         <button class="btn btn-primary" onclick="saveRecord()">💾 기록 저장</button>
@@ -2436,7 +2437,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v8.95';
+  const APP_VERSION = 'v8.96';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2677,7 +2678,8 @@
     'v8.92 — [개선] 대기자 명단 희망 시간대 입력 — 요일(복수 선택)·수업시간(1시간30분/2시간)·시작시각(30분 단위)을 묶어 여러 개 추가 가능(예: 수·목 1시간30분 15:00 시작 / 금 2시간). 목록에 희망 시간대가 줄별로 표시',
     'v8.93 — [신규] 시간표에 대기 인원 표시 — 대기자 명단의 희망 시간대(요일+시작시각)에 해당하는 칸에 "⏳ 대기 N명(이름)" 배지 표시(화면 시간표·A4 인쇄 모두). 대기자만 있고 수업이 없는 시각도 행으로 표시. 시작시각을 "무관"으로 둔 희망은 칸에 표시되지 않음',
     'v8.94 — [추가] 대기 인원을 30분 단위 시간표(화면·인쇄)와 상담용 2장 인쇄에도 표시 — 해당 시작 시간대 칸에 "⏳ 대기 N명". 이름은 "이름 표시" 체크 시에만 나오고(학부모에게 보여줄 때 개인정보 보호), 상담용 1장에는 현재 대기자 수 안내 문구 추가',
-    'v8.95 — [진단 강화] 대기자 명단이 다른 기기에서 안 보이는 문제 대응 — 서버 저장이 실패하면(보안 규칙 permission-denied 등) 조용히 넘기지 않고 원인과 해결 방법을 경고창으로 안내, 서버 연결 전 저장도 안내'
+    'v8.95 — [진단 강화] 대기자 명단이 다른 기기에서 안 보이는 문제 대응 — 서버 저장이 실패하면(보안 규칙 permission-denied 등) 조용히 넘기지 않고 원인과 해결 방법을 경고창으로 안내, 서버 연결 전 저장도 안내',
+    'v8.96 — [신규] 글 업로드 화면에 "🧹 전체 지우기" 버튼 — 올려 둔 사진·글 내용·참고 도서/주제·장르·평가 결과를 한 번에 비움(학생·날짜는 유지, 저장된 기록은 안 지워짐). 평가 결과 하단 "새 글 평가"도 같은 동작으로 통일. [안정화] 기록·상담·시간표 등 서버 저장 19곳도 늦게 켜지는 _fbReady 대신 _fbWriteReady 기준으로 바꿔 앱을 켜자마자 저장해도 서버에 올라가도록 함'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4277,7 +4279,7 @@
       const ex = (_students[stIdx].billingExcludedMonths || []).filter(m => m !== payCurrentMonth).concat([payCurrentMonth]);
       _students[stIdx] = Object.assign({}, _students[stIdx], { billingExcludedMonths: ex });
       localStorage.setItem('gs', JSON.stringify(_students));
-      if (window._fbReady) { try { await window._updateByFieldId('geuldap_students', r.studentId, { billingExcludedMonths: ex }); } catch(e) { console.error('청구 제외 저장 오류', e); } }
+      if (window._fbWriteReady && window._fbWriteReady()) { try { await window._updateByFieldId('geuldap_students', r.studentId, { billingExcludedMonths: ex }); } catch(e) { console.error('청구 제외 저장 오류', e); } }
     }
     const docId = payCurrentMonth + '_' + r.studentId;
     window._payments = window._payments.filter(p => p.id !== docId);
@@ -4295,7 +4297,7 @@
     const ex = (_students[idx].billingExcludedMonths || []).filter(m => m !== payCurrentMonth);
     _students[idx] = Object.assign({}, _students[idx], { billingExcludedMonths: ex });
     localStorage.setItem('gs', JSON.stringify(_students));
-    if (window._fbReady) { try { await window._updateByFieldId('geuldap_students', studentId, { billingExcludedMonths: ex }); } catch(e) { console.error(e); } }
+    if (window._fbWriteReady && window._fbWriteReady()) { try { await window._updateByFieldId('geuldap_students', studentId, { billingExcludedMonths: ex }); } catch(e) { console.error(e); } }
     loadPayments(payCurrentMonth);
   }
 
@@ -5483,11 +5485,11 @@ ${a.name}`;
     if (editingStaffId) {
       const idx = window._staff.findIndex(s=>s.id===editingStaffId);
       if (idx > -1) window._staff[idx] = { ...window._staff[idx], ...fields };
-      if (window._fbReady) await withWriteRetry(() => window._updateByFieldId('geuldap_staff', editingStaffId, fields), '직원 정보');
+      if (window._fbWriteReady && window._fbWriteReady()) await withWriteRetry(() => window._updateByFieldId('geuldap_staff', editingStaffId, fields), '직원 정보');
     } else {
       const st = { id: Date.now().toString(), ...fields };
       window._staff.push(st);
-      if (window._fbReady) await withWriteRetry(() => window._add(window._col(window._db,'geuldap_staff'), st), '직원 등록');
+      if (window._fbWriteReady && window._fbWriteReady()) await withWriteRetry(() => window._add(window._col(window._db,'geuldap_staff'), st), '직원 등록');
     }
     localStorage.setItem('gstf', JSON.stringify(window._staff));
     closeStaffModal();
@@ -5498,7 +5500,7 @@ ${a.name}`;
     if (!confirm('이 직원 정보를 삭제할까요?')) return;
     window._staff = (window._staff||[]).filter(s=>s.id!==editingStaffId);
     localStorage.setItem('gstf', JSON.stringify(window._staff));
-    if (window._fbReady) { try { await window._deleteByFieldId('geuldap_staff', editingStaffId); } catch(e) { console.error('직원 삭제 오류', e); } }
+    if (window._fbWriteReady && window._fbWriteReady()) { try { await window._deleteByFieldId('geuldap_staff', editingStaffId); } catch(e) { console.error('직원 삭제 오류', e); } }
     closeStaffModal();
     renderLegalDocs();
   }
@@ -5663,11 +5665,11 @@ ${a.name}`;
     if (editingExpenseId) {
       const idx = window._expenses.findIndex(x=>x.id===editingExpenseId);
       if (idx > -1) window._expenses[idx] = { ...window._expenses[idx], ...fields };
-      if (window._fbReady) await withWriteRetry(() => window._updateByFieldId('geuldap_expenses', editingExpenseId, fields), '지출 수정');
+      if (window._fbWriteReady && window._fbWriteReady()) await withWriteRetry(() => window._updateByFieldId('geuldap_expenses', editingExpenseId, fields), '지출 수정');
     } else {
       const ex = { id: Date.now().toString(), ...fields };
       window._expenses.push(ex);
-      if (window._fbReady) await withWriteRetry(() => window._add(window._col(window._db,'geuldap_expenses'), ex), '지출 등록');
+      if (window._fbWriteReady && window._fbWriteReady()) await withWriteRetry(() => window._add(window._col(window._db,'geuldap_expenses'), ex), '지출 등록');
     }
     localStorage.setItem('gex', JSON.stringify(window._expenses));
     closeExpenseModal();
@@ -5678,7 +5680,7 @@ ${a.name}`;
     if (!confirm('이 지출 내역을 삭제할까요?')) return;
     window._expenses = (window._expenses||[]).filter(x=>x.id!==editingExpenseId);
     localStorage.setItem('gex', JSON.stringify(window._expenses));
-    if (window._fbReady) { try { await window._deleteByFieldId('geuldap_expenses', editingExpenseId); } catch(e) { console.error('지출 삭제 오류', e); } }
+    if (window._fbWriteReady && window._fbWriteReady()) { try { await window._deleteByFieldId('geuldap_expenses', editingExpenseId); } catch(e) { console.error('지출 삭제 오류', e); } }
     closeExpenseModal();
     renderCashLedger();
   }
@@ -6428,7 +6430,7 @@ ${a.name}`;
     if (!confirm('이 독서 기록을 삭제할까요?')) return;
     window._readings = window._readings.filter(rd => rd.id !== readingId);
     localStorage.setItem('grd', JSON.stringify(window._readings));
-    if (window._fbReady) window._deleteByFieldId('geuldap_readings', readingId).catch(console.error);
+    if (window._fbWriteReady && window._fbWriteReady()) window._deleteByFieldId('geuldap_readings', readingId).catch(console.error);
     showReadings(studentId);
     renderReadingStudents();
   }
@@ -6617,7 +6619,7 @@ ${a.name}`;
       });
       if (changed.length) {
         localStorage.setItem('gp', JSON.stringify(window._payments));
-        if (window._fbReady) changed.forEach(function(pm) { window._updateByFieldId('geuldap_payments', pm.id, { amount: pm.amount }).catch(console.error); });
+        if (window._fbWriteReady && window._fbWriteReady()) changed.forEach(function(pm) { window._updateByFieldId('geuldap_payments', pm.id, { amount: pm.amount }).catch(console.error); });
       }
     }
     closeModal();
@@ -11445,7 +11447,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
         nextGoal: '', parentComments: [], photoUrls: photoUrls };
       _records.push(r);
       localStorage.setItem('gr', JSON.stringify(_records));
-      if (window._fbReady) await window._add(window._col(window._db, 'geuldap_records'), r).catch(console.error);
+      if (window._fbWriteReady && window._fbWriteReady()) await window._add(window._col(window._db, 'geuldap_records'), r).catch(console.error);
       await syncReadingFromRecord(r);
       setLoading(false);
       alert('등록했어요! (AI 평가 없이 단락만 정리해서 저장)');
@@ -11468,7 +11470,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     };
     _records.push(r);
     localStorage.setItem('gr', JSON.stringify(_records));
-    if (window._fbReady) await window._add(window._col(window._db,'geuldap_records'), r).catch(console.error);
+    if (window._fbWriteReady && window._fbWriteReady()) await window._add(window._col(window._db,'geuldap_records'), r).catch(console.error);
     await syncReadingFromRecord(r);
     alert('독서 기록으로 저장되었습니다!');
     resetUpload();
@@ -11950,7 +11952,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
         const updated = {...currentEval, id: editingRecordId, photoUrls};
         _records[idx] = updated;
         localStorage.setItem('gr', JSON.stringify(_records));
-        if (window._fbReady) window._updateByFieldId('geuldap_records', editingRecordId, updated).catch(console.error);
+        if (window._fbWriteReady && window._fbWriteReady()) window._updateByFieldId('geuldap_records', editingRecordId, updated).catch(console.error);
         await syncReadingFromRecord(updated);
       }
       editingRecordId = null;
@@ -11967,7 +11969,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
       const r = {...currentEval, id, photoUrls};
       _records.push(r);
       localStorage.setItem('gr', JSON.stringify(_records));
-      if (window._fbReady) await window._add(window._col(window._db,'geuldap_records'), r).catch(console.error);
+      if (window._fbWriteReady && window._fbWriteReady()) await window._add(window._col(window._db,'geuldap_records'), r).catch(console.error);
       await syncReadingFromRecord(r);
       alert('저장되었습니다!');
     }
@@ -11983,7 +11985,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
         const removed = window._readings[existingIdx];
         window._readings.splice(existingIdx, 1);
         localStorage.setItem('grd', JSON.stringify(window._readings));
-        if (window._fbReady) window._deleteByFieldId('geuldap_readings', removed.id).catch(console.error);
+        if (window._fbWriteReady && window._fbWriteReady()) window._deleteByFieldId('geuldap_readings', removed.id).catch(console.error);
       }
       return;
     }
@@ -12185,14 +12187,14 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     const r = _records.find(x=>x.id===id);
     window._records = _records.filter(x=>x.id!==id);
     localStorage.setItem('gr', JSON.stringify(_records));
-    if (window._fbReady) window._deleteByFieldId('geuldap_records', id).catch(console.error);
+    if (window._fbWriteReady && window._fbWriteReady()) window._deleteByFieldId('geuldap_records', id).catch(console.error);
     // 이 평가 기록과 연동된 독서 기록도 함께 지운다(안 하면 삭제한 글의 참고 도서가 독서 기록에 그대로 남아있게 됨).
     const readingIdx = window._readings.findIndex(rd => rd.recordId === id);
     if (readingIdx > -1) {
       const removedReading = window._readings[readingIdx];
       window._readings.splice(readingIdx, 1);
       localStorage.setItem('grd', JSON.stringify(window._readings));
-      if (window._fbReady) window._deleteByFieldId('geuldap_readings', removedReading.id).catch(console.error);
+      if (window._fbWriteReady && window._fbWriteReady()) window._deleteByFieldId('geuldap_readings', removedReading.id).catch(console.error);
     }
     closeRecordDetail();
     if (r) showRecords(r.studentId);
@@ -12242,6 +12244,14 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
 
   // ===== 리셋 =====
   (function() { try { setTimeout(function() { const c = document.getElementById('quickMode'); if (c) { c.checked = localStorage.getItem('glQuick') === '1'; updateEvalBtnLabel(); } }, 0); } catch (e) {} })();
+  // 글 업로드 화면 전체 비우기 — 사진(X로 하나씩 지우던 것)·글 내용·도서/주제·장르·평가 결과를 한 번에 지운다. 학생·날짜·글 종류·빠른 등록 설정은 그대로 둔다.
+  function clearUploadForm(noConfirm) {
+    const hasStuff = uploadedImages.length || document.getElementById('writingContent').value.trim() || document.getElementById('writingTopic').value.trim();
+    if (!noConfirm && hasStuff && !confirm('올려 둔 사진과 입력한 글을 모두 지울까요?\n(이미 저장된 기록은 지워지지 않아요)')) return;
+    const m = document.getElementById('isManuscript'); if (m) m.checked = false;
+    resetUpload();
+    window.scrollTo(0, 0);
+  }
   function resetUpload() {
     document.getElementById('writingContent').value='';
     document.getElementById('writingTopic').value='';
@@ -12427,7 +12437,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     currentQuizEval.id = r.id; // 방금 채점한 결과에도 id를 남겨서, 인쇄 등에서 같은 레코드로 이어서 쓸 수 있게
     _quizzes.push(r);
     localStorage.setItem('gq', JSON.stringify(_quizzes));
-    if (window._fbReady) { try { await window._add(window._col(window._db,'geuldap_quizzes'), r); } catch(e) { console.error('채점 기록 저장 오류', e); } }
+    if (window._fbWriteReady && window._fbWriteReady()) { try { await window._add(window._col(window._db,'geuldap_quizzes'), r); } catch(e) { console.error('채점 기록 저장 오류', e); } }
     renderQuizAnalysis();
     renderQuizReview();
     renderQuizRecordList();
@@ -14338,7 +14348,7 @@ type은 항상 "choice"(4지선다)여야 합니다. 단답형(short)은 절대 
     const student = _students.find(s => s.id === studentId);
     if (!student) return;
     student.lrPoints = (student.lrPoints || 0) + points;
-    if (window._fbReady) window._updateByFieldId('geuldap_students', student.id, { lrPoints: student.lrPoints }).catch(console.error);
+    if (window._fbWriteReady && window._fbWriteReady()) window._updateByFieldId('geuldap_students', student.id, { lrPoints: student.lrPoints }).catch(console.error);
     localStorage.setItem('gs', JSON.stringify(_students));
     const pointsEl = document.getElementById('spHomePoints');
     if (pointsEl && window._spStudent && window._spStudent.id === student.id) pointsEl.textContent = `🏅 ${student.lrPoints}포인트`;
