@@ -2437,7 +2437,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v8.97';
+  const APP_VERSION = 'v8.99';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2680,7 +2680,9 @@
     'v8.94 — [추가] 대기 인원을 30분 단위 시간표(화면·인쇄)와 상담용 2장 인쇄에도 표시 — 해당 시작 시간대 칸에 "⏳ 대기 N명". 이름은 "이름 표시" 체크 시에만 나오고(학부모에게 보여줄 때 개인정보 보호), 상담용 1장에는 현재 대기자 수 안내 문구 추가',
     'v8.95 — [진단 강화] 대기자 명단이 다른 기기에서 안 보이는 문제 대응 — 서버 저장이 실패하면(보안 규칙 permission-denied 등) 조용히 넘기지 않고 원인과 해결 방법을 경고창으로 안내, 서버 연결 전 저장도 안내',
     'v8.96 — [신규] 글 업로드 화면에 "🧹 전체 지우기" 버튼 — 올려 둔 사진·글 내용·참고 도서/주제·장르·평가 결과를 한 번에 비움(학생·날짜는 유지, 저장된 기록은 안 지워짐). 평가 결과 하단 "새 글 평가"도 같은 동작으로 통일. [안정화] 기록·상담·시간표 등 서버 저장 19곳도 늦게 켜지는 _fbReady 대신 _fbWriteReady 기준으로 바꿔 앱을 켜자마자 저장해도 서버에 올라가도록 함',
-    'v8.97 — [개선] 시간표 인쇄 3종(전체 시간표·30분 단위 이름 시간표·상담용 2장)의 날짜 표시를 "2026년 12월 4일 (금) 13:42 출력"처럼 월·일·요일·뽑은 시각까지 적도록 변경 — 언제 뽑은 시간표인지 바로 알 수 있음'
+    'v8.97 — [개선] 시간표 인쇄 3종(전체 시간표·30분 단위 이름 시간표·상담용 2장)의 날짜 표시를 "2026년 12월 4일 (금) 13:42 출력"처럼 월·일·요일·뽑은 시각까지 적도록 변경 — 언제 뽑은 시간표인지 바로 알 수 있음',
+    'v8.98 — [개선] 시간표 요일 옆에 날짜 표시 — 화면 시간표·전체 시간표 인쇄·30분 단위 인쇄·상담용 2장 모두 요일 머리글 아래에 오늘 이후 그 요일의 날짜 4개를 적음(예: 월 12/7 · 14 · 21 · 28, 달이 바뀌면 월 표시). 등록 시작일 상담용',
+    'v8.99 — [변경] 시간표 요일 옆 날짜를 "오늘 이후 4번"에서 "이번 달 그 요일 날짜 전부"로 변경 (예: 월 12월 7·14·21·28 / 화 12월 1·8·15·22·29) — 화면·전체 인쇄·30분 인쇄·상담용 2장 공통'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3647,7 +3649,7 @@
     const tone = function(g) { return /초/.test(g) ? { bg: '#e6f2ea', fg: '#2f5d41', bd: '#b9d8c4' } : (/고/.test(g) ? { bg: '#efe8f7', fg: '#58398a', bd: '#d5c6ea' } : { bg: '#e5eef9', fg: '#2c4f80', bd: '#bcd0ea' }); };
     const n = times.length;
     const fs = n <= 5 ? 14 : (n <= 8 ? 12.5 : 11.5);
-    const dayHead = days.map(function(d) { return '<th style="background:#0d6b6b; color:#fff; padding:9px 4px; font-size:' + (fs + 2) + 'px; letter-spacing:2px; border:1px solid #0d6b6b;">' + d + '요일</th>'; }).join('');
+    const dayHead = days.map(function(d) { return '<th style="background:#0d6b6b; color:#fff; padding:9px 4px; font-size:' + (fs + 2) + 'px; letter-spacing:2px; border:1px solid #0d6b6b;">' + d + '요일' + ttNextDates(d, 4, Math.max(fs - 2, 8)) + '</th>'; }).join('');
     const rows = times.map(function(t, ri) {
       const dur = Math.max.apply(null, withTimeEntries.filter(function(e) { return e.time === t; }).map(function(e) { return e.duration; }));
       const cells = days.map(function(d) {
@@ -3797,7 +3799,7 @@
     if (!times.length) {
       grid.innerHTML = '<tr><td style="padding:16px; color:#888;">수업 시각이 입력된 학생이 없습니다. 학생 관리에서 수업 시각을 입력해주세요.</td></tr>';
     } else {
-      let thead = '<tr><th style="border:1px solid #eee; padding:8px; background:#faf8f3;">시각</th>' + TIMETABLE_DAYS.map(d=>`<th style="border:1px solid #eee; padding:8px; background:#faf8f3;">${d}</th>`).join('') + '</tr>';
+      let thead = '<tr><th style="border:1px solid #eee; padding:8px; background:#faf8f3;">시각</th>' + TIMETABLE_DAYS.map(d=>`<th style="border:1px solid #eee; padding:8px; background:#faf8f3;">${d}${ttNextDates(d, 4, 11).replace('opacity:.9','color:#888')}</th>`).join('') + '</tr>';
       let tbody = times.map(t => {
         let row = `<tr><td style="border:1px solid #eee; padding:8px; font-weight:600; white-space:nowrap;">${t}</td>`;
         const tMin = timeToMinutes(t);
@@ -3899,6 +3901,14 @@
   }
   // 이 칸의 시각에 D분 수업을 새로 시작하면? 'ok' 가능 / 'tight' 정원 초과가 30분 이하(7명째 잠깐) / 'full' 수업 시간 중 정원이 찬 시간과 길게 겹침 / 'end' 운영 시간 안에 못 끝남
   // 인쇄 시각 표시: 2026년 12월 4일 (금) 13:42 출력 — 언제 뽑은 시간표인지 알 수 있게 월·일·요일·시각을 함께 적는다.
+  // 요일 옆에 적을 날짜: 이번 달에서 그 요일에 해당하는 날짜 전부 (예: 12월 월요일 → 12월 7·14·21·28)
+  function ttNextDates(day, n, small) {
+    const idx = ['일', '월', '화', '수', '목', '금', '토'].indexOf(day); if (idx < 0) return '';
+    const now = new Date(), y = now.getFullYear(), m = now.getMonth(), last = new Date(y, m + 1, 0).getDate();
+    const out = [];
+    for (let dd = 1; dd <= last; dd++) { if (new Date(y, m, dd).getDay() === idx) out.push(dd); }
+    return '<div style="font-size:' + (small || 10) + 'px; font-weight:400; letter-spacing:0; opacity:.9; margin-top:2px; white-space:nowrap;">' + (m + 1) + '월 ' + out.join('·') + '</div>';
+  }
   function ttPrintStamp() {
     const d = new Date(), wd = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
     return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + wd + ') ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' 출력';
@@ -3936,7 +3946,7 @@
       const onTheHour = t % 60 === 0;
       return '<tr><td style="border:1px solid #cfd8d8; background:#f3f8f8; text-align:center; font-weight:' + (onTheHour ? 800 : 400) + '; font-size:12px; width:54px; color:#0d6b6b;">' + minToHHMM(t) + '</td>' + cells + '</tr>';
     }).join('');
-    const hdr = '<tr><th style="background:#0d6b6b; color:#fff; border:1px solid #0d6b6b; padding:7px;">시간</th>' + days.map(function(d) { return '<th style="background:#0d6b6b; color:#fff; border:1px solid #0d6b6b; padding:7px;">' + d + (d === '토' ? '<div style="font-size:10px; font-weight:400;">중학생반</div>' : '') + '</th>'; }).join('') + '</tr>';
+    const hdr = '<tr><th style="background:#0d6b6b; color:#fff; border:1px solid #0d6b6b; padding:7px;">시간</th>' + days.map(function(d) { return '<th style="background:#0d6b6b; color:#fff; border:1px solid #0d6b6b; padding:7px;">' + d + (d === '토' ? '<div style="font-size:10px; font-weight:400;">중학생반</div>' : '') + ttNextDates(d, 4, 10) + '</th>'; }).join('') + '</tr>';
     return '<table style="width:100%; border-collapse:collapse;">' + hdr + tbody + '</table>';
   }
   // 30분 단위 시간표(학생 이름 포함) 한 장 인쇄 — 내부 확인용
