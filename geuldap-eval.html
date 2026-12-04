@@ -2437,7 +2437,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v8.96';
+  const APP_VERSION = 'v8.97';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2679,7 +2679,8 @@
     'v8.93 — [신규] 시간표에 대기 인원 표시 — 대기자 명단의 희망 시간대(요일+시작시각)에 해당하는 칸에 "⏳ 대기 N명(이름)" 배지 표시(화면 시간표·A4 인쇄 모두). 대기자만 있고 수업이 없는 시각도 행으로 표시. 시작시각을 "무관"으로 둔 희망은 칸에 표시되지 않음',
     'v8.94 — [추가] 대기 인원을 30분 단위 시간표(화면·인쇄)와 상담용 2장 인쇄에도 표시 — 해당 시작 시간대 칸에 "⏳ 대기 N명". 이름은 "이름 표시" 체크 시에만 나오고(학부모에게 보여줄 때 개인정보 보호), 상담용 1장에는 현재 대기자 수 안내 문구 추가',
     'v8.95 — [진단 강화] 대기자 명단이 다른 기기에서 안 보이는 문제 대응 — 서버 저장이 실패하면(보안 규칙 permission-denied 등) 조용히 넘기지 않고 원인과 해결 방법을 경고창으로 안내, 서버 연결 전 저장도 안내',
-    'v8.96 — [신규] 글 업로드 화면에 "🧹 전체 지우기" 버튼 — 올려 둔 사진·글 내용·참고 도서/주제·장르·평가 결과를 한 번에 비움(학생·날짜는 유지, 저장된 기록은 안 지워짐). 평가 결과 하단 "새 글 평가"도 같은 동작으로 통일. [안정화] 기록·상담·시간표 등 서버 저장 19곳도 늦게 켜지는 _fbReady 대신 _fbWriteReady 기준으로 바꿔 앱을 켜자마자 저장해도 서버에 올라가도록 함'
+    'v8.96 — [신규] 글 업로드 화면에 "🧹 전체 지우기" 버튼 — 올려 둔 사진·글 내용·참고 도서/주제·장르·평가 결과를 한 번에 비움(학생·날짜는 유지, 저장된 기록은 안 지워짐). 평가 결과 하단 "새 글 평가"도 같은 동작으로 통일. [안정화] 기록·상담·시간표 등 서버 저장 19곳도 늦게 켜지는 _fbReady 대신 _fbWriteReady 기준으로 바꿔 앱을 켜자마자 저장해도 서버에 올라가도록 함',
+    'v8.97 — [개선] 시간표 인쇄 3종(전체 시간표·30분 단위 이름 시간표·상담용 2장)의 날짜 표시를 "2026년 12월 4일 (금) 13:42 출력"처럼 월·일·요일·뽑은 시각까지 적도록 변경 — 언제 뽑은 시간표인지 바로 알 수 있음'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3666,7 +3667,7 @@
       noTime = '<div style="margin-top:8px; font-size:11px; color:#777;"><b>시각 미정:</b> ' + Object.keys(by).map(function(k) { return escapeHtml(k) + '(' + by[k].join('·') + ')'; }).join(', ') + '</div>';
     }
     const studentCount = new Set(withTimeEntries.map(function(e) { return e.name; })).size;
-    const d0 = new Date(); const dateText = d0.getFullYear() + '. ' + (d0.getMonth() + 1) + '. ' + d0.getDate() + '. 기준';
+    const dateText = ttPrintStamp();
     const H = orient === 'landscape' ? '188mm' : '275mm';
     const html = '<html><head><meta charset="utf-8"><title>글답 전체 시간표</title><style>@page { size: A4 ' + orient + '; margin: 0; } *{ box-sizing:border-box; } html,body{ margin:0; } body{ padding:10mm; font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .sheet{ display:flex; flex-direction:column; border:2.5px double #0d6b6b; padding:12px 16px; } table{ border-collapse:collapse; width:100%; flex:1; table-layout:fixed; } th:first-child{ width:78px; } @media screen { body{ padding:16px; } }</style></head><body><div id="wr"><div class="sheet" id="sheet">' +
       '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #0d6b6b; padding-bottom:8px; margin-bottom:10px;"><div><div style="font-size:11px; color:#999; letter-spacing:2px;">GEULDAP KOREAN READING &amp; ESSAY ACADEMY</div><div style="font-size:24px; font-weight:800; color:#0d6b6b;">' + escapeHtml(vocabAcademyName()) + ' <span style="font-size:18px; font-weight:700; color:#333;">수업 시간표</span></div></div><div style="text-align:right; font-size:12px; color:#777;">' + dateText + '<br>재원생 ' + studentCount + '명</div></div>' +
@@ -3897,6 +3898,11 @@
     return { n90: ttHowManyMore(90, 2, withTimeEntries, cap), n120: ttHowManyMore(120, 1, withTimeEntries, cap) };
   }
   // 이 칸의 시각에 D분 수업을 새로 시작하면? 'ok' 가능 / 'tight' 정원 초과가 30분 이하(7명째 잠깐) / 'full' 수업 시간 중 정원이 찬 시간과 길게 겹침 / 'end' 운영 시간 안에 못 끝남
+  // 인쇄 시각 표시: 2026년 12월 4일 (금) 13:42 출력 — 언제 뽑은 시간표인지 알 수 있게 월·일·요일·시각을 함께 적는다.
+  function ttPrintStamp() {
+    const d = new Date(), wd = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+    return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + wd + ') ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' 출력';
+  }
   function ttStartStatus(entries, d, t, D, cap) {
     const win = TT_OPEN_HOURS[d].filter(function(w) { return t >= w[0] && t < w[1]; })[0];
     if (!win || t + D > win[1]) return 'end';
@@ -3936,7 +3942,7 @@
   // 30분 단위 시간표(학생 이름 포함) 한 장 인쇄 — 내부 확인용
   function printSlotTimetable() {
     const { withTimeEntries } = getTimetableEntries(); const cap = getTimetableCapacity();
-    const d0 = new Date(); const dateText = d0.getFullYear() + '. ' + (d0.getMonth() + 1) + '. ' + d0.getDate() + '. 기준';
+    const dateText = ttPrintStamp();
     const html = '<html><head><meta charset="utf-8"><title>30분 단위 시간표</title><style>@page { size: A4 portrait; margin: 0; } *{ box-sizing:border-box; } html,body{ margin:0; } body{ padding:10mm; width:210mm; font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; margin:0; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } td,th{ line-height:1.25; } @media screen { body{ padding:16px; } }</style></head><body><div id="sheet">' +
       '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:5px; margin-bottom:8px;"><div><div style="font-size:10px; letter-spacing:3px; color:#999;">' + escapeHtml(vocabAcademyName()) + '</div><div style="font-size:20px; font-weight:800; color:#0d6b6b;">30분 단위 시간표 <span style="font-size:12px; font-weight:400; color:#888;">(그 시간에 수업 중인 학생 전체)</span></div></div><div style="font-size:11px; color:#888;">' + dateText + '</div></div>' +
       ttSlotTableHtml(true, withTimeEntries, cap, false) +
@@ -3981,7 +3987,7 @@
       return '<div style="margin-bottom:14px;"><div style="font-size:16px; font-weight:800; color:' + accent + '; border-left:5px solid ' + accent + '; padding-left:10px;">' + title + '</div><div style="font-size:12.5px; color:#666; margin:3px 0 0 15px;">' + sub + '</div>' + summary + '<table style="width:100%; border-collapse:collapse; font-size:13px;">' + rows + '</table></div>';
     };
     function tightTxtDays(a) { return a.length; }
-    const d0 = new Date(); const dateText = d0.getFullYear() + '. ' + (d0.getMonth() + 1) + '. ' + d0.getDate() + '. 기준';
+    const dateText = ttPrintStamp();
     const head = function(t) { return '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:6px; margin-bottom:12px;"><div><div style="font-size:11px; letter-spacing:3px; color:#999;">' + escapeHtml(vocabAcademyName()) + '</div><div style="font-size:24px; font-weight:800; color:#0d6b6b;">' + t + '</div></div><div style="font-size:12px; color:#888;">' + dateText + '</div></div>'; };
     const more = ttMoreSummary();
     const wlTotal = (window._waitlist || []).filter(function(w) { return w.status !== 'done'; }).length;
