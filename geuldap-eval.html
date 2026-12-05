@@ -549,7 +549,7 @@
   <div class="tab" onclick="switchTab('leads')">상담일지</div>
   <div class="tab" onclick="switchTab('timetable')">시간표</div>
   <div class="tab" onclick="switchTab('payments')">수납 관리</div>
-  <div class="tab" onclick="switchTab('learner')" style="color:#2f855a;">📚 학습기</div>
+  <div class="tab" onclick="switchTab('littrain')" style="color:#2f855a;">📰 비문학 학습기</div>
   <div class="tab mobile-keep" onclick="switchTab('vocab')" style="color:#0d6b6b;">🔤 어휘력</div>
   <div class="tab mobile-keep" onclick="switchTab('literacy')" style="color:#0d6b6b;">📖 문해력</div>
   <div class="tab mobile-keep" onclick="switchTab('todo')" style="color:#c0392b;" id="todoTabBtn">✅ 할 일</div>
@@ -1191,6 +1191,27 @@
 </div>
 
 <!-- 어휘력 -->
+<div class="page" id="page-littrain">
+  <div class="card">
+    <div class="card-title">📰 비문학 학습기 <span style="font-size:12px; font-weight:400; color:#888;">(문해력 지문 은행 활용 · 선생님이 학생과 함께 화면에서 진행)</span></div>
+    <div style="font-size:12px; color:#888; margin-bottom:14px;">학생을 고르면 그 학생의 <b>문해력 현재 급수</b>에 맞는, 아직 보지 않은 <b>비문학 지문(설명문·논설문·칼럼)</b>으로 학습해요. 이야기글·소설·수필은 나오지 않아요. 지문 읽기 → 문제 풀기 → 해설 확인 → 틀린 문제는 나중에 <b>복습</b>으로 다시 풀어요. 진단(급수 판정)과 달리 급수는 바뀌지 않고 학습 기록만 쌓여요.</div>
+    <div class="student-grid" id="ltStudentGrid"></div>
+  </div>
+  <div class="card" id="ltDetail" style="display:none;">
+    <div class="card-title" id="ltTitle">학습</div>
+    <div id="ltStatus"></div>
+    <div style="margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span style="font-size:13px;">지문 선택</span><select id="ltLevel" style="width:auto; font-size:13px;"></select>
+      <button class="btn btn-primary btn-sm" onclick="ltStart()">▶ 새 지문 학습 시작</button>
+      <button class="btn btn-secondary btn-sm" id="ltReviewBtn" onclick="ltStartReview()">🔁 틀린 문제 복습</button>
+      <button class="btn btn-secondary btn-sm" onclick="ltPrintSheet('student')" title="선택한 학년의 안 본 지문 1편을 학생용 문제지로 인쇄해요">🖨 문제지(학생용)</button>
+      <button class="btn btn-secondary btn-sm" onclick="ltPrintSheet('teacher')" title="같은 지문의 모범 표시·정답·해설지를 인쇄해요">🖨 해설지(교사용)</button>
+    </div>
+    <div id="ltLoading" style="display:none; margin-top:14px; color:#888; font-size:13px;">지문을 불러오는 중이에요… (은행에 새 지문이 없으면 AI가 만들어서 조금 걸려요)</div>
+    <div id="ltSession" style="margin-top:18px;"></div>
+    <div id="ltHistory" style="margin-top:20px;"></div>
+  </div>
+</div>
 <div class="page" id="page-literacy">
   <div class="card">
     <div class="card-title">📖 문해력 진단·관리 <span style="font-size:12px; font-weight:400; color:#888;">(초등 1~6학년 대상 · 1~18급 · 2개월에 한 번)</span></div>
@@ -2437,7 +2458,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v8.99';
+  const APP_VERSION = 'v9.02';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2682,7 +2703,10 @@
     'v8.96 — [신규] 글 업로드 화면에 "🧹 전체 지우기" 버튼 — 올려 둔 사진·글 내용·참고 도서/주제·장르·평가 결과를 한 번에 비움(학생·날짜는 유지, 저장된 기록은 안 지워짐). 평가 결과 하단 "새 글 평가"도 같은 동작으로 통일. [안정화] 기록·상담·시간표 등 서버 저장 19곳도 늦게 켜지는 _fbReady 대신 _fbWriteReady 기준으로 바꿔 앱을 켜자마자 저장해도 서버에 올라가도록 함',
     'v8.97 — [개선] 시간표 인쇄 3종(전체 시간표·30분 단위 이름 시간표·상담용 2장)의 날짜 표시를 "2026년 12월 4일 (금) 13:42 출력"처럼 월·일·요일·뽑은 시각까지 적도록 변경 — 언제 뽑은 시간표인지 바로 알 수 있음',
     'v8.98 — [개선] 시간표 요일 옆에 날짜 표시 — 화면 시간표·전체 시간표 인쇄·30분 단위 인쇄·상담용 2장 모두 요일 머리글 아래에 오늘 이후 그 요일의 날짜 4개를 적음(예: 월 12/7 · 14 · 21 · 28, 달이 바뀌면 월 표시). 등록 시작일 상담용',
-    'v8.99 — [변경] 시간표 요일 옆 날짜를 "오늘 이후 4번"에서 "이번 달 그 요일 날짜 전부"로 변경 (예: 월 12월 7·14·21·28 / 화 12월 1·8·15·22·29) — 화면·전체 인쇄·30분 인쇄·상담용 2장 공통'
+    'v8.99 — [변경] 시간표 요일 옆 날짜를 "오늘 이후 4번"에서 "이번 달 그 요일 날짜 전부"로 변경 (예: 월 12월 7·14·21·28 / 화 12월 1·8·15·22·29) — 화면·전체 인쇄·30분 인쇄·상담용 2장 공통',
+    'v9.00 — [신규] 📰 비문학 학습기 — 4회 반복 학습기 탭을 대체(옛 학습기 데이터·코드는 그대로 남기고 탭만 교체). 학생의 문해력 현재 급수(또는 직접 고른 급수)로 안 본 지문을 뽑아 화면에서 읽기→5문제 풀기→채점·해설→기록 저장, 틀린 문제는 "🔁 틀린 문제 복습"(한 번에 5문제)으로 다시 풀면 복습 완료 처리. 급수 판정은 하지 않음. 기록은 학생 정보(litTrain)에 저장되어 다른 기기와 동기화, 본 지문은 이후 진단·주간숙제에서 제외',
+    'v9.01 — [수정] 비문학 학습기에 이야기글·소설·수필 지문이 섞여 나오던 문제 — 지문 은행의 topic이 이야기글/소설/수필/동화/일기인 지문은 학습기에서 제외하고, 새 지문을 AI로 만들 때도 "비문학(설명문·논설문·칼럼)"으로만 쓰게 지시. (문해력 진단·주간 숙제는 기존대로 문학 지문 포함)',
+    'v9.02 — [추가] 비문학 학습기에 학년별 비문학 은행(초5·초6 각 10편, 지문당 5문제) — "지문 선택"에서 📚 학년별(기호 학습)을 고르면 학생 학년에 맞는 안 본 지문이 나와요. 학생 화면에는 표시 없는 지문만 나오고, 채점 후 해설지에 모범 표시(핵심어○·중심문장─·근거〰·접속어□·주장★·변화↑↓)와 문단별 요약·해설이 나와요. 🖨 문제지(학생용)/해설지(교사용) 인쇄 버튼. 지문 파일은 geuldap-eval.html과 함께 nf 폴더(nf_E5.json, nf_E6.json)를 올려야 해요.'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -5988,7 +6012,7 @@ ${a.name}`;
   }
 
   function switchTab(tab) {
-    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['students','upload','records','reading','attendance','quiz','leads','timetable','payments','learner','vocab','literacy','todo','materials','blog','legal'][i]===tab));
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['students','upload','records','reading','attendance','quiz','leads','timetable','payments','littrain','vocab','literacy','todo','materials','blog','legal'][i]===tab));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.getElementById('page-'+tab).classList.add('active');
     if (tab==='upload') renderUploadStudents();
@@ -5999,7 +6023,7 @@ ${a.name}`;
     if (tab==='leads') { renderLeads(); loadFreeTestLeads(); }
     if (tab==='timetable') renderTimetable();
     if (tab==='payments') { loadSpecial().then(renderSpecialSummary); const m = document.getElementById('payMonth'); if (!m.value) m.value = todayLocalDateStr().slice(0,7); loadPayments(m.value); }
-    if (tab==='learner') renderLearnerTab();
+    if (tab==='littrain') renderLtTab();
     if (tab==='vocab') renderVocabTab();
     if (tab==='literacy') renderLitTab();
     if (tab==='materials') renderMaterialsTab();
@@ -7287,6 +7311,7 @@ ${a.name}`;
     if (s.literacyPending && s.literacyPending.passages) s.literacyPending.passages.forEach(function(p) { seen.push(p.pid); });
     (s.literacyHw || []).forEach(function(h) { litHwPassages(h).forEach(function(p) { seen.push(p.pid); }); });
     if (s.literacyHwPending) litHwPassages(s.literacyHwPending).forEach(function(p) { seen.push(p.pid); });
+    (s.litTrain || []).forEach(function(r) { if (r.pid) seen.push(r.pid); });
     return seen;
   }
   function litTestLevels(base) {
@@ -7404,11 +7429,11 @@ ${a.name}`;
     }
     return true;
   }
-  async function generateLitPassage(level, existing) {
+  async function generateLitPassage(level, existing, genreOverride) {
     const def = litLevelDef(level);
     const avoid = (existing || []).map(function(p) { return '"' + (p.title || '') + '"(' + (p.topic || '') + ')'; }).slice(-12);
     const prompt = '당신은 22년 경력의 국어 교사이자 초등 문해력 평가 문항 출제자입니다. 아래 조건으로 초등학생용 문해력 평가 지문 1개와 문제 ' + LIT_QUESTIONS_PER_PASSAGE + '개를 새로 만들어 주세요.\n\n' +
-      '난이도: ' + level + '급 (' + def.band + ' ' + def.sub + ')\n글 종류: ' + def.genre + '\n이 급수에서 보는 힘: ' + def.desc + '\n' +
+      '난이도: ' + level + '급 (' + def.band + ' ' + def.sub + ')\n글 종류: ' + (genreOverride || def.genre) + '\n이 급수에서 보는 힘: ' + def.desc + '\n' +
       '지문 길이: 공백 포함 ' + def.chars[0] + '~' + def.chars[1] + '자 (문단은 줄바꿈(\\n)으로 구분)\n\n' +
       '규칙:\n- 지문은 직접 지어낸 창작문이어야 함(교재·기사·책의 글을 옮기지 말 것). 실제 인물·학교·상표 이름은 쓰지 말 것.\n' +
       '- ' + def.band + ' 학생이 이해할 수 있는 낱말과 문장 길이로 쓰되, 글의 짜임이 분명할 것. 한글로만 쓰고 한자·영어 단어는 쓰지 말 것(꼭 필요한 숫자는 허용).\n' +
@@ -7514,6 +7539,303 @@ ${a.name}`;
   }
 
   // ----- 학생 저장 -----
+
+  // ===== v9.00: 비문학 학습기 (4회 반복 학습기 대체) =====
+  // 문해력 지문 은행/창고(lit_L*.json, 서버 지문)를 그대로 쓰되 급수 판정은 하지 않고 학습 기록(s.litTrain)만 쌓는다.
+  // 기록: {id, date, mode:'new'|'review', level, pid, title, total, correct, wrong:[문항번호], reviewDone, qa:[{q,ok}]}
+  let ltStudent = null, ltCur = null, ltAns = {};
+  function ltNote() { return '※ 학생 기록은 학생 정보(geuldap_students)에 같이 저장돼요.'; }
+  function renderLtTab() {
+    const g = document.getElementById('ltStudentGrid'); if (!g) return;
+    const list = _students.filter(function(s) { return s.active !== false && LIT_GRADE_START[s.grade]; }).sort(function(a, b) { return a.name.localeCompare(b.name, 'ko'); });
+    if (!list.length) { g.innerHTML = '<div class="empty" style="padding:20px 0;">초등 1~6학년 재원생이 없습니다.</div>'; return; }
+    g.innerHTML = list.map(function(s) {
+      const n = (s.litTrain || []).filter(function(r) { return r.mode === 'new'; }).length;
+      const wr = ltWrongPool(s).length;
+      return '<div class="student-card" onclick="ltSelect(\'' + s.id + '\')" style="cursor:pointer;"><div style="font-weight:700;">' + escapeHtml(s.name) + '</div><div style="font-size:12px; color:#888;">' + escapeHtml(s.grade || '') + '</div>' +
+        '<div style="font-size:12px; color:#0d6b6b; margin-top:4px; font-weight:600;">현재 ' + currentLitLevel(s) + '급</div>' +
+        '<div style="font-size:11px; color:#999;">학습 ' + n + '회' + (wr ? ' · <span style="color:#c0392b;">복습 ' + wr + '문제</span>' : '') + '</div></div>';
+    }).join('');
+  }
+  function ltSelect(id) {
+    const s = _students.find(function(x) { return x.id === id; }); if (!s) return;
+    ltStudent = s; ltCur = null; ltAns = {};
+    document.getElementById('ltDetail').style.display = '';
+    document.getElementById('ltSession').innerHTML = '';
+    ltRenderStatus(); ltRenderHistory();
+    document.getElementById('ltDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function ltWrongPool(s) {
+    const out = [];
+    (s.litTrain || []).forEach(function(r) { if (!r.reviewDone && r.wrong && r.wrong.length) r.wrong.forEach(function(qi) { out.push({ rid: r.id, pid: r.pid, qi: qi, level: r.level, title: r.title }); }); });
+    return out;
+  }
+  function ltRenderStatus() {
+    const s = ltStudent; if (!s) return;
+    const lvl = currentLitLevel(s), recs = (s.litTrain || []).filter(function(r) { return r.mode === 'new'; });
+    document.getElementById('ltTitle').textContent = s.name + ' · ' + (s.grade || '') + ' 비문학 학습';
+    const sel = document.getElementById('ltLevel'); let keep = sel.value;
+    sel.innerHTML = NF_GRADES.map(function(g) { return '<option value="nf:' + g.code + '">📚 학년별 비문학 · ' + g.label + ' (기호 학습)</option>'; }).join('') + '<option value="">문해력 은행 · 자동 (현재 ' + lvl + '급)</option>' + LIT_LEVEL_DEFS.slice().sort(function(x, y) { return x.level - y.level; }).map(function(d) { return '<option value="' + d.level + '">' + d.level + '급</option>'; }).join('');
+    if (sel.dataset.sid !== s.id) { sel.dataset.sid = s.id; const dg = NF_BY_GRADE[s.grade]; keep = dg ? 'nf:' + dg : ''; }
+    sel.value = keep;
+    const tot = recs.reduce(function(a, r) { return a + r.total; }, 0), ok = recs.reduce(function(a, r) { return a + r.correct; }, 0);
+    const wr = ltWrongPool(s).length;
+    document.getElementById('ltStatus').innerHTML = '<div style="font-size:14px;">문해력 현재 <b style="color:#0d6b6b; font-size:18px;">' + lvl + '급</b> · 지금까지 학습 <b>' + recs.length + '회</b>' + (tot ? ' · 평균 정답률 <b>' + Math.round(100 * ok / tot) + '%</b>' : '') + '</div>' +
+      '<div style="font-size:12px; color:#888; margin-top:4px;">복습 대기 문제 <b>' + wr + '개</b></div>';
+    document.getElementById('ltReviewBtn').style.display = wr ? '' : 'none';
+  }
+  function ltRenderHistory() {
+    const s = ltStudent; if (!s) return;
+    const recs = (s.litTrain || []).slice().reverse();
+    document.getElementById('ltHistory').innerHTML = recs.length ? '<div style="font-weight:700; margin-bottom:6px;">📒 학습 기록</div><table style="border-collapse:collapse; width:100%; font-size:13px;"><tr style="background:#faf8f3;"><th style="padding:5px; border:1px solid #eee;">날짜</th><th style="padding:5px; border:1px solid #eee;">구분</th><th style="padding:5px; border:1px solid #eee;">급수</th><th style="padding:5px; border:1px solid #eee;">지문</th><th style="padding:5px; border:1px solid #eee;">정답</th><th style="padding:5px; border:1px solid #eee;"></th></tr>' +
+      recs.slice(0, 30).map(function(r) {
+        return '<tr><td style="padding:5px; border:1px solid #eee; white-space:nowrap;">' + escapeHtml(r.date) + '</td><td style="padding:5px; border:1px solid #eee; text-align:center;">' + (r.mode === 'review' ? '복습' : '새 지문') + '</td><td style="padding:5px; border:1px solid #eee; text-align:center;">' + ltLvLabel(r.level) + '</td><td style="padding:5px; border:1px solid #eee;">' + escapeHtml(r.title || '') + '</td><td style="padding:5px; border:1px solid #eee; text-align:center;"><b>' + r.correct + '</b>/' + r.total + '</td>' +
+          '<td style="padding:5px; border:1px solid #eee;"><button class="btn btn-secondary btn-sm" onclick="ltDeleteRec(\'' + r.id + '\')">삭제</button></td></tr>';
+      }).join('') + '</table>' : '';
+  }
+  async function ltPersist(s) {
+    const idx = _students.findIndex(function(x) { return x.id === s.id; });
+    if (idx > -1) { _students[idx].litTrain = s.litTrain || []; try { localStorage.setItem('gs', JSON.stringify(_students)); } catch (e) {} }
+    if (window._fbWriteReady && window._fbWriteReady()) {
+      try { await window._updateByFieldId('geuldap_students', s.id, { litTrain: s.litTrain || [] }); }
+      catch (e) { console.error('학습 기록 저장 오류', e); alert('⚠️ 학습 기록을 서버에 저장하지 못했어요(이 컴퓨터에는 저장됨).\n오류: ' + ((e && (e.code || e.message)) || '')); }
+    } else { alert('⚠️ 아직 서버에 연결 중이라 이 컴퓨터에만 저장됐어요. 잠시 뒤 새로고침하면 서버에 올라가요.'); }
+  }
+  async function ltDeleteRec(id) {
+    const s = ltStudent; if (!s || !confirm('이 학습 기록을 삭제할까요?')) return;
+    s.litTrain = (s.litTrain || []).filter(function(r) { return r.id !== id; });
+    await ltPersist(s); ltRenderStatus(); ltRenderHistory(); renderLtTab();
+  }
+  async function ltStart() {
+    const s = ltStudent; if (!s) return;
+    const selv = document.getElementById('ltLevel').value;
+    if (selv.indexOf('nf:') === 0) { await ltStartNf(s, selv.slice(3)); return; }
+    const lv = parseInt(selv, 10) || currentLitLevel(s);
+    document.getElementById('ltLoading').style.display = ''; document.getElementById('ltSession').innerHTML = '';
+    try {
+      const p = await ltPickPassage(s, lv);
+      ltCur = { mode: 'new', level: lv, items: [{ pid: p.pid, title: p.title, text: p.text, level: lv, qi: null, questions: p.questions }] };
+      ltAns = {}; ltRenderSession();
+    } catch (e) { console.error(e); alert('지문을 불러오지 못했어요: ' + ((e && e.message) || e)); }
+    document.getElementById('ltLoading').style.display = 'none';
+  }
+  // 비문학만: 이야기글·소설·수필·동화·일기는 제외한다(은행 지문의 topic 표시 기준).
+  function ltIsLiterary(p) { return /이야기글|소설|수필|동화|일기/.test(String((p && p.topic) || '')); }
+  const LT_NONFICTION = '비문학(설명문·논설문·칼럼 등 정보를 전달하거나 주장하는 글. 이야기·동화·소설·수필·일기는 절대 안 됨)';
+  async function ltPickPassage(s, level) {
+    await loadLitPool(level);
+    const pool = window._litPool[String(level)] = window._litPool[String(level)] || [];
+    const seen = new Set(litSeenPids(s));
+    const ok = function(p) { return !seen.has(p.pid) && !ltIsLiterary(p); };
+    const cand = pool.find(function(p) { return ok(p) && p.bank; }) || pool.find(function(p) { return ok(p) && p.status === 'final'; }) || pool.find(ok);
+    if (cand) return cand;
+    for (let t = 0; t < 2; t++) {
+      const np = await generateLitPassage(level, pool, LT_NONFICTION);
+      if (!ltIsLiterary(np)) { pool.push(np); await saveLitPool(level); return np; }
+    }
+    throw new Error('비문학 지문을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+  }
+  async function ltFindPassage(pid, level) {
+    if (String(level).indexOf('nf:') === 0) { const b = await nfLoad(String(level).slice(3)); return b.find(function(p) { return p.pid === pid; }) || null; }
+    await loadLitPool(level);
+    return ((window._litPool[String(level)] || []).find(function(p) { return p.pid === pid; })) || null;
+  }
+  async function ltStartReview() {
+    const s = ltStudent; if (!s) return;
+    const pool = ltWrongPool(s).slice(0, 5);
+    if (!pool.length) { alert('복습할 틀린 문제가 없어요.'); return; }
+    document.getElementById('ltLoading').style.display = ''; document.getElementById('ltSession').innerHTML = '';
+    try {
+      const items = [];
+      for (let i = 0; i < pool.length; i++) {
+        const w = pool[i], p = await ltFindPassage(w.pid, w.level);
+        if (p && p.questions && p.questions[w.qi]) items.push({ pid: p.pid, title: p.title, text: p.text, level: w.level, qi: w.qi, rid: w.rid, questions: [p.questions[w.qi]] });
+      }
+      if (!items.length) { alert('복습할 지문을 찾지 못했어요.'); }
+      else { ltCur = { mode: 'review', level: items[0].level, items: items }; ltAns = {}; ltRenderSession(); }
+    } catch (e) { console.error(e); alert('복습 문제를 불러오지 못했어요: ' + ((e && e.message) || e)); }
+    document.getElementById('ltLoading').style.display = 'none';
+  }
+  function ltRenderSession(done) {
+    const c = ltCur; if (!c) return; let n = 0;
+    const circ = ['①', '②', '③', '④', '⑤'];
+    let html = '';
+    c.items.forEach(function(it, ii) {
+      html += '<div style="border:1px solid #cfe5e5; border-radius:10px; padding:16px; margin-bottom:16px; background:#fcfefe;">' +
+        '<div style="font-weight:700; margin-bottom:8px;">' + (c.mode === 'review' ? '🔁 복습 · ' : '📰 ') + escapeHtml(it.title || '') + ' <span style="font-size:12px; color:#888; font-weight:400;">(' + ltLvLabel(it.level) + ')</span></div>' +
+        (c.mode === 'review' ? '<details style="margin-bottom:10px;"><summary style="cursor:pointer; font-size:13px; color:#0d6b6b;">지문 다시 보기</summary><div style="white-space:pre-wrap; line-height:1.9; font-size:15px; margin-top:8px;">' + escapeHtml(it.text || '') + '</div></details>' : '<div style="' + (it.nf ? 'line-height:2.3; font-size:16px;' : 'white-space:pre-wrap; line-height:1.9; font-size:16px;') + ' margin-bottom:14px;">' + (it.nf ? nfPlainHtml(it.nf) : escapeHtml(it.text || '')) + '</div>');
+      if (done && it.nf && c.mode === 'new') html += nfAnswerBlock(it.nf);
+      it.questions.forEach(function(q, k) {
+        const key = ii + '_' + k; n++;
+        html += '<div style="margin-top:12px;"><div style="font-weight:600; margin-bottom:6px;">' + n + '. ' + escapeHtml(q.question) + ' <span style="font-size:11px; color:#999; font-weight:400;">[' + escapeHtml(q.type || '') + ']</span></div>';
+        q.options.forEach(function(op, oi) {
+          const chosen = ltAns[key] === oi, right = q.answerIndex === oi;
+          let st = 'display:block; padding:5px 8px; border-radius:6px; margin:2px 0; cursor:' + (done ? 'default' : 'pointer') + ';';
+          if (done) { if (right) st += 'background:#e3f4e8; font-weight:700;'; else if (chosen) st += 'background:#fde8e8;'; }
+          else if (chosen) st += 'background:#e6f2f2;';
+          html += '<label style="' + st + '"><input type="radio" name="lt_' + key + '" style="width:auto; margin-right:6px;"' + (chosen ? ' checked' : '') + (done ? ' disabled' : ' onchange="ltPick(\'' + key + '\',' + oi + ')"') + '>' + circ[oi] + ' ' + escapeHtml(op) + '</label>';
+        });
+        if (done) html += '<div style="font-size:13px; margin-top:4px; color:' + (ltAns[key] === q.answerIndex ? '#2f855a' : '#c0392b') + ';">' + (ltAns[key] === q.answerIndex ? '⭕ 정답' : '❌ 오답 (정답 ' + circ[q.answerIndex] + ')') + ' — ' + escapeHtml(q.explanation || '') + '</div>';
+        html += '</div>';
+      });
+      html += '</div>';
+    });
+    if (!done) html += '<button class="btn btn-primary" onclick="ltSubmit()">✅ 채점하고 저장</button> <button class="btn btn-secondary" onclick="ltCancel()">취소</button>';
+    else html += '<div id="ltScore" style="font-size:16px; font-weight:700; margin-bottom:10px;"></div><button class="btn btn-secondary" onclick="ltCancel()">닫기</button> <button class="btn btn-primary" onclick="ltStart()">▶ 다음 새 지문</button>';
+    document.getElementById('ltSession').innerHTML = html;
+  }
+
+  // ===== v9.02: 학년별 비문학 은행(초5~, 기호 표시 학습) =====
+  // 파일: nf/nf_E5.json, nf/nf_E6.json … (선생님이 만든 지문 + 문제 5개 + 모범 표시·해설). 학생 화면에는 지문만, 표시는 해설지에서만 보여요.
+  const NF_GRADES = [{ code: 'E5', label: '초5' }, { code: 'E6', label: '초6' }];
+  const NF_BY_GRADE = { '초등 5학년': 'E5', '초등 6학년': 'E6' };
+  window._nfBank = window._nfBank || {};
+  function ltLvLabel(lv) {
+    if (String(lv).indexOf('nf:') === 0) { const g = NF_GRADES.find(function(x) { return x.code === String(lv).slice(3); }); return '학년별 ' + (g ? g.label : ''); }
+    return (lv || '') + '급';
+  }
+  async function nfLoad(code) {
+    if (window._nfBank[code]) return window._nfBank[code];
+    const r = await fetch('nf/nf_' + code + '.json?v=' + APP_VERSION);
+    if (!r.ok) throw new Error('지문 파일(nf/nf_' + code + '.json)을 찾지 못했어요. GitHub에 nf 폴더를 함께 올렸는지 확인해 주세요.');
+    const d = await r.json();
+    window._nfBank[code] = d.passages || [];
+    return window._nfBank[code];
+  }
+  // 안 본 지문 우선, 모두 봤으면 가장 오래전에 본 지문부터 다시
+  async function nfPick(s, code) {
+    const bank = await nfLoad(code);
+    if (!bank.length) throw new Error('이 학년 지문이 아직 없어요.');
+    const seenAt = {}; (s.litTrain || []).forEach(function(r) { if (r.mode === 'new' && r.pid) seenAt[r.pid] = r.date || '0'; });
+    const fresh = bank.filter(function(p) { return !seenAt[p.pid]; });
+    if (fresh.length) return { p: fresh[0], again: false };
+    const sorted = bank.slice().sort(function(a, b) { return String(seenAt[a.pid]).localeCompare(String(seenAt[b.pid])); });
+    return { p: sorted[0], again: true };
+  }
+  async function ltStartNf(s, code) {
+    document.getElementById('ltLoading').style.display = ''; document.getElementById('ltSession').innerHTML = '';
+    try {
+      const r = await nfPick(s, code), p = r.p;
+      if (r.again && !confirm('이 학년의 지문을 모두 학습했어요. 가장 오래전에 본 지문을 다시 풀까요?\n(새 지문은 선생님께 요청하면 추가돼요)')) { document.getElementById('ltLoading').style.display = 'none'; return; }
+      ltCur = { mode: 'new', level: 'nf:' + code, items: [{ pid: p.pid, title: p.title, text: p.text, level: 'nf:' + code, qi: null, questions: p.questions, nf: p }] };
+      ltAns = {}; ltRenderSession();
+    } catch (e) { console.error(e); alert('지문을 불러오지 못했어요: ' + ((e && e.message) || e)); }
+    document.getElementById('ltLoading').style.display = 'none';
+  }
+  // 표시 문법: {k|핵심어} {c|중심문장} {e|근거·예시} {q:기호|접속어} {s|주장} {r:기호|단어(바로 위에 표시)} — 중첩 가능
+  function nfRender(markup) {
+    let i = 0; const m = String(markup || '');
+    function parse(stop) {
+      let out = '', buf = '';
+      function flush() { if (buf) { out += escapeHtml(buf).replace(/\n/g, '<br>'); buf = ''; } }
+      while (i < m.length) {
+        const ch = m[i];
+        if (stop && ch === '}') { flush(); i++; return out; }
+        if (ch === '{') {
+          const bar = m.indexOf('|', i);
+          const head = bar > -1 ? m.slice(i + 1, bar) : '';
+          if (bar > -1 && /^[kces]$|^[qr]:[^|{}]+$/.test(head)) {
+            flush(); i = bar + 1;
+            const inner = parse(true), t = head.charAt(0), sym = head.length > 2 ? head.slice(2) : '';
+            if (t === 'k') out += '<span class="nf-k">' + inner + '</span>';
+            else if (t === 'c') out += '<span class="nf-c">' + inner + '</span>';
+            else if (t === 'e') out += '<span class="nf-e">' + inner + '</span>';
+            else if (t === 's') out += '<span class="nf-s">' + inner + '</span>';
+            else if (t === 'q') out += '<ruby class="nf-q">' + inner + '<rt>' + escapeHtml(sym) + '</rt></ruby>';
+            else out += '<ruby class="nf-r">' + inner + '<rt>' + escapeHtml(sym) + '</rt></ruby>';
+            continue;
+          }
+        }
+        buf += ch; i++;
+      }
+      flush(); return out;
+    }
+    return parse(false);
+  }
+  function nfStyleCss() {
+    return '.nf-k{border:1.6px solid #c0392b;border-radius:12px;padding:0 3px;}.nf-c{text-decoration:underline;text-decoration-color:#1a6fb5;text-decoration-thickness:2px;text-underline-offset:4px;}.nf-e{text-decoration:underline wavy #d98a00;text-decoration-thickness:1.5px;text-underline-offset:4px;}' +
+      '.nf-s{background:#fff0c2;font-weight:700;}.nf-s::before{content:"★";color:#d98a00;margin-right:2px;}ruby.nf-q{border:1.4px solid #333;padding:0 3px;border-radius:2px;ruby-position:over;}ruby.nf-q rt{font-size:12px;font-weight:700;color:#333;}ruby.nf-r rt{font-size:13px;font-weight:700;color:#c0392b;}ruby{ruby-align:center;}';
+  }
+  // 학생 화면 지문: 표시 없이, 문단 사이를 띄우고 줄 간격을 넓게(학생이 직접 표시할 수 있도록)
+  function nfPlainHtml(p) {
+    return String(p.text || '').split('\n').map(function(t) { return '<p style="margin:0 0 .9em;">' + escapeHtml(t) + '</p>'; }).join('');
+  }
+  // 해설: 모범 표시 지문 + 문단별 요약 + 기호 설명
+  function nfAnswerBlock(p) {
+    const paras = String(p.markup || '').split('\n'), outline = p.outline || [];
+    const body = paras.map(function(t, i) { return '<div style="display:flex; gap:8px; margin-bottom:.9em;"><div style="flex:0 0 74px; font-size:11px; color:#0d6b6b; font-weight:700; padding-top:4px;">' + (i + 1) + '문단<br><span style="font-weight:400; color:#666;">' + escapeHtml(outline[i] || '') + '</span></div><div style="flex:1; line-height:2.4;">' + nfRender(t) + '</div></div>'; }).join('');
+    const notes = (p.notes || []).map(function(n) { return '<li style="margin:3px 0;"><b>' + escapeHtml(n[0]) + '</b> — ' + escapeHtml(n[1]) + '</li>'; }).join('');
+    return '<style>' + nfStyleCss() + '</style><div style="border:2px solid #0d6b6b; border-radius:10px; padding:14px 16px; margin:4px 0 16px; background:#f7fcfc;"><div style="font-weight:700; color:#0d6b6b; margin-bottom:8px;">✍️ 해설지 — 모범 표시 <span style="font-size:11px; color:#888; font-weight:400;">내가 한 표시와 비교해 보세요</span></div>' +
+      '<div style="font-size:11px; color:#555; margin-bottom:8px;">' + nfLegendHtml() + '</div><div style="font-size:15px;">' + body + '</div>' + (notes ? '<ul style="margin:6px 0 0; padding-left:18px; font-size:13px; color:#333;">' + notes + '</ul>' : '') + '</div>';
+  }
+  function nfLegendHtml() {
+    return '<span class="nf-k">핵심어</span> &nbsp; <span class="nf-c">중심문장</span> &nbsp; <span class="nf-e">근거·예시</span> &nbsp; <ruby class="nf-q">접속어<rt>→ + ↔</rt></ruby> &nbsp; <span class="nf-s">주장</span> &nbsp; <ruby class="nf-r">변화<rt>↑↓</rt></ruby>';
+  }
+  // 인쇄: 학생용(지문+문제, 표시 없음) / 교사용(모범 표시+정답+해설)
+  async function ltPrintSheet(kind) {
+    const s = ltStudent; if (!s) return;
+    const selv = document.getElementById('ltLevel').value;
+    if (selv.indexOf('nf:') !== 0) { alert('학년별 비문학(📚)을 선택했을 때 인쇄할 수 있어요.'); return; }
+    let p = ltCur && ltCur.items && ltCur.items[0] && ltCur.items[0].nf && ltCur.mode === 'new' ? ltCur.items[0].nf : null;
+    try { if (!p) p = (await nfPick(s, selv.slice(3))).p; } catch (e) { alert(e.message); return; }
+    const circ = ['①', '②', '③', '④', '⑤'], teacher = kind === 'teacher';
+    const qs = (p.questions || []).map(function(q, i) {
+      return '<div style="margin:0 0 12px; page-break-inside:avoid;"><div style="font-weight:700; margin-bottom:4px;">' + (i + 1) + '. ' + escapeHtml(q.question) + ' <span style="font-size:10px; color:#888; font-weight:400;">[' + escapeHtml(q.type || '') + ']</span></div>' +
+        q.options.map(function(o, k) { return '<div style="padding-left:14px;' + (teacher && k === q.answerIndex ? 'font-weight:700; color:#0d6b6b;' : '') + '">' + circ[k] + ' ' + escapeHtml(o) + '</div>'; }).join('') +
+        (teacher ? '<div style="margin-top:3px; padding-left:14px; font-size:12px; color:#444;">정답 ' + circ[q.answerIndex] + ' — ' + escapeHtml(q.explanation || '') + '</div>' : '') + '</div>';
+    }).join('');
+    const g = NF_GRADES.find(function(x) { return x.code === selv.slice(3); });
+    const head = '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:5px; margin-bottom:12px;"><div><div style="font-size:11px; letter-spacing:2px; color:#0d6b6b;">글답국어독서논술학원</div><div style="font-size:19px; font-weight:800;">📰 비문학 학습 · ' + (teacher ? '해설지(교사용)' : '문제지') + '</div></div><div style="font-size:12px;">' + escapeHtml(g ? g.label : '') + (teacher ? '' : ' · 이름 ______________ · 날짜 ________') + '</div></div>';
+    let body;
+    if (teacher) {
+      const paras = String(p.markup || '').split('\n'), outline = p.outline || [];
+      body = '<div style="font-size:16px; font-weight:800; margin-bottom:4px;">' + escapeHtml(p.title) + '</div><div style="font-size:11px; margin-bottom:8px;">' + nfLegendHtml() + '</div>' +
+        paras.map(function(t, i) { return '<div style="display:flex; gap:8px; margin-bottom:.8em;"><div style="flex:0 0 64px; font-size:10px; color:#0d6b6b; font-weight:700; padding-top:4px;">' + (i + 1) + '문단<br><span style="font-weight:400; color:#555;">' + escapeHtml(outline[i] || '') + '</span></div><div style="flex:1; line-height:2.3; font-size:13.5px;">' + nfRender(t) + '</div></div>'; }).join('') +
+        '<ul style="margin:6px 0 14px; padding-left:18px; font-size:11.5px;">' + (p.notes || []).map(function(n) { return '<li style="margin:2px 0;"><b>' + escapeHtml(n[0]) + '</b> — ' + escapeHtml(n[1]) + '</li>'; }).join('') + '</ul>' + '<div style="font-size:13px; margin-top:6px;">' + qs + '</div>';
+    } else {
+      body = '<div style="font-size:17px; font-weight:800; margin-bottom:8px;">' + escapeHtml(p.title) + '</div><div style="font-size:14.5px; line-height:2.2;">' + nfPlainHtml(p) + '</div><div style="margin:10px 0 14px; padding:6px 10px; border:1px dashed #aaa; font-size:11px; color:#555;">✏️ 읽으면서 핵심어·중심문장·접속어 등을 직접 표시해 보세요.</div><div style="font-size:13.5px;">' + qs + '</div>';
+    }
+    const html = '<html><head><meta charset="utf-8"><title>비문학 ' + (teacher ? '해설지' : '문제지') + '</title><style>@page{size:A4 portrait;margin:0;} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;} html,body{margin:0;} body{padding:14mm 14mm;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#222;} ' + nfStyleCss() + '</style></head><body>' + head + body + '</body></html>';
+    const w = window.open('', '_blank');
+    if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
+    w.document.write(html); w.document.close();
+    setTimeout(function() { try { w.print(); } catch (e) {} }, 400);
+  }
+
+  function ltPick(key, oi) { ltAns[key] = oi; }
+  function ltCancel() { ltCur = null; ltAns = {}; document.getElementById('ltSession').innerHTML = ''; }
+  async function ltSubmit() {
+    const s = ltStudent, c = ltCur; if (!s || !c) return;
+    let total = 0; c.items.forEach(function(it, ii) { it.questions.forEach(function(q, k) { total++; }); });
+    const unanswered = total - Object.keys(ltAns).length;
+    if (unanswered > 0 && !confirm('아직 안 푼 문제가 ' + unanswered + '개 있어요. 그대로 채점할까요? (안 푼 문제는 오답 처리)')) return;
+    s.litTrain = s.litTrain || [];
+    const date = todayLocalDateStr();
+    let ok = 0;
+    if (c.mode === 'new') {
+      const it = c.items[0], wrong = [];
+      it.questions.forEach(function(q, k) { if (ltAns['0_' + k] === q.answerIndex) ok++; else wrong.push(k); });
+      s.litTrain.push({ id: 'lt' + Date.now(), date: date, mode: 'new', level: it.level, pid: it.pid, title: it.title, total: it.questions.length, correct: ok, wrong: wrong, reviewDone: wrong.length === 0 });
+    } else {
+      const byRid = {};
+      c.items.forEach(function(it, ii) {
+        const right = ltAns[ii + '_0'] === it.questions[0].answerIndex; if (right) ok++;
+        (byRid[it.rid] = byRid[it.rid] || []).push({ qi: it.qi, right: right });
+      });
+      Object.keys(byRid).forEach(function(rid) {
+        const r = s.litTrain.find(function(x) { return x.id === rid; }); if (!r) return;
+        const fixed = byRid[rid].filter(function(x) { return x.right; }).map(function(x) { return x.qi; });
+        r.wrong = (r.wrong || []).filter(function(qi) { return fixed.indexOf(qi) < 0; });
+        if (!r.wrong.length) r.reviewDone = true;
+      });
+      s.litTrain.push({ id: 'lt' + Date.now(), date: date, mode: 'review', level: c.level, pid: c.items[0].pid, title: '복습 ' + c.items.length + '문제', total: c.items.length, correct: ok, wrong: [], reviewDone: true });
+    }
+    await ltPersist(s);
+    ltRenderSession(true);
+    const sc = document.getElementById('ltScore'); if (sc) sc.textContent = '결과: ' + ok + ' / ' + total + ' 정답 (' + Math.round(100 * ok / total) + '%)';
+    ltRenderStatus(); ltRenderHistory(); renderLtTab();
+  }
+
   async function persistLit(s) {
     const idx = _students.findIndex(function(x) { return x.id === s.id; });
     if (idx > -1) {
