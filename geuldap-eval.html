@@ -2075,8 +2075,8 @@
     </div>
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="copyParentReportTop()">📋 글 부분만 복사</button>
-      <button class="btn btn-secondary" onclick="copyParentReportBottom()">📋 코멘트만 복사</button>
-      <button class="btn btn-primary" onclick="copyParentReport()">📋 전체 복사</button>
+      <button class="btn btn-primary" onclick="copyParentReportBottom()" title="선생님 말씀(코멘트)만 따로 복사해요">📋 코멘트만 복사</button>
+      <button class="btn btn-primary" onclick="copyParentReport()" title="인사말 + 제목 + 글 (선생님 말씀은 빠져요)">📋 전체 복사 (멘트 제외)</button>
       <button class="btn btn-primary" onclick="printParentReportCertificate()">🖨️ 인쇄</button>
     </div>
   </div>
@@ -2470,7 +2470,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.12';
+  const APP_VERSION = 'v9.13';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2728,7 +2728,8 @@
     'v9.09 — [개편] 수업 중 풀이 방식으로 정리 — 지문 화면에 ✍️ 답 입력(번호만 누르기), 채점 후 📤 학부모 결과 안내 문구 자동 생성(점수·문항별 ⭕❌·틀린 문제 해설·안내)·복사, 🏠 해설지 가져가게 했어요(다음 수업 확인 목록). 이미지/글자 복사·📤 학부모 안내 창 등 불필요한 단추 제거. 학습 기록에 고른 답(ans) 저장.',
     'v9.10 — [신규] 글 업로드 화면에 📥 붙여넣기 등록 — Claude가 읽어 준 글 묶음(학생·날짜·구분·도서·제목·본문, 여러 명은 ===== 로 구분)을 붙여넣으면 학생 자동 매칭·중복 경고 후 한 번에 등록하고, 1명이면 바로 학부모 보고서가 열려요. Claude에 보낼 형식 안내 복사 버튼 포함.',
     'v9.11 — [추가] 붙여넣기 등록 묶음에 코멘트 줄 — Claude가 글의 특징을 짚어 쓴 학부모 멘트를 보고서의 코멘트로 자동 포함(체크·수정 가능), 코멘트가 하나면 글머리표 없이 문단으로 표시.',
-    'v9.12 — [수정] 붙여넣기 등록이 "이름:"·"---본문---"·"===글답묶음===" 같은 다른 모양의 묶음도 읽도록 개선(완결/미완성도 반영, 본문 속 (1) 같은 표시는 그대로 유지).'
+    'v9.12 — [수정] 붙여넣기 등록이 "이름:"·"---본문---"·"===글답묶음===" 같은 다른 모양의 묶음도 읽도록 개선(완결/미완성도 반영, 본문 속 (1) 같은 표시는 그대로 유지).',
+    'v9.13 — [개선] 학부모 보고서의 "전체 복사"에서 선생님 말씀(코멘트)을 빼고 인사말+제목+글만 복사 — 코멘트는 "코멘트만 복사"로 따로 복사해 별도 메시지로 보낼 수 있어요.'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -12425,9 +12426,10 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
 
   function copyParentReport() {
     if (!parentReportSource) return;
-    const text = document.getElementById('parentReportEditor').value;
+    // v9.13: 선생님 말씀(코멘트)은 따로 보내니, 전체 복사에서는 뺀다(인사말+제목+글만).
+    const text = splitParentReportSections(document.getElementById('parentReportEditor').value).top;
     navigator.clipboard.writeText(text)
-      .then(()=> alert('전체 내용이 복사되었습니다! 카카오톡이나 문자에 붙여넣으세요.'))
+      .then(()=> alert('인사말과 글이 복사되었습니다! (선생님 말씀은 빠졌어요 — "코멘트만 복사"로 따로 복사하세요.) 카카오톡이나 문자에 붙여넣으세요.'))
       .catch(()=> alert('복사에 실패했어요. 화면의 내용을 직접 선택해서 복사해주세요.'));
   }
 
