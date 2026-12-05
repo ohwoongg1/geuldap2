@@ -2458,7 +2458,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.03';
+  const APP_VERSION = 'v9.04';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2707,7 +2707,8 @@
     'v9.00 — [신규] 📰 비문학 학습기 — 4회 반복 학습기 탭을 대체(옛 학습기 데이터·코드는 그대로 남기고 탭만 교체). 학생의 문해력 현재 급수(또는 직접 고른 급수)로 안 본 지문을 뽑아 화면에서 읽기→5문제 풀기→채점·해설→기록 저장, 틀린 문제는 "🔁 틀린 문제 복습"(한 번에 5문제)으로 다시 풀면 복습 완료 처리. 급수 판정은 하지 않음. 기록은 학생 정보(litTrain)에 저장되어 다른 기기와 동기화, 본 지문은 이후 진단·주간숙제에서 제외',
     'v9.01 — [수정] 비문학 학습기에 이야기글·소설·수필 지문이 섞여 나오던 문제 — 지문 은행의 topic이 이야기글/소설/수필/동화/일기인 지문은 학습기에서 제외하고, 새 지문을 AI로 만들 때도 "비문학(설명문·논설문·칼럼)"으로만 쓰게 지시. (문해력 진단·주간 숙제는 기존대로 문학 지문 포함)',
     'v9.02 — [추가] 비문학 학습기에 학년별 비문학 은행(초5·초6 각 10편, 지문당 5문제) — "지문 선택"에서 📚 학년별(기호 학습)을 고르면 학생 학년에 맞는 안 본 지문이 나와요. 학생 화면에는 표시 없는 지문만 나오고, 채점 후 해설지에 모범 표시(핵심어○·중심문장─·근거〰·접속어□·주장★·변화↑↓)와 문단별 요약·해설이 나와요. 🖨 문제지(학생용)/해설지(교사용) 인쇄 버튼. 지문 파일 nf_E5.json, nf_E6.json을 geuldap-eval.html과 같은 곳에 함께 올려야 해요.',
-    'v9.03 — [개선] 해설지 제목에서 교사용 문구 제거. 인쇄를 쪽마다 위 여백·머리글(학원명)·쪽 번호(1/2)가 들어가게 개선. 지문 문단 번호 제거(해설지의 모범 표시에는 유지). 문제·보기도 시험지 모양(보기 번호만 표시, 선택하면 색 표시). 문해력 은행(급수) 지문도 같은 시험지 모양으로 표시. 지문 풀이 화면과 채점 후 화면에도 🖨 문제지/해설지 인쇄 버튼 추가. 학년별 비문학 지문을 시험지·문제집처럼 표시 — 테두리 박스, 바탕체, 양쪽 맞춤, 문단 번호, "[1~5] 다음 글을 읽고 물음에 답하시오." 안내문. 화면·문제지(학생용)·해설지(교사용) 모두 적용.'
+    'v9.03 — [개선] 문해력 은행(급수) 지문도 🖨 문제지/해설지 인쇄(해설지는 정답·해설, 모범 표시는 학년별 지문에만). 해설지 제목에서 교사용 문구 제거. 인쇄를 쪽마다 위 여백·머리글(학원명)·쪽 번호(1/2)가 들어가게 개선. 지문 문단 번호 제거(해설지의 모범 표시에는 유지). 문제·보기도 시험지 모양(보기 번호만 표시, 선택하면 색 표시). 문해력 은행(급수) 지문도 같은 시험지 모양으로 표시. 지문 풀이 화면과 채점 후 화면에도 🖨 문제지/해설지 인쇄 버튼 추가. 학년별 비문학 지문을 시험지·문제집처럼 표시 — 테두리 박스, 바탕체, 양쪽 맞춤, 문단 번호, "[1~5] 다음 글을 읽고 물음에 답하시오." 안내문. 화면·문제지(학생용)·해설지(교사용) 모두 적용.',
+    'v9.04 — [추가] 학년별 비문학에 중1 10편(nf_M1.json) 추가 — 2단계 기호(정의 △·문제점 !·반론·통념 ✕·순서 ①②③) 모범 표시. 학생 목록에 중학교 1학년도 표시(문해력 급수는 13급 과정 기준). 지문 파일 nf_M1.json을 geuldap-eval.html과 같은 곳에 함께 올려야 해요.'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7303,7 +7304,7 @@ ${a.name}`;
   function litRecordsFor(s) { return (s.literacyRecords || []).slice().sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); }); }
   function currentLitLevel(s) {
     const r = litRecordsFor(s);
-    return r.length ? r[r.length - 1].newLevel : (LIT_GRADE_START[s.grade] || 1);
+    return r.length ? r[r.length - 1].newLevel : (LIT_GRADE_START[s.grade] || (typeof VOCAB_GRADE_START_LEVEL !== 'undefined' && VOCAB_GRADE_START_LEVEL[s.grade]) || 1);
   }
   // 이 학생이 이미 본(또는 시험지로 뽑아 둔) 지문 id 모음
   function litSeenPids(s) {
@@ -7548,8 +7549,8 @@ ${a.name}`;
   function ltNote() { return '※ 학생 기록은 학생 정보(geuldap_students)에 같이 저장돼요.'; }
   function renderLtTab() {
     const g = document.getElementById('ltStudentGrid'); if (!g) return;
-    const list = _students.filter(function(s) { return s.active !== false && LIT_GRADE_START[s.grade]; }).sort(function(a, b) { return a.name.localeCompare(b.name, 'ko'); });
-    if (!list.length) { g.innerHTML = '<div class="empty" style="padding:20px 0;">초등 1~6학년 재원생이 없습니다.</div>'; return; }
+    const list = _students.filter(function(s) { return s.active !== false && (LIT_GRADE_START[s.grade] || NF_BY_GRADE[s.grade]); }).sort(function(a, b) { return a.name.localeCompare(b.name, 'ko'); });
+    if (!list.length) { g.innerHTML = '<div class="empty" style="padding:20px 0;">초등 1~6학년·중1 재원생이 없습니다.</div>'; return; }
     g.innerHTML = list.map(function(s) {
       const n = (s.litTrain || []).filter(function(r) { return r.mode === 'new'; }).length;
       const wr = ltWrongPool(s).length;
@@ -7681,7 +7682,7 @@ ${a.name}`;
       });
       html += '</div>';
     });
-    const nfBtns = (c.mode === 'new' && c.items[0] && c.items[0].nf) ? ' <button class="btn btn-secondary" onclick="ltPrintSheet(\'student\')">🖨 문제지 인쇄</button> <button class="btn btn-secondary" onclick="ltPrintSheet(\'teacher\')">🖨 해설지 인쇄</button>' : '';
+    const nfBtns = (c.mode === 'new' && c.items[0]) ? ' <button class="btn btn-secondary" onclick="ltPrintSheet(\'student\')">🖨 문제지 인쇄</button> <button class="btn btn-secondary" onclick="ltPrintSheet(\'teacher\')">🖨 해설지 인쇄</button>' : '';
     if (!done) html += '<button class="btn btn-primary" onclick="ltSubmit()">✅ 채점하고 저장</button> <button class="btn btn-secondary" onclick="ltCancel()">취소</button>' + nfBtns;
     else html += '<div id="ltScore" style="font-size:16px; font-weight:700; margin-bottom:10px;"></div><button class="btn btn-secondary" onclick="ltCancel()">닫기</button> <button class="btn btn-primary" onclick="ltStart()">▶ 다음 새 지문</button>' + nfBtns;
     document.getElementById('ltSession').innerHTML = html;
@@ -7689,8 +7690,8 @@ ${a.name}`;
 
   // ===== v9.02: 학년별 비문학 은행(초5~, 기호 표시 학습) =====
   // 파일: nf_E5.json, nf_E6.json … (선생님이 만든 지문 + 문제 5개 + 모범 표시·해설). 학생 화면에는 지문만, 표시는 해설지에서만 보여요.
-  const NF_GRADES = [{ code: 'E5', label: '초5' }, { code: 'E6', label: '초6' }];
-  const NF_BY_GRADE = { '초등 5학년': 'E5', '초등 6학년': 'E6' };
+  const NF_GRADES = [{ code: 'E5', label: '초5' }, { code: 'E6', label: '초6' }, { code: 'M1', label: '중1' }];
+  const NF_BY_GRADE = { '초등 5학년': 'E5', '초등 6학년': 'E6', '중학교 1학년': 'M1' };
   window._nfBank = window._nfBank || {};
   function ltLvLabel(lv) {
     if (String(lv).indexOf('nf:') === 0) { const g = NF_GRADES.find(function(x) { return x.code === String(lv).slice(3); }); return '학년별 ' + (g ? g.label : ''); }
@@ -7736,13 +7737,16 @@ ${a.name}`;
         if (ch === '{') {
           const bar = m.indexOf('|', i);
           const head = bar > -1 ? m.slice(i + 1, bar) : '';
-          if (bar > -1 && /^[kces]$|^[qr]:[^|{}]+$/.test(head)) {
+          if (bar > -1 && /^[kcesdwo]$|^[qr]:[^|{}]+$/.test(head)) {
             flush(); i = bar + 1;
             const inner = parse(true), t = head.charAt(0), sym = head.length > 2 ? head.slice(2) : '';
             if (t === 'k') out += '<span class="nf-k">' + inner + '</span>';
             else if (t === 'c') out += '<span class="nf-c">' + inner + '</span>';
             else if (t === 'e') out += '<span class="nf-e">' + inner + '</span>';
             else if (t === 's') out += '<span class="nf-s">' + inner + '</span>';
+            else if (t === 'd') out += '<span class="nf-d">' + inner + '</span>';
+            else if (t === 'w') out += '<span class="nf-w">' + inner + '</span>';
+            else if (t === 'o') out += '<span class="nf-o">' + inner + '</span>';
             else if (t === 'q') out += '<ruby class="nf-q">' + inner + '<rt>' + escapeHtml(sym) + '</rt></ruby>';
             else out += '<ruby class="nf-r">' + inner + '<rt>' + escapeHtml(sym) + '</rt></ruby>';
             continue;
@@ -7766,6 +7770,7 @@ ${a.name}`;
   }
   function nfStyleCss() {
     return '.nf-k{border:1.6px solid #c0392b;border-radius:12px;padding:0 3px;}.nf-c{text-decoration:underline;text-decoration-color:#1a6fb5;text-decoration-thickness:2px;text-underline-offset:4px;}.nf-e{text-decoration:underline wavy #d98a00;text-decoration-thickness:1.5px;text-underline-offset:4px;}' +
+      '.nf-d{background:#e4eefb;border-bottom:1px solid #6a9bd8;}.nf-d::before{content:"△";color:#1a6fb5;font-weight:700;margin-right:2px;}.nf-w{background:#fde4e4;}.nf-w::before{content:"!";color:#c0392b;font-weight:800;margin-right:2px;}.nf-o{background:#ececec;border-bottom:1px dashed #777;}.nf-o::before{content:"✕";color:#555;font-weight:700;margin-right:2px;}' +
       '.nf-s{background:#fff0c2;font-weight:700;}.nf-s::before{content:"★";color:#d98a00;margin-right:2px;}ruby.nf-q{border:1.4px solid #333;padding:0 3px;border-radius:2px;ruby-position:over;}ruby.nf-q rt{font-size:12px;font-weight:700;color:#333;}ruby.nf-r rt{font-size:13px;font-weight:700;color:#c0392b;}ruby{ruby-align:center;}' + nfExamCss();
   }
   // 학생 화면 지문: 표시 없이, 문단 사이를 띄우고 줄 간격을 넓게(학생이 직접 표시할 수 있도록)
@@ -7781,22 +7786,34 @@ ${a.name}`;
     const sum = outline.map(function(o, i) { return '<span style="display:inline-block; margin:2px 10px 2px 0;"><b style="color:#0d6b6b;">' + (i + 1) + '문단</b> ' + escapeHtml(o) + '</span>'; }).join('');
     const notes = (p.notes || []).map(function(n) { return '<li style="margin:3px 0;"><b>' + escapeHtml(n[0]) + '</b> — ' + escapeHtml(n[1]) + '</li>'; }).join('');
     return '<style>' + nfStyleCss() + '</style><div style="margin:4px 0 16px;"><div class="nf-direct">✍️ 해설지 — 모범 표시 <span style="font-weight:400; font-size:12px; color:#888;">내가 한 표시와 비교해 보세요</span></div>' +
-      '<div style="font-size:12px; color:#555; margin:0 0 8px; line-height:2.2;">' + nfLegendHtml() + '</div><div class="nf-box ans">' + body + '</div>' +
+      '<div style="font-size:12px; color:#555; margin:0 0 8px; line-height:2.2;">' + nfLegendHtml(p) + '</div><div class="nf-box ans">' + body + '</div>' +
       '<div style="font-size:13px; margin-top:8px; color:#333;">' + sum + '</div>' + (notes ? '<ul style="margin:6px 0 0; padding-left:18px; font-size:13px; color:#333;">' + notes + '</ul>' : '') + '</div>';
   }
-  function nfLegendHtml() {
-    return '<span class="nf-k">핵심어</span> &nbsp; <span class="nf-c">중심문장</span> &nbsp; <span class="nf-e">근거·예시</span> &nbsp; <ruby class="nf-q">접속어<rt>→ + ↔</rt></ruby> &nbsp; <span class="nf-s">주장</span> &nbsp; <ruby class="nf-r">변화<rt>↑↓</rt></ruby>';
+  function nfLegendHtml(p) {
+    const m = String((p && p.markup) || '');
+    let h = '<span class="nf-k">핵심어</span> &nbsp; <span class="nf-c">중심문장</span> &nbsp; <span class="nf-e">근거·예시</span> &nbsp; <ruby class="nf-q">접속어<rt>→ + ↔</rt></ruby> &nbsp; <span class="nf-s">주장</span>';
+    if (/\{r:[↑↓]\|/.test(m)) h += ' &nbsp; <ruby class="nf-r">변화<rt>↑↓</rt></ruby>';
+    if (m.indexOf('{d|') > -1) h += ' &nbsp; <span class="nf-d">정의</span>';
+    if (m.indexOf('{w|') > -1) h += ' &nbsp; <span class="nf-w">문제점</span>';
+    if (m.indexOf('{o|') > -1) h += ' &nbsp; <span class="nf-o">반론·통념</span>';
+    if (/\{r:[①②③④⑤]\|/.test(m)) h += ' &nbsp; <ruby class="nf-r">순서<rt>①②③</rt></ruby>';
+    return h;
   }
   // 인쇄: 학생용(지문+문제, 표시 없음) / 교사용(모범 표시+정답+해설)
   async function ltPrintSheet(kind) {
     const s = ltStudent; if (!s) return;
     let selv = document.getElementById('ltLevel').value;
-    let p = ltCur && ltCur.items && ltCur.items[0] && ltCur.items[0].nf && ltCur.mode === 'new' ? ltCur.items[0].nf : null;
-    if (p) selv = ltCur.level;
-    if (selv.indexOf('nf:') !== 0) { alert('학년별 비문학(📚)을 선택했을 때 인쇄할 수 있어요.'); return; }
-    try { if (!p) p = (await nfPick(s, selv.slice(3))).p; } catch (e) { alert(e.message); return; }
-    const circ = ['①', '②', '③', '④', '⑤'], teacher = kind === 'teacher';
-    const g = NF_GRADES.find(function(x) { return x.code === selv.slice(3); });
+    let p = null;
+    const cur = ltCur && ltCur.mode === 'new' && ltCur.items && ltCur.items[0] ? ltCur.items[0] : null;
+    if (cur) { p = cur.nf || { title: cur.title, text: cur.text, questions: cur.questions }; selv = String(ltCur.level); }
+    else {
+      try {
+        if (selv.indexOf('nf:') === 0) p = (await nfPick(s, selv.slice(3))).p;
+        else { const lv = parseInt(selv, 10) || currentLitLevel(s); document.getElementById('ltLoading').style.display = ''; try { p = await ltPickPassage(s, lv); } finally { document.getElementById('ltLoading').style.display = 'none'; } selv = String(lv); }
+      } catch (e) { alert('지문을 불러오지 못했어요: ' + ((e && e.message) || e)); return; }
+    }
+    const circ = ['①', '②', '③', '④', '⑤'], teacher = kind === 'teacher', hasMark = !!(p && p.markup);
+    const g = { label: ltLvLabel(selv.indexOf('nf:') === 0 ? selv : parseInt(selv, 10)).replace('학년별 ', '') };
     const kindLabel = teacher ? '해설지' : '문제지';
     const qBlocks = (p.questions || []).map(function(q, i) {
       return '<div class="blk nf-qa" style="margin:0 0 4px;"><div class="nf-qs"><b>' + (i + 1) + '.</b> ' + escapeHtml(q.question) + ' <span class="nf-qt">[' + escapeHtml(q.type || '') + ']</span></div>' +
@@ -7805,16 +7822,17 @@ ${a.name}`;
     });
     const head = '<div class="blk" style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:6px; margin-bottom:14px;"><div><div style="font-size:11px; letter-spacing:3px; color:#0d6b6b;">글답국어독서논술학원</div><div style="font-size:20px; font-weight:800;">📰 비문학 학습 · ' + kindLabel + '</div></div><div style="font-size:12px;">' + escapeHtml(g ? g.label : '') + (teacher ? '' : ' · 이름 ______________ · 날짜 ________') + '</div></div>';
     let blocks;
-    if (teacher) {
+    if (teacher && !hasMark) {
+      blocks = [head, '<div class="blk"><div style="font-size:17px; font-weight:800; margin-bottom:6px;">' + escapeHtml(p.title) + '</div></div>', '<div class="blk">' + nfPlainHtml(p, false) + '</div>'].concat(qBlocks);
+    } else if (teacher) {
       const paras = String(p.markup || '').split('\n'), outline = p.outline || [];
       blocks = [head,
-        '<div class="blk"><div style="font-size:17px; font-weight:800; margin-bottom:4px;">' + escapeHtml(p.title) + '</div><div style="font-size:11px; margin-bottom:8px; line-height:2;">' + nfLegendHtml() + '</div></div>',
+        '<div class="blk"><div style="font-size:17px; font-weight:800; margin-bottom:4px;">' + escapeHtml(p.title) + '</div><div style="font-size:11px; margin-bottom:8px; line-height:2;">' + nfLegendHtml(p) + '</div></div>',
         '<div class="blk nf-box ans" style="font-size:14px; margin-bottom:6px;">' + paras.map(function(t) { return '<div class="row">' + nfRender(t) + '</div>'; }).join('') + '</div>',
         '<div class="blk" style="font-size:11.5px; margin:0 0 6px;">' + outline.map(function(o, i) { return '<span style="margin-right:12px;"><b style="color:#0d6b6b;">' + (i + 1) + '문단</b> ' + escapeHtml(o) + '</span>'; }).join('') + '</div>',
         '<div class="blk"><ul style="margin:4px 0 14px; padding-left:18px; font-size:11.5px;">' + (p.notes || []).map(function(n) { return '<li style="margin:2px 0;"><b>' + escapeHtml(n[0]) + '</b> — ' + escapeHtml(n[1]) + '</li>'; }).join('') + '</ul></div>'].concat(qBlocks);
     } else {
-      blocks = [head, '<div class="blk">' + nfPlainHtml(p, true) + '</div>',
-        '<div class="blk" style="margin:10px 0 6px; padding:6px 10px; border:1px dashed #aaa; font-size:11px; color:#555;">✏️ 읽으면서 핵심어·중심문장·접속어 등을 직접 표시해 보세요.</div>', '<div class="blk" data-pb="1"></div>'].concat(qBlocks);
+      blocks = [head, '<div class="blk fit"><div style="margin:0 0 6px; font-size:11px; color:#666;">✏️ 읽으면서 핵심어·중심문장·접속어 등을 직접 표시해 보세요.</div>' + nfPlainHtml(p, true) + '</div>', '<div class="blk" data-pb="1"></div>'].concat(qBlocks);
     }
     const css = '@page{size:A4 portrait;margin:0;} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;} html,body{margin:0;background:#fff;} body{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#222;}' +
       '.pg{width:210mm;height:296mm;padding:14mm 16mm 0;display:flex;flex-direction:column;overflow:hidden;page-break-after:always;break-after:page;position:relative;}.pg:last-child{page-break-after:auto;break-after:auto;}' +
@@ -7824,7 +7842,7 @@ ${a.name}`;
     const ov = '.nf-qa{margin:8px 0 0 !important;padding-bottom:5px;}.nf-qs{font-size:15.5px;margin-bottom:4px;line-height:1.6;}.nf-op{font-size:14.5px;line-height:1.5;padding:2px 8px 2px 36px;margin:0;}.nf-ex{font-size:12px;margin:4px 0 0 16px;line-height:1.5;}.nf-box{font-size:16px;line-height:2.1;padding-top:18px;padding-bottom:12px;}.nf-box .nf-tt{font-size:18px;margin-bottom:10px;}.nf-box p{margin:0 0 .4em;}.nf-box.ans{line-height:2.25;font-size:13.5px !important;padding-top:12px;}.nf-box.ans .row{margin:0 0 .35em;}.nf-qa .nf-op{padding-top:1px;padding-bottom:1px;}';
     const script = '(function(){[].slice.call(document.querySelectorAll("#src style")).forEach(function(x){x.parentNode.removeChild(x);});var src=[].slice.call(document.querySelectorAll("#src > .blk")),pages=[];var T=' + JSON.stringify('📰 비문학 학습 · ' + kindLabel + ' · ' + p.title) + ';' +
       'function np(first){var pg=document.createElement("div");pg.className="pg";pg.innerHTML=(first?"":"<div class=mh><span>글답국어독서논술학원</span><span>"+T.replace(/</g,"&lt;")+"</span></div>")+"<div class=pb></div><div class=pf></div>";document.body.appendChild(pg);pages.push(pg);return pg.querySelector(".pb");}' +
-      'var pb=np(true);src.forEach(function(b){if(b.getAttribute("data-pb")){pb=np(false);return;}pb.appendChild(b);if(pb.scrollHeight>pb.clientHeight+1&&pb.children.length>1){pb.removeChild(b);pb=np(false);pb.appendChild(b);}});' +
+      'var pb=np(true);src.forEach(function(b){if(b.getAttribute("data-pb")){pb=np(false);return;}pb.appendChild(b);if(b.classList.contains("fit")&&pb.scrollHeight>pb.clientHeight+1){var bx=b.querySelector(".nf-box");for(var fs=15.5;fs>=12.5;fs-=0.5){bx.style.fontSize=fs+"px";bx.style.lineHeight="1.8";if(pb.scrollHeight<=pb.clientHeight+1)break;}}if(pb.scrollHeight>pb.clientHeight+1&&pb.children.length>1){pb.removeChild(b);pb=np(false);pb.appendChild(b);}});' +
       'pages.forEach(function(pg,i){pg.querySelector(".pf").textContent="글답국어독서논술학원  ·  "+(i+1)+" / "+pages.length;});[].slice.call(document.querySelectorAll(".pg style")).forEach(function(x){x.parentNode.removeChild(x);});var sr=document.getElementById("src");sr.parentNode.removeChild(sr);window.__ready=true;})();';
     const html = '<html><head><meta charset="utf-8"><title>비문학 ' + (teacher ? '해설지' : '문제지') + '</title><style>' + css + '</style></head><body><div id="src">' + blocks.join('') + '</div><style>' + ov + '</style><script>' + script.replace(/<\/script>/g, '<\\/script>') + '<\/script></body></html>';
     const w = window.open('', '_blank');
