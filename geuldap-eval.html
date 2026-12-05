@@ -1206,7 +1206,6 @@
       <button class="btn btn-secondary btn-sm" id="ltReviewBtn" onclick="ltStartReview()">🔁 틀린 문제 복습</button>
       <button class="btn btn-secondary btn-sm" onclick="ltPrintSheet('student')" title="선택한 학년의 안 본 지문 1편을 학생용 문제지로 인쇄해요">🖨 문제지</button>
       <button class="btn btn-secondary btn-sm" onclick="ltPrintSheet('teacher')" title="같은 지문의 모범 표시·정답·해설지를 인쇄해요">🖨 해설지</button>
-      <button class="btn btn-primary btn-sm" onclick="ltParentOpen()" title="학부모 카톡 안내문 + 문제지·해설지 이미지 + 숙제 배부 기록">📤 학부모 안내·숙제 배부</button>
     </div>
     <div id="ltLoading" style="display:none; margin-top:14px; color:#888; font-size:13px;">지문을 불러오는 중이에요… (은행에 새 지문이 없으면 AI가 만들어서 조금 걸려요)</div>
     <div id="ltSession" style="margin-top:18px;"></div>
@@ -2460,7 +2459,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.08';
+  const APP_VERSION = 'v9.09';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2714,7 +2713,8 @@
     'v9.05 — [추가] 비문학 학습기에 📤 학부모 안내·숙제 배부 — 문제지/해설지를 PNG 이미지(한 장으로 이어 붙이기 또는 쪽별)로 저장(카톡 전송용)·PDF 저장(인쇄 창), 학부모 카톡 안내 문구(고쳐서 복사), 숙제 배부 기록과 다음 수업 "확인했어요" 체크(학생 정보 ltHw에 저장, 배부한 지문은 이후 새 지문에서 제외).',
     'v9.06 — [추가] 학부모 안내 창에 📋 해설지/문제지 이미지 복사 — 이미지를 클립보드에 복사해 카톡 채팅창에 Ctrl+V로 바로 붙여넣기(저장 불필요).',
     'v9.07 — [수정] 이미지 복사를 쪽별(1쪽·2쪽)로 변경 — 긴 한 장 이미지는 카톡 붙여넣기가 안 되는 경우가 있어 A4 한 쪽 크기로 복사.',
-    'v9.08 — [추가] 학부모 안내 창에 글자로 보내기 — 안내 문구+해설지(정답·해설·문단 요약·핵심 낱말) 또는 문제지(지문+문제)를 글자로 복사해 카톡에 붙여 넣기(어휘력 진단 결과 방식).'
+    'v9.08 — [추가] 학부모 안내 창에 글자로 보내기 — 안내 문구+해설지(정답·해설·문단 요약·핵심 낱말) 또는 문제지(지문+문제)를 글자로 복사해 카톡에 붙여 넣기(어휘력 진단 결과 방식).',
+    'v9.09 — [개편] 수업 중 풀이 방식으로 정리 — 지문 화면에 ✍️ 답 입력(번호만 누르기), 채점 후 📤 학부모 결과 안내 문구 자동 생성(점수·문항별 ⭕❌·틀린 문제 해설·안내)·복사, 🏠 해설지 가져가게 했어요(다음 수업 확인 목록). 이미지/글자 복사·📤 학부모 안내 창 등 불필요한 단추 제거. 학습 기록에 고른 답(ans) 저장.'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7563,7 +7563,7 @@ ${a.name}`;
       const wr = ltWrongPool(s).length;
       return '<div class="student-card" onclick="ltSelect(\'' + s.id + '\')" style="cursor:pointer;"><div style="font-weight:700;">' + escapeHtml(s.name) + '</div><div style="font-size:12px; color:#888;">' + escapeHtml(s.grade || '') + '</div>' +
         '<div style="font-size:12px; color:#0d6b6b; margin-top:4px; font-weight:600;">현재 ' + currentLitLevel(s) + '급</div>' +
-        '<div style="font-size:11px; color:#999;">학습 ' + n + '회' + ((s.ltHw || []).filter(function(h) { return !h.checked; }).length ? ' · <span style="color:#d98a00;">숙제 확인 ' + (s.ltHw || []).filter(function(h) { return !h.checked; }).length + '</span>' : '') + (wr ? ' · <span style="color:#c0392b;">복습 ' + wr + '문제</span>' : '') + '</div></div>';
+        '<div style="font-size:11px; color:#999;">학습 ' + n + '회' + ((s.ltHw || []).filter(function(h) { return !h.checked; }).length ? ' · <span style="color:#d98a00;">해설지 확인 ' + (s.ltHw || []).filter(function(h) { return !h.checked; }).length + '</span>' : '') + (wr ? ' · <span style="color:#c0392b;">복습 ' + wr + '문제</span>' : '') + '</div></div>';
     }).join('');
   }
   function ltSelect(id) {
@@ -7689,9 +7689,20 @@ ${a.name}`;
       });
       html += '</div>';
     });
+    if (!done && c.mode === 'new' && c.items[0]) {
+      const qs0 = c.items[0].questions || [];
+      html = '<div style="border:1px dashed #0d6b6b; border-radius:10px; padding:10px 14px; margin:0 auto 14px; max-width:820px; background:#f2fafa;"><div style="font-weight:700; font-size:13px; margin-bottom:6px;">✍️ 답 입력 <span style="font-weight:400; color:#888;">(아이가 푼 문제지를 보며 번호만 누르세요 → 맨 아래에서 채점)</span></div>' +
+        qs0.map(function(q, k) {
+          const key = '0_' + k;
+          return '<div style="display:flex; align-items:center; gap:6px; margin:3px 0;"><b style="width:22px;">' + (k + 1) + '.</b>' + circ.slice(0, q.options.length).map(function(cc, oi) {
+            const on = ltAns[key] === oi;
+            return '<button type="button" class="lt-qk" data-key="' + key + '" data-oi="' + oi + '" onclick="ltPick(\'' + key + '\',' + oi + ')" style="min-width:42px; padding:5px 0; font-size:16px; border:1px solid #9cc; border-radius:8px; cursor:pointer; background:' + (on ? '#0d6b6b' : '#fff') + '; color:' + (on ? '#fff' : '#0d6b6b') + ';">' + cc + '</button>';
+          }).join('') + '</div>';
+        }).join('') + '</div>' + html;
+    }
     const nfBtns = (c.mode === 'new' && c.items[0]) ? ' <button class="btn btn-secondary" onclick="ltPrintSheet(\'student\')">🖨 문제지 인쇄</button> <button class="btn btn-secondary" onclick="ltPrintSheet(\'teacher\')">🖨 해설지 인쇄</button>' : '';
     if (!done) html += '<button class="btn btn-primary" onclick="ltSubmit()">✅ 채점하고 저장</button> <button class="btn btn-secondary" onclick="ltCancel()">취소</button>' + nfBtns;
-    else html += '<div id="ltScore" style="font-size:16px; font-weight:700; margin-bottom:10px;"></div><button class="btn btn-secondary" onclick="ltCancel()">닫기</button> <button class="btn btn-primary" onclick="ltStart()">▶ 다음 새 지문</button>' + nfBtns;
+    else html += '<div id="ltScore" style="font-size:16px; font-weight:700; margin-bottom:10px;"></div><div id="ltResultBox"></div><button class="btn btn-secondary" onclick="ltCancel()">닫기</button> <button class="btn btn-primary" onclick="ltStart()">▶ 다음 새 지문</button>' + nfBtns;
     document.getElementById('ltSession').innerHTML = html;
   }
 
@@ -7868,167 +7879,49 @@ ${a.name}`;
     w.document.write(sh.html); w.document.close();
     setTimeout(function() { try { w.print(); } catch (e) {} }, 600);
   }
-  // 쪽별 이미지(PNG)로 저장 — 카톡 전송용
-  async function ltSaveSheetImages(kind, res, merge) {
-    if (typeof html2canvas === 'undefined') { alert('이미지 생성 기능을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); return; }
-    res = res || await ltResolveSheet(); if (!res) return;
-    const sh = await ltSheetHtml(kind, res);
-    const fr = document.createElement('iframe');
-    fr.style.cssText = 'position:fixed; left:-9999px; top:0; width:794px; height:1123px; border:0;';
-    document.body.appendChild(fr);
-    try {
-      fr.contentDocument.open(); fr.contentDocument.write(sh.html); fr.contentDocument.close();
-      for (let t = 0; t < 40 && !(fr.contentWindow && fr.contentWindow.__ready); t++) await new Promise(function(r) { setTimeout(r, 100); });
-      const pages = [].slice.call(fr.contentDocument.querySelectorAll('.pg'));
-      if (!pages.length) throw new Error('쪽을 만들지 못했어요.');
-      const stu = ltStudent ? ltStudent.name : '';
-      const safe = String(res.p.title || '').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 24);
-      const canvases = [];
-      for (let i = 0; i < pages.length; i++) canvases.push(await html2canvas(pages[i], { backgroundColor: '#ffffff', scale: 2 }));
-      const save = function(canvas, name) { const a = document.createElement('a'); a.download = name; a.href = canvas.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); };
-      if (merge) {
-        const W = Math.max.apply(null, canvases.map(function(c) { return c.width; })), H = canvases.reduce(function(a, c) { return a + c.height; }, 0);
-        const big = document.createElement('canvas'); big.width = W; big.height = H;
-        const ctx = big.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
-        let y = 0; canvases.forEach(function(c) { ctx.drawImage(c, 0, y); y += c.height; });
-        save(big, '글답_비문학_' + sh.kindLabel + '_' + safe + '.png');
-        alert('이미지 1장(' + pages.length + '쪽을 세로로 이어 붙임)을 저장했어요. 다운로드 폴더에서 카톡으로 보내세요.');
-      } else {
-        for (let i = 0; i < canvases.length; i++) { save(canvases[i], '글답_비문학_' + sh.kindLabel + '_' + safe + '_' + (i + 1) + '.png'); await new Promise(function(r) { setTimeout(r, 400); }); }
-        alert(pages.length + '장의 이미지를 저장했어요. 다운로드 폴더에서 카톡으로 보내세요.');
-      }
-    } catch (e) { console.error(e); alert('이미지 저장에 실패했어요: ' + ((e && e.message) || e)); }
-    fr.remove();
-  }
-
-  // v9.06: 이미지를 클립보드에 복사 — 카톡 채팅창에 Ctrl+V로 바로 붙여넣기
-  function ltCopySheetImage(kind, res, pn) {
-    const st = document.getElementById('ltCopyStatus');
-    const say = function(t, c) { if (st) { st.textContent = t; st.style.color = c || '#555'; } };
-    if (typeof html2canvas === 'undefined') { say('이미지 생성 기능을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', '#c0392b'); return; }
-    if (!(navigator.clipboard && window.ClipboardItem && navigator.clipboard.write)) { say('이 브라우저는 이미지 복사를 지원하지 않아요. "한 장 이미지" 저장을 이용해 주세요.', '#c0392b'); return; }
-    say('이미지를 만드는 중이에요… (몇 초 걸려요)');
-    const make = (async function() {
-      const sh = await ltSheetHtml(kind, res);
-      const fr = document.createElement('iframe');
-      fr.style.cssText = 'position:fixed; left:-9999px; top:0; width:794px; height:1123px; border:0;';
-      document.body.appendChild(fr);
-      try {
-        fr.contentDocument.open(); fr.contentDocument.write(sh.html); fr.contentDocument.close();
-        for (let t = 0; t < 40 && !(fr.contentWindow && fr.contentWindow.__ready); t++) await new Promise(function(r) { setTimeout(r, 100); });
-        const pages = [].slice.call(fr.contentDocument.querySelectorAll('.pg'));
-        if (!pages.length) throw new Error('쪽을 만들지 못했어요.');
-        if (pn && pn > pages.length) throw new Error(pn + '쪽이 없어요. (전체 ' + pages.length + '쪽)');
-        const canvases = [];
-        for (let i = 0; i < pages.length; i++) { if (pn && i !== pn - 1) continue; canvases.push(await html2canvas(pages[i], { backgroundColor: '#ffffff', scale: 2 })); }
-        const W = Math.max.apply(null, canvases.map(function(c) { return c.width; })), H = canvases.reduce(function(a, c) { return a + c.height; }, 0);
-        const big = document.createElement('canvas'); big.width = W; big.height = H;
-        const ctx = big.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
-        let y = 0; canvases.forEach(function(c) { ctx.drawImage(c, 0, y); y += c.height; });
-        const blob = await new Promise(function(r) { big.toBlob(r, 'image/png'); });
-        if (!blob) throw new Error('이미지 변환 실패');
-        return blob;
-      } finally { fr.remove(); }
-    })();
-    navigator.clipboard.write([new ClipboardItem({ 'image/png': make })]).then(function() {
-      say('✅ ' + (kind === 'teacher' ? '해설지' : '문제지') + (pn ? ' ' + pn + '쪽' : '') + ' 이미지가 복사됐어요. 카톡 채팅창을 클릭하고 Ctrl+V 하세요.', '#1a7f37');
-    }).catch(function(e) {
-      console.error(e);
-      say('복사에 실패했어요(' + ((e && e.message) || e) + '). "한 장 이미지" 저장 버튼을 이용해 주세요.', '#c0392b');
+  // ===== v9.09: 수업 중 풀이 → 선생님 입력·채점 → 학부모 결과 안내(글자) =====
+  let ltLastRes = null;
+  function ltResultMsg(s, it, ans) {
+    const circ = ['①', '②', '③', '④', '⑤'], qs = it.questions || [];
+    let ok = 0; const wrongT = [], L = [];
+    qs.forEach(function(q, k) { if (ans[k] === q.answerIndex) ok++; else wrongT.push(q.type || ''); });
+    const total = qs.length, score = total ? Math.round(100 * ok / total) : 0;
+    const grade = ltLvLabel(it.level).replace('학년별 ', '');
+    L.push('[글답국어독서논술학원] ' + s.name + ' 학생 비문학 읽기 결과 안내', '');
+    L.push('▪ 진행일: ' + todayLocalDateStr());
+    L.push('▪ 지문: ' + it.title + ' (' + grade + ')');
+    L.push('▪ 결과: ' + ok + '/' + total + '문항 정답 (' + score + '점)', '');
+    L.push('[문항별 결과]');
+    qs.forEach(function(q, k) {
+      const a = ans[k], right = a === q.answerIndex;
+      L.push((k + 1) + '. ' + (q.type || '') + ' ' + (right ? '⭕' : '❌ (고른 답 ' + (a >= 0 && a != null ? circ[a] : '없음') + ' → 정답 ' + circ[q.answerIndex] + ')'));
     });
-  }
-
-  // v9.08: 문제지/해설지를 글자(텍스트)로 — 어휘력 진단 결과처럼 복사해서 카톡에 붙여 넣기
-  function ltSheetText(kind, res) {
-    const p = res.p, circ = ['①', '②', '③', '④', '⑤'], teacher = kind === 'teacher';
-    const grade = ltLvLabel(res.selv.indexOf('nf:') === 0 ? res.selv : parseInt(res.selv, 10)).replace('학년별 ', '');
-    const L = [];
-    L.push('[글답국어독서논술학원] 비문학 ' + (teacher ? '해설지' : '문제지'));
-    L.push('📰 ' + p.title + ' (' + grade + ')');
-    L.push('');
-    if (!teacher) {
-      L.push('■ 지문');
-      String(p.text || '').split('\n').forEach(function(t) { if (t.trim()) L.push(t.trim()); L.push(''); });
-      L.push('■ 문제 (다음 글을 읽고 물음에 답하시오)');
-      L.push('');
-    } else {
-      L.push('■ 정답과 해설');
-      L.push('');
+    const wr = qs.map(function(q, k) { return { q: q, k: k }; }).filter(function(x) { return ans[x.k] !== x.q.answerIndex; });
+    if (wr.length) {
+      L.push('', '[틀린 문제 해설]');
+      wr.forEach(function(x) { L.push((x.k + 1) + '번 정답 ' + circ[x.q.answerIndex] + ' ' + x.q.options[x.q.answerIndex]); L.push('  ' + (x.q.explanation || '')); });
     }
-    (p.questions || []).forEach(function(q, i) {
-      L.push((i + 1) + '. ' + q.question + (q.type ? ' [' + q.type + ']' : ''));
-      if (!teacher) q.options.forEach(function(o, k) { L.push(circ[k] + ' ' + o); });
-      else { L.push('▶ 정답 ' + circ[q.answerIndex] + ' ' + q.options[q.answerIndex]); L.push('해설: ' + (q.explanation || '')); }
-      L.push('');
-    });
-    if (teacher && p.outline && p.outline.length) {
-      L.push('■ 문단별 요약');
-      p.outline.forEach(function(o, i) { L.push((i + 1) + '문단 ' + o); });
-      L.push('');
-    }
-    if (teacher && p.notes && p.notes.length) {
-      L.push('■ 핵심 낱말');
-      p.notes.forEach(function(n) { L.push('- ' + n[0] + ' — ' + n[1]); });
-      L.push('');
-    }
-    return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    L.push('', '안녕하세요, 학부모님.');
+    L.push('오늘 수업에서 ' + s.name + ' 학생이 비문학 지문을 읽고 문제를 풀었습니다.' + (wr.length ? '' : ' 모든 문제를 맞혔어요! 👏'));
+    L.push('종이 문제지와 해설지를 함께 보냈으니, 집에서 아이가 스스로 채점하고 틀린 이유를 확인하게 해 주세요.');
+    if (wr.length) L.push('틀린 문제는 "왜 이 답을 골랐는지", "정답은 왜 그런지" 아이가 직접 설명해 보게 해 주시면 좋습니다.');
+    else L.push('해설지의 문단별 요약을 보며 글의 짜임도 한 번 더 말해 보게 해 주세요.');
+    L.push('다음 수업 시간에 해설지를 확인하겠습니다. 감사합니다.');
+    return L.join('\n');
   }
-  async function ltCopyText(mode) {
-    const st = document.getElementById('ltCopyStatus2');
-    const res = ltParentRes; if (!res) return;
-    let t;
-    if (mode === 'msg') t = (document.getElementById('ltParentText') || { value: '' }).value + '\n\n――――――――――\n\n' + ltSheetText('teacher', res);
-    else t = ltSheetText(mode, res);
-    const label = mode === 'msg' ? '안내 문구 + 해설지' : (mode === 'teacher' ? '해설지' : '문제지');
-    try { await navigator.clipboard.writeText(t); if (st) { st.textContent = '✅ ' + label + ' 글자가 복사됐어요(' + t.length + '자). 카톡 채팅창에 Ctrl+V → 전송하세요.'; st.style.color = '#1a7f37'; } }
-    catch (e) { if (st) { st.textContent = '복사에 실패했어요. 크롬/엣지에서 다시 시도해 주세요.'; st.style.color = '#c0392b'; } }
+  function ltShowResultBox() {
+    const box = document.getElementById('ltResultBox'), r = ltLastRes; if (!box || !r) return;
+    box.innerHTML = '<div style="border:1px solid #cfe5e5; border-radius:10px; padding:12px 14px; margin:0 auto 14px; max-width:820px; background:#f7fcfc;">' +
+      '<div style="font-weight:700; margin-bottom:6px;">📤 학부모 결과 안내 <span style="font-size:11px; font-weight:400; color:#888;">(고쳐서 쓰세요)</span></div>' +
+      '<textarea id="ltResultText" style="width:100%; height:260px; font-size:13px; line-height:1.6; padding:10px; border:1px solid #cfe5e5; border-radius:8px;">' + escapeHtml(ltResultMsg(r.s, r.it, r.ans)) + '</textarea>' +
+      '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="ltResultCopy()">📋 문구 복사</button>' +
+      '<button class="btn btn-secondary btn-sm" onclick="ltHwAdd()" title="해설지를 집에 가져가게 했다면 눌러 두세요. 다음 수업에서 확인할 목록에 올라와요.">🏠 해설지 가져가게 했어요(기록)</button>' +
+      '<span id="ltResultStatus" style="font-size:12px; font-weight:700;"></span></div></div>';
   }
-
-  // ===== v9.05: 학부모 안내(카톡) · 숙제 배부 기록 =====
-  let ltParentRes = null;
-  function ltParentMsg(s, p, hasMark, grade) {
-    const nm = s.name;
-    return '[글답국어독서논술학원] ' + nm + ' 학생 비문학 읽기 숙제 안내\n\n' +
-      '📰 이번 지문: ' + p.title + ' (' + grade + ')\n\n' +
-      '수업 시간에는 글쓰기를 하느라, 비문학 읽기는 집에서 풀어 오는 숙제로 준비했어요.\n\n' +
-      '■ 이렇게 도와주세요\n' +
-      '1. 아이가 문제지를 먼저 혼자 풀게 해 주세요. 읽으면서 핵심 낱말에 동그라미, 중요한 문장에 밑줄을 직접 그려 보게 해 주세요.\n' +
-      '2. 다 푼 뒤에 함께 보내 드린 해설지로 확인해 주세요. (풀기 전에는 열지 않도록 부탁드려요)\n' +
-      (hasMark ? '3. 아이가 표시한 것과 해설지의 모범 표시를 비교하고, 다른 곳은 "왜 이 문장이 중요할까?" 하고 아이가 설명해 보게 해 주세요.\n' : '3. 틀린 문제는 왜 그 답을 골랐는지 아이가 말해 보게 하고, 해설을 함께 읽어 주세요.\n') +
-      '\n■ 이야기 나눠 보세요\n"이 글에서 가장 중요한 말은 무엇이라고 생각해?"\n\n' +
-      '다음 수업 시간에 표시한 문제지를 보여 주세요. 잘한 점을 함께 칭찬해 줄게요 😊';
-  }
-  async function ltParentOpen() {
-    const s = ltStudent; if (!s) return;
-    const res = await ltResolveSheet(); if (!res) return;
-    ltParentRes = res;
-    const p = res.p, hasMark = !!p.markup;
-    const grade = ltLvLabel(res.selv.indexOf('nf:') === 0 ? res.selv : parseInt(res.selv, 10)).replace('학년별 ', '');
-    let host = document.getElementById('ltParentHost');
-    if (!host) { host = document.createElement('div'); host.id = 'ltParentHost'; document.body.appendChild(host); }
-    host.innerHTML = '<div style="position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;" onclick="if(event.target===this)ltParentClose()"><div style="background:#fff; border-radius:12px; max-width:660px; width:100%; max-height:92vh; overflow:auto; padding:20px 22px;">' +
-      '<div style="display:flex; justify-content:space-between; align-items:center;"><div style="font-size:17px; font-weight:800;">📤 학부모 안내 · 숙제 배부</div><button class="btn btn-secondary btn-sm" onclick="ltParentClose()">닫기</button></div>' +
-      '<div style="margin:6px 0 12px; font-size:13px; color:#555;">' + escapeHtml(s.name) + ' · <b>' + escapeHtml(p.title) + '</b> (' + escapeHtml(grade) + ')</div>' +
-      '<div style="font-weight:700; margin-bottom:6px;">① 글자로 보내기 <span style="font-size:11px; font-weight:400; color:#888;">(어휘력 진단 결과처럼 · 추천)</span></div>' +
-      '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;"><button class="btn btn-primary btn-sm" onclick="ltCopyText(\'msg\')">📋 안내 문구 + 해설지 한 번에 복사</button><button class="btn btn-secondary btn-sm" onclick="ltCopyText(\'teacher\')">📋 해설지 글자만</button><button class="btn btn-secondary btn-sm" onclick="ltCopyText(\'student\')">📋 문제지 글자만</button></div>' +
-      '<div id="ltCopyStatus2" style="font-size:12px; font-weight:700; min-height:18px; margin:4px 0 2px;"></div>' +
-      '<div style="font-size:11px; color:#888; margin-bottom:14px;">카톡 채팅창에 붙여 넣기만 하면 돼요. 글자로 보내면 모범 표시(동그라미·밑줄)는 빠지고 정답·해설·문단 요약·핵심 낱말이 들어가요. 표시까지 보여 주려면 아래 이미지/PDF를 쓰세요. 아래 안내 문구를 고쳤다면 그 고친 내용이 반영돼요.</div>' +
-      '<div style="font-weight:700; margin-bottom:6px;">② 이미지·PDF 파일 만들기 <span style="font-size:11px; font-weight:400; color:#888;">(모범 표시까지 보여 줄 때)</span></div>' +
-      '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;"><div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; width:100%; margin-bottom:2px;"><b style="font-size:12px;">해설지 복사</b><button class="btn btn-primary btn-sm" onclick="ltCopySheetImage(\'teacher\', ltParentRes, 1)">📋 1쪽</button><button class="btn btn-primary btn-sm" onclick="ltCopySheetImage(\'teacher\', ltParentRes, 2)">📋 2쪽</button><b style="font-size:12px; margin-left:10px;">문제지 복사</b><button class="btn btn-primary btn-sm" onclick="ltCopySheetImage(\'student\', ltParentRes, 1)">📋 1쪽</button><button class="btn btn-primary btn-sm" onclick="ltCopySheetImage(\'student\', ltParentRes, 2)">📋 2쪽</button></div><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'teacher\', ltParentRes, true)">🖼 해설지 한 장 저장</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'student\', ltParentRes, true)">🖼 문제지 한 장 저장</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'teacher\', ltParentRes)">쪽별(해설지)</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'student\', ltParentRes)">쪽별(문제지)</button><button class="btn btn-secondary btn-sm" onclick="ltPrintSheet(\'student\', ltParentRes)">📄 문제지 PDF·인쇄</button><button class="btn btn-secondary btn-sm" onclick="ltPrintSheet(\'teacher\', ltParentRes)">📄 해설지 PDF·인쇄</button></div>' +
-      '<div id="ltCopyStatus" style="font-size:12px; font-weight:700; min-height:18px; margin:6px 0 4px;"></div><div style="font-size:11px; color:#888; margin-bottom:14px;">"📋 1쪽"을 누르고 ✅가 뜨면 카톡 채팅창에 Ctrl+V → 전송, 이어서 "📋 2쪽"도 같은 방법으로 보내세요(A4 한 쪽 크기라 카톡에 잘 붙어요). 저장하려면 "한 장 저장"을 누르세요. 이미지는 "한 장"을 누르면 전체 쪽이 세로로 이어진 PNG 1개로 저장돼요(카톡에 한 번에 보내기 좋아요). 쪽별은 쪽마다 따로 저장돼요. PDF는 인쇄 창에서 "대상 → PDF로 저장"을 고르세요. 학부모에게는 해설지를, 학생에게는 문제지를 주세요.</div>' +
-      '<div style="font-weight:700; margin-bottom:6px;">③ 카톡 안내 문구 <span style="font-size:11px; font-weight:400; color:#888;">(고쳐서 쓰세요)</span></div>' +
-      '<textarea id="ltParentText" style="width:100%; height:250px; font-size:13px; line-height:1.6; padding:10px; border:1px solid #cfe5e5; border-radius:8px;">' + escapeHtml(ltParentMsg(s, p, hasMark, grade)) + '</textarea>' +
-      '<div style="display:flex; gap:6px; margin:8px 0 14px;"><button class="btn btn-primary btn-sm" onclick="ltParentCopy()">📋 문구 복사</button></div>' +
-      '<div style="font-weight:700; margin-bottom:6px;">④ 숙제 배부 기록</div>' +
-      '<div style="font-size:12px; color:#666; margin-bottom:6px;">보낸 뒤 기록해 두면 다음 번에 같은 지문이 나오지 않고, 다음 수업에서 확인할 목록에 올라와요.</div>' +
-      '<button class="btn btn-primary btn-sm" onclick="ltHwAdd()">✅ 숙제로 배부했어요(기록)</button>' +
-      '</div></div>';
-  }
-  function ltParentClose() { const h = document.getElementById('ltParentHost'); if (h) h.innerHTML = ''; }
-  async function ltParentCopy() {
-    const t = document.getElementById('ltParentText'); if (!t) return;
-    try { await navigator.clipboard.writeText(t.value); alert('복사했어요. 카톡에 붙여 넣으세요.'); }
-    catch (e) { t.select(); alert('자동 복사가 안 돼요. 선택된 글자를 직접 복사(Ctrl+C)해 주세요.'); }
+  async function ltResultCopy() {
+    const t = document.getElementById('ltResultText'), st = document.getElementById('ltResultStatus'); if (!t) return;
+    try { await navigator.clipboard.writeText(t.value); if (st) { st.textContent = '✅ 복사됐어요. 카톡·문자에 붙여 넣으세요.'; st.style.color = '#1a7f37'; } }
+    catch (e) { t.select(); if (st) { st.textContent = '자동 복사가 안 돼요. 선택된 글자를 Ctrl+C로 복사하세요.'; st.style.color = '#c0392b'; } }
   }
   async function ltHwPersist(s) {
     const idx = _students.findIndex(function(x) { return x.id === s.id; });
@@ -8039,21 +7932,22 @@ ${a.name}`;
     } else { alert('⚠️ 아직 서버에 연결 중이라 이 컴퓨터에만 저장됐어요. 잠시 뒤 새로고침하면 서버에 올라가요.'); }
   }
   async function ltHwAdd() {
-    const s = ltStudent, res = ltParentRes; if (!s || !res) return;
+    const s = ltStudent, r = ltLastRes; if (!s || !r) return;
+    const it = r.it;
     s.ltHw = s.ltHw || [];
-    if (res.p.pid && s.ltHw.some(function(h) { return h.pid === res.p.pid; }) && !confirm('이미 숙제로 배부 기록한 지문이에요. 또 기록할까요?')) return;
-    s.ltHw.push({ id: 'hw' + Date.now(), date: todayLocalDateStr(), pid: res.p.pid || '', title: res.p.title || '', level: String(res.selv), checked: false });
+    if (it.pid && s.ltHw.some(function(h) { return h.pid === it.pid; }) && !confirm('이미 해설지 확인 목록에 기록한 지문이에요. 또 기록할까요?')) return;
+    s.ltHw.push({ id: 'hw' + Date.now(), date: todayLocalDateStr(), pid: it.pid || '', title: it.title || '', level: String(it.level), checked: false });
     await ltHwPersist(s);
-    ltParentClose(); ltRenderHw(); renderLtTab();
-    alert('숙제 배부로 기록했어요. 다음 수업에서 "확인했어요"를 눌러 주세요.');
+    ltRenderHw(); renderLtTab();
+    const st = document.getElementById('ltResultStatus'); if (st) { st.textContent = '✅ 기록했어요. 다음 수업에서 "확인했어요"를 눌러 주세요.'; st.style.color = '#1a7f37'; }
   }
   function ltRenderHw() {
     const box = document.getElementById('ltHwBox'); if (!box) return;
     const s = ltStudent; const list = ((s && s.ltHw) || []).slice().reverse();
     if (!list.length) { box.innerHTML = ''; return; }
     const pend = list.filter(function(h) { return !h.checked; }).length;
-    box.innerHTML = '<div style="font-weight:700; margin-bottom:6px;">📬 숙제 배부 기록 ' + (pend ? '<span style="font-size:12px; color:#d98a00;">(확인 안 한 숙제 ' + pend + '개)</span>' : '') + '</div>' +
-      '<table style="border-collapse:collapse; width:100%; font-size:13px;"><tr style="background:#faf8f3;"><th style="padding:5px; border:1px solid #eee;">배부일</th><th style="padding:5px; border:1px solid #eee;">지문</th><th style="padding:5px; border:1px solid #eee;">구분</th><th style="padding:5px; border:1px solid #eee;">다음 수업 확인</th><th style="padding:5px; border:1px solid #eee;"></th></tr>' +
+    box.innerHTML = '<div style="font-weight:700; margin-bottom:6px;">📬 해설지 확인 목록 ' + (pend ? '<span style="font-size:12px; color:#d98a00;">(확인 안 한 해설지 ' + pend + '개)</span>' : '') + '</div>' +
+      '<table style="border-collapse:collapse; width:100%; font-size:13px;"><tr style="background:#faf8f3;"><th style="padding:5px; border:1px solid #eee;">진행일</th><th style="padding:5px; border:1px solid #eee;">지문</th><th style="padding:5px; border:1px solid #eee;">구분</th><th style="padding:5px; border:1px solid #eee;">다음 수업 확인</th><th style="padding:5px; border:1px solid #eee;"></th></tr>' +
       list.map(function(h) {
         return '<tr><td style="padding:5px; border:1px solid #eee; white-space:nowrap;">' + escapeHtml(h.date || '') + '</td><td style="padding:5px; border:1px solid #eee;">' + escapeHtml(h.title || '') + '</td><td style="padding:5px; border:1px solid #eee; text-align:center;">' + escapeHtml(ltLvLabel(String(h.level).indexOf('nf:') === 0 ? h.level : parseInt(h.level, 10)).replace('학년별 ', '')) + '</td>' +
           '<td style="padding:5px; border:1px solid #eee; text-align:center;">' + (h.checked ? '✅ ' + escapeHtml(h.checkedDate || '') + ' <button class="btn btn-secondary btn-sm" onclick="ltHwCheck(\'' + h.id + '\', false)">취소</button>' : '<button class="btn btn-primary btn-sm" onclick="ltHwCheck(\'' + h.id + '\', true)">확인했어요</button>') + '</td>' +
@@ -8067,13 +7961,14 @@ ${a.name}`;
     await ltHwPersist(s); ltRenderHw(); renderLtTab();
   }
   async function ltHwDelete(id) {
-    const s = ltStudent; if (!s || !confirm('이 숙제 기록을 삭제할까요?')) return;
+    const s = ltStudent; if (!s || !confirm('이 기록을 삭제할까요?')) return;
     s.ltHw = (s.ltHw || []).filter(function(x) { return x.id !== id; });
     await ltHwPersist(s); ltRenderHw(); renderLtTab();
   }
 
   function ltPick(key, oi) {
     ltAns[key] = oi;
+    document.querySelectorAll('#ltSession .lt-qk[data-key="' + key + '"]').forEach(function(b) { const on = parseInt(b.getAttribute('data-oi'), 10) === oi; b.style.background = on ? '#0d6b6b' : '#fff'; b.style.color = on ? '#fff' : '#0d6b6b'; });
     document.querySelectorAll('#ltSession label.nf-op[data-key="' + key + '"]').forEach(function(l) { l.style.background = (parseInt(l.getAttribute('data-oi'), 10) === oi) ? '#e6f2f2' : ''; l.style.fontWeight = (parseInt(l.getAttribute('data-oi'), 10) === oi) ? '700' : ''; });
   }
   function ltCancel() { ltCur = null; ltAns = {}; document.getElementById('ltSession').innerHTML = ''; }
@@ -8088,7 +7983,9 @@ ${a.name}`;
     if (c.mode === 'new') {
       const it = c.items[0], wrong = [];
       it.questions.forEach(function(q, k) { if (ltAns['0_' + k] === q.answerIndex) ok++; else wrong.push(k); });
-      s.litTrain.push({ id: 'lt' + Date.now(), date: date, mode: 'new', level: it.level, pid: it.pid, title: it.title, total: it.questions.length, correct: ok, wrong: wrong, reviewDone: wrong.length === 0 });
+      const ansArr = it.questions.map(function(q, k) { return (ltAns['0_' + k] == null) ? -1 : ltAns['0_' + k]; });
+      ltLastRes = { s: s, it: it, ans: ansArr };
+      s.litTrain.push({ id: 'lt' + Date.now(), date: date, mode: 'new', level: it.level, pid: it.pid, title: it.title, total: it.questions.length, correct: ok, wrong: wrong, ans: ansArr, reviewDone: wrong.length === 0 });
     } else {
       const byRid = {};
       c.items.forEach(function(it, ii) {
@@ -8105,6 +8002,7 @@ ${a.name}`;
     }
     await ltPersist(s);
     ltRenderSession(true);
+    if (c.mode === 'new') ltShowResultBox();
     const sc = document.getElementById('ltScore'); if (sc) sc.textContent = '결과: ' + ok + ' / ' + total + ' 정답 (' + Math.round(100 * ok / total) + '%)';
     ltRenderStatus(); ltRenderHistory(); renderLtTab();
   }
@@ -8577,7 +8475,7 @@ ${a.name}`;
     try { await navigator.clipboard.writeText(msg); litProgEnd('카톡 문구를 복사했어요. 붙여넣기 하세요.'); } catch (e) { prompt('아래 문구를 복사해 사용하세요.', msg); }
   }
   async function deleteLitHw(id) {
-    const s = selectedLitStudent; if (!confirm('이 숙제 기록을 삭제할까요? 삭제하면 이 학생은 그 지문을 다시 볼 수 있게 돼요.')) return;
+    const s = selectedLitStudent; if (!confirm('이 기록을 삭제할까요? 삭제하면 이 학생은 그 지문을 다시 볼 수 있게 돼요.')) return;
     s.literacyHw = (s.literacyHw || []).filter(function(h) { return h.id !== id; });
     await persistLit(s); renderLitHwHistory();
   }
