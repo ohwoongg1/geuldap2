@@ -2711,7 +2711,7 @@
     'v9.02 — [추가] 비문학 학습기에 학년별 비문학 은행(초5·초6 각 10편, 지문당 5문제) — "지문 선택"에서 📚 학년별(기호 학습)을 고르면 학생 학년에 맞는 안 본 지문이 나와요. 학생 화면에는 표시 없는 지문만 나오고, 채점 후 해설지에 모범 표시(핵심어○·중심문장─·근거〰·접속어□·주장★·변화↑↓)와 문단별 요약·해설이 나와요. 🖨 문제지(학생용)/해설지(교사용) 인쇄 버튼. 지문 파일 nf_E5.json, nf_E6.json을 geuldap-eval.html과 같은 곳에 함께 올려야 해요.',
     'v9.03 — [개선] 문해력 은행(급수) 지문도 🖨 문제지/해설지 인쇄(해설지는 정답·해설, 모범 표시는 학년별 지문에만). 해설지 제목에서 교사용 문구 제거. 인쇄를 쪽마다 위 여백·머리글(학원명)·쪽 번호(1/2)가 들어가게 개선. 지문 문단 번호 제거(해설지의 모범 표시에는 유지). 문제·보기도 시험지 모양(보기 번호만 표시, 선택하면 색 표시). 문해력 은행(급수) 지문도 같은 시험지 모양으로 표시. 지문 풀이 화면과 채점 후 화면에도 🖨 문제지/해설지 인쇄 버튼 추가. 학년별 비문학 지문을 시험지·문제집처럼 표시 — 테두리 박스, 바탕체, 양쪽 맞춤, 문단 번호, "[1~5] 다음 글을 읽고 물음에 답하시오." 안내문. 화면·문제지(학생용)·해설지(교사용) 모두 적용.',
     'v9.04 — [추가] 학년별 비문학에 중1 10편(nf_M1.json) 추가 — 2단계 기호(정의 △·문제점 !·반론·통념 ✕·순서 ①②③) 모범 표시. 학생 목록에 중학교 1학년도 표시(문해력 급수는 13급 과정 기준). 지문 파일 nf_M1.json을 geuldap-eval.html과 같은 곳에 함께 올려야 해요.',
-    'v9.05 — [추가] 비문학 학습기에 📤 학부모 안내·숙제 배부 — 문제지/해설지를 쪽별 PNG 이미지로 저장(카톡 전송용)·PDF 저장(인쇄 창), 학부모 카톡 안내 문구(고쳐서 복사), 숙제 배부 기록과 다음 수업 "확인했어요" 체크(학생 정보 ltHw에 저장, 배부한 지문은 이후 새 지문에서 제외).'
+    'v9.05 — [추가] 비문학 학습기에 📤 학부모 안내·숙제 배부 — 문제지/해설지를 PNG 이미지(한 장으로 이어 붙이기 또는 쪽별)로 저장(카톡 전송용)·PDF 저장(인쇄 창), 학부모 카톡 안내 문구(고쳐서 복사), 숙제 배부 기록과 다음 수업 "확인했어요" 체크(학생 정보 ltHw에 저장, 배부한 지문은 이후 새 지문에서 제외).'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7866,7 +7866,7 @@ ${a.name}`;
     setTimeout(function() { try { w.print(); } catch (e) {} }, 600);
   }
   // 쪽별 이미지(PNG)로 저장 — 카톡 전송용
-  async function ltSaveSheetImages(kind, res) {
+  async function ltSaveSheetImages(kind, res, merge) {
     if (typeof html2canvas === 'undefined') { alert('이미지 생성 기능을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); return; }
     res = res || await ltResolveSheet(); if (!res) return;
     const sh = await ltSheetHtml(kind, res);
@@ -7880,14 +7880,20 @@ ${a.name}`;
       if (!pages.length) throw new Error('쪽을 만들지 못했어요.');
       const stu = ltStudent ? ltStudent.name : '';
       const safe = String(res.p.title || '').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 24);
-      for (let i = 0; i < pages.length; i++) {
-        const canvas = await html2canvas(pages[i], { backgroundColor: '#ffffff', scale: 2 });
-        const a = document.createElement('a');
-        a.download = '글답_비문학_' + sh.kindLabel + '_' + safe + '_' + (i + 1) + '.png';
-        a.href = canvas.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
-        await new Promise(function(r) { setTimeout(r, 400); });
+      const canvases = [];
+      for (let i = 0; i < pages.length; i++) canvases.push(await html2canvas(pages[i], { backgroundColor: '#ffffff', scale: 2 }));
+      const save = function(canvas, name) { const a = document.createElement('a'); a.download = name; a.href = canvas.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); };
+      if (merge) {
+        const W = Math.max.apply(null, canvases.map(function(c) { return c.width; })), H = canvases.reduce(function(a, c) { return a + c.height; }, 0);
+        const big = document.createElement('canvas'); big.width = W; big.height = H;
+        const ctx = big.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+        let y = 0; canvases.forEach(function(c) { ctx.drawImage(c, 0, y); y += c.height; });
+        save(big, '글답_비문학_' + sh.kindLabel + '_' + safe + '.png');
+        alert('이미지 1장(' + pages.length + '쪽을 세로로 이어 붙임)을 저장했어요. 다운로드 폴더에서 카톡으로 보내세요.');
+      } else {
+        for (let i = 0; i < canvases.length; i++) { save(canvases[i], '글답_비문학_' + sh.kindLabel + '_' + safe + '_' + (i + 1) + '.png'); await new Promise(function(r) { setTimeout(r, 400); }); }
+        alert(pages.length + '장의 이미지를 저장했어요. 다운로드 폴더에서 카톡으로 보내세요.');
       }
-      alert(pages.length + '장의 이미지를 저장했어요. 다운로드 폴더에서 카톡으로 보내세요.');
     } catch (e) { console.error(e); alert('이미지 저장에 실패했어요: ' + ((e && e.message) || e)); }
     fr.remove();
   }
@@ -7918,8 +7924,8 @@ ${a.name}`;
       '<div style="display:flex; justify-content:space-between; align-items:center;"><div style="font-size:17px; font-weight:800;">📤 학부모 안내 · 숙제 배부</div><button class="btn btn-secondary btn-sm" onclick="ltParentClose()">닫기</button></div>' +
       '<div style="margin:6px 0 12px; font-size:13px; color:#555;">' + escapeHtml(s.name) + ' · <b>' + escapeHtml(p.title) + '</b> (' + escapeHtml(grade) + ')</div>' +
       '<div style="font-weight:700; margin-bottom:6px;">① 파일 만들기</div>' +
-      '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;"><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'student\', ltParentRes)">🖼 문제지 이미지</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'teacher\', ltParentRes)">🖼 해설지 이미지</button><button class="btn btn-secondary btn-sm" onclick="ltPrintSheet(\'student\', ltParentRes)">📄 문제지 PDF·인쇄</button><button class="btn btn-secondary btn-sm" onclick="ltPrintSheet(\'teacher\', ltParentRes)">📄 해설지 PDF·인쇄</button></div>' +
-      '<div style="font-size:11px; color:#888; margin-bottom:14px;">이미지는 쪽마다 PNG로 저장돼요(카톡에 바로 보내기 좋아요). PDF는 인쇄 창에서 "대상 → PDF로 저장"을 고르세요. 학부모에게는 해설지를, 학생에게는 문제지를 주세요.</div>' +
+      '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;"><button class="btn btn-primary btn-sm" onclick="ltSaveSheetImages(\'teacher\', ltParentRes, true)">🖼 해설지 한 장 이미지</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'student\', ltParentRes, true)">🖼 문제지 한 장 이미지</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'teacher\', ltParentRes)">쪽별(해설지)</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'student\', ltParentRes)">쪽별(문제지)</button><button class="btn btn-secondary btn-sm" onclick="ltPrintSheet(\'student\', ltParentRes)">📄 문제지 PDF·인쇄</button><button class="btn btn-secondary btn-sm" onclick="ltPrintSheet(\'teacher\', ltParentRes)">📄 해설지 PDF·인쇄</button></div>' +
+      '<div style="font-size:11px; color:#888; margin-bottom:14px;">이미지는 "한 장"을 누르면 전체 쪽이 세로로 이어진 PNG 1개로 저장돼요(카톡에 한 번에 보내기 좋아요). 쪽별은 쪽마다 따로 저장돼요. PDF는 인쇄 창에서 "대상 → PDF로 저장"을 고르세요. 학부모에게는 해설지를, 학생에게는 문제지를 주세요.</div>' +
       '<div style="font-weight:700; margin-bottom:6px;">② 카톡 안내 문구 <span style="font-size:11px; font-weight:400; color:#888;">(고쳐서 쓰세요)</span></div>' +
       '<textarea id="ltParentText" style="width:100%; height:250px; font-size:13px; line-height:1.6; padding:10px; border:1px solid #cfe5e5; border-radius:8px;">' + escapeHtml(ltParentMsg(s, p, hasMark, grade)) + '</textarea>' +
       '<div style="display:flex; gap:6px; margin:8px 0 14px;"><button class="btn btn-primary btn-sm" onclick="ltParentCopy()">📋 문구 복사</button></div>' +
