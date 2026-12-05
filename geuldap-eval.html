@@ -2707,7 +2707,7 @@
     'v9.00 — [신규] 📰 비문학 학습기 — 4회 반복 학습기 탭을 대체(옛 학습기 데이터·코드는 그대로 남기고 탭만 교체). 학생의 문해력 현재 급수(또는 직접 고른 급수)로 안 본 지문을 뽑아 화면에서 읽기→5문제 풀기→채점·해설→기록 저장, 틀린 문제는 "🔁 틀린 문제 복습"(한 번에 5문제)으로 다시 풀면 복습 완료 처리. 급수 판정은 하지 않음. 기록은 학생 정보(litTrain)에 저장되어 다른 기기와 동기화, 본 지문은 이후 진단·주간숙제에서 제외',
     'v9.01 — [수정] 비문학 학습기에 이야기글·소설·수필 지문이 섞여 나오던 문제 — 지문 은행의 topic이 이야기글/소설/수필/동화/일기인 지문은 학습기에서 제외하고, 새 지문을 AI로 만들 때도 "비문학(설명문·논설문·칼럼)"으로만 쓰게 지시. (문해력 진단·주간 숙제는 기존대로 문학 지문 포함)',
     'v9.02 — [추가] 비문학 학습기에 학년별 비문학 은행(초5·초6 각 10편, 지문당 5문제) — "지문 선택"에서 📚 학년별(기호 학습)을 고르면 학생 학년에 맞는 안 본 지문이 나와요. 학생 화면에는 표시 없는 지문만 나오고, 채점 후 해설지에 모범 표시(핵심어○·중심문장─·근거〰·접속어□·주장★·변화↑↓)와 문단별 요약·해설이 나와요. 🖨 문제지(학생용)/해설지(교사용) 인쇄 버튼. 지문 파일 nf_E5.json, nf_E6.json을 geuldap-eval.html과 같은 곳에 함께 올려야 해요.',
-    'v9.03 — [개선] 지문 문단 번호 제거(해설지의 모범 표시에는 유지). 문제·보기도 시험지 모양(보기 번호만 표시, 선택하면 색 표시). 문해력 은행(급수) 지문도 같은 시험지 모양으로 표시. 지문 풀이 화면과 채점 후 화면에도 🖨 문제지/해설지 인쇄 버튼 추가. 학년별 비문학 지문을 시험지·문제집처럼 표시 — 테두리 박스, 바탕체, 양쪽 맞춤, 문단 번호, "[1~5] 다음 글을 읽고 물음에 답하시오." 안내문. 화면·문제지(학생용)·해설지(교사용) 모두 적용.'
+    'v9.03 — [개선] 인쇄를 쪽마다 위 여백·머리글(학원명)·쪽 번호(1/2)가 들어가게 개선. 지문 문단 번호 제거(해설지의 모범 표시에는 유지). 문제·보기도 시험지 모양(보기 번호만 표시, 선택하면 색 표시). 문해력 은행(급수) 지문도 같은 시험지 모양으로 표시. 지문 풀이 화면과 채점 후 화면에도 🖨 문제지/해설지 인쇄 버튼 추가. 학년별 비문학 지문을 시험지·문제집처럼 표시 — 테두리 박스, 바탕체, 양쪽 맞춤, 문단 번호, "[1~5] 다음 글을 읽고 물음에 답하시오." 안내문. 화면·문제지(학생용)·해설지(교사용) 모두 적용.'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7796,27 +7796,41 @@ ${a.name}`;
     if (selv.indexOf('nf:') !== 0) { alert('학년별 비문학(📚)을 선택했을 때 인쇄할 수 있어요.'); return; }
     try { if (!p) p = (await nfPick(s, selv.slice(3))).p; } catch (e) { alert(e.message); return; }
     const circ = ['①', '②', '③', '④', '⑤'], teacher = kind === 'teacher';
-    const qs = (p.questions || []).map(function(q, i) {
-      return '<div style="margin:0 0 12px; page-break-inside:avoid;"><div style="font-weight:700; margin-bottom:4px;">' + (i + 1) + '. ' + escapeHtml(q.question) + ' <span style="font-size:10px; color:#888; font-weight:400;">[' + escapeHtml(q.type || '') + ']</span></div>' +
-        q.options.map(function(o, k) { return '<div style="padding-left:14px;' + (teacher && k === q.answerIndex ? 'font-weight:700; color:#0d6b6b;' : '') + '">' + circ[k] + ' ' + escapeHtml(o) + '</div>'; }).join('') +
-        (teacher ? '<div style="margin-top:3px; padding-left:14px; font-size:12px; color:#444;">정답 ' + circ[q.answerIndex] + ' — ' + escapeHtml(q.explanation || '') + '</div>' : '') + '</div>';
-    }).join('');
     const g = NF_GRADES.find(function(x) { return x.code === selv.slice(3); });
-    const head = '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:5px; margin-bottom:12px;"><div><div style="font-size:11px; letter-spacing:2px; color:#0d6b6b;">글답국어독서논술학원</div><div style="font-size:19px; font-weight:800;">📰 비문학 학습 · ' + (teacher ? '해설지(교사용)' : '문제지') + '</div></div><div style="font-size:12px;">' + escapeHtml(g ? g.label : '') + (teacher ? '' : ' · 이름 ______________ · 날짜 ________') + '</div></div>';
-    let body;
+    const kindLabel = teacher ? '해설지(교사용)' : '문제지';
+    const qBlocks = (p.questions || []).map(function(q, i) {
+      return '<div class="blk nf-qa" style="margin:0 0 4px;"><div class="nf-qs"><b>' + (i + 1) + '.</b> ' + escapeHtml(q.question) + ' <span class="nf-qt">[' + escapeHtml(q.type || '') + ']</span></div>' +
+        q.options.map(function(o, k) { return '<div class="nf-op" style="' + (teacher && k === q.answerIndex ? 'font-weight:700;color:#0d6b6b;' : '') + '">' + circ[k] + ' ' + escapeHtml(o) + '</div>'; }).join('') +
+        (teacher ? '<div class="nf-ex" style="color:#333;">정답 ' + circ[q.answerIndex] + ' — ' + escapeHtml(q.explanation || '') + '</div>' : '') + '</div>';
+    });
+    const head = '<div class="blk" style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:6px; margin-bottom:14px;"><div><div style="font-size:11px; letter-spacing:3px; color:#0d6b6b;">글답국어독서논술학원</div><div style="font-size:20px; font-weight:800;">📰 비문학 학습 · ' + kindLabel + '</div></div><div style="font-size:12px;">' + escapeHtml(g ? g.label : '') + (teacher ? '' : ' · 이름 ______________ · 날짜 ________') + '</div></div>';
+    let blocks;
     if (teacher) {
       const paras = String(p.markup || '').split('\n'), outline = p.outline || [];
-      body = '<div style="font-size:16px; font-weight:800; margin-bottom:4px;">' + escapeHtml(p.title) + '</div><div style="font-size:11px; margin-bottom:8px; line-height:2;">' + nfLegendHtml() + '</div><div class="nf-box ans" style="font-size:14px;">' + paras.map(function(t) { return '<div class="row">' + nfRender(t) + '</div>'; }).join('') + '</div>' +
-        '<div style="font-size:11px; margin:6px 0 0;">' + outline.map(function(o, i) { return '<span style="margin-right:10px;"><b style="color:#0d6b6b;">' + (i + 1) + '문단</b> ' + escapeHtml(o) + '</span>'; }).join('') + '</div>' +
-        '<ul style="margin:6px 0 14px; padding-left:18px; font-size:11.5px;">' + (p.notes || []).map(function(n) { return '<li style="margin:2px 0;"><b>' + escapeHtml(n[0]) + '</b> — ' + escapeHtml(n[1]) + '</li>'; }).join('') + '</ul>' + '<div style="font-size:13px; margin-top:6px;">' + qs + '</div>';
+      blocks = [head,
+        '<div class="blk"><div style="font-size:17px; font-weight:800; margin-bottom:4px;">' + escapeHtml(p.title) + '</div><div style="font-size:11px; margin-bottom:8px; line-height:2;">' + nfLegendHtml() + '</div></div>',
+        '<div class="blk nf-box ans" style="font-size:14px; margin-bottom:6px;">' + paras.map(function(t) { return '<div class="row">' + nfRender(t) + '</div>'; }).join('') + '</div>',
+        '<div class="blk" style="font-size:11.5px; margin:0 0 6px;">' + outline.map(function(o, i) { return '<span style="margin-right:12px;"><b style="color:#0d6b6b;">' + (i + 1) + '문단</b> ' + escapeHtml(o) + '</span>'; }).join('') + '</div>',
+        '<div class="blk"><ul style="margin:4px 0 14px; padding-left:18px; font-size:11.5px;">' + (p.notes || []).map(function(n) { return '<li style="margin:2px 0;"><b>' + escapeHtml(n[0]) + '</b> — ' + escapeHtml(n[1]) + '</li>'; }).join('') + '</ul></div>'].concat(qBlocks);
     } else {
-      body = nfPlainHtml(p, true) + '<div style="margin:10px 0 14px; padding:6px 10px; border:1px dashed #aaa; font-size:11px; color:#555;">✏️ 읽으면서 핵심어·중심문장·접속어 등을 직접 표시해 보세요.</div><div style="font-size:13.5px;">' + qs + '</div>';
+      blocks = [head, '<div class="blk">' + nfPlainHtml(p, true) + '</div>',
+        '<div class="blk" style="margin:10px 0 6px; padding:6px 10px; border:1px dashed #aaa; font-size:11px; color:#555;">✏️ 읽으면서 핵심어·중심문장·접속어 등을 직접 표시해 보세요.</div>', '<div class="blk" data-pb="1"></div>'].concat(qBlocks);
     }
-    const html = '<html><head><meta charset="utf-8"><title>비문학 ' + (teacher ? '해설지' : '문제지') + '</title><style>@page{size:A4 portrait;margin:0;} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;} html,body{margin:0;} body{padding:14mm 14mm;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#222;} ' + nfStyleCss() + '</style></head><body>' + head + body + '</body></html>';
+    const css = '@page{size:A4 portrait;margin:0;} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;} html,body{margin:0;background:#fff;} body{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#222;}' +
+      '.pg{width:210mm;height:296mm;padding:14mm 16mm 0;display:flex;flex-direction:column;overflow:hidden;page-break-after:always;break-after:page;position:relative;}.pg:last-child{page-break-after:auto;break-after:auto;}' +
+      '.pb{flex:1;min-height:0;overflow:hidden;}.pf{flex:none;height:15mm;display:flex;align-items:center;justify-content:center;font-size:10.5px;color:#888;border-top:1px solid #ddd;margin-top:2mm;letter-spacing:1px;}' +
+      '.mh{display:flex;justify-content:space-between;font-size:10.5px;color:#0d6b6b;border-bottom:1.5px solid #0d6b6b;padding-bottom:3px;margin-bottom:12px;}' + nfStyleCss() +
+      '';
+    const ov = '.nf-qa{margin:8px 0 0 !important;padding-bottom:5px;}.nf-qs{font-size:15.5px;margin-bottom:4px;line-height:1.6;}.nf-op{font-size:14.5px;line-height:1.5;padding:2px 8px 2px 36px;margin:0;}.nf-ex{font-size:12px;margin:4px 0 0 16px;line-height:1.5;}.nf-box{font-size:16px;line-height:2.1;padding-top:18px;padding-bottom:12px;}.nf-box .nf-tt{font-size:18px;margin-bottom:10px;}.nf-box p{margin:0 0 .4em;}.nf-box.ans{line-height:2.25;font-size:13.5px !important;padding-top:12px;}.nf-box.ans .row{margin:0 0 .35em;}.nf-qa .nf-op{padding-top:1px;padding-bottom:1px;}';
+    const script = '(function(){[].slice.call(document.querySelectorAll("#src style")).forEach(function(x){x.parentNode.removeChild(x);});var src=[].slice.call(document.querySelectorAll("#src > .blk")),pages=[];var T=' + JSON.stringify('📰 비문학 학습 · ' + kindLabel + ' · ' + p.title) + ';' +
+      'function np(first){var pg=document.createElement("div");pg.className="pg";pg.innerHTML=(first?"":"<div class=mh><span>글답국어독서논술학원</span><span>"+T.replace(/</g,"&lt;")+"</span></div>")+"<div class=pb></div><div class=pf></div>";document.body.appendChild(pg);pages.push(pg);return pg.querySelector(".pb");}' +
+      'var pb=np(true);src.forEach(function(b){if(b.getAttribute("data-pb")){pb=np(false);return;}pb.appendChild(b);if(pb.scrollHeight>pb.clientHeight+1&&pb.children.length>1){pb.removeChild(b);pb=np(false);pb.appendChild(b);}});' +
+      'pages.forEach(function(pg,i){pg.querySelector(".pf").textContent="글답국어독서논술학원  ·  "+(i+1)+" / "+pages.length;});[].slice.call(document.querySelectorAll(".pg style")).forEach(function(x){x.parentNode.removeChild(x);});var sr=document.getElementById("src");sr.parentNode.removeChild(sr);window.__ready=true;})();';
+    const html = '<html><head><meta charset="utf-8"><title>비문학 ' + (teacher ? '해설지' : '문제지') + '</title><style>' + css + '</style></head><body><div id="src">' + blocks.join('') + '</div><style>' + ov + '</style><script>' + script.replace(/<\/script>/g, '<\\/script>') + '<\/script></body></html>';
     const w = window.open('', '_blank');
     if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
     w.document.write(html); w.document.close();
-    setTimeout(function() { try { w.print(); } catch (e) {} }, 400);
+    setTimeout(function() { try { w.print(); } catch (e) {} }, 600);
   }
 
   function ltPick(key, oi) {
