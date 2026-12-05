@@ -2460,7 +2460,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.06';
+  const APP_VERSION = 'v9.07';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2712,7 +2712,8 @@
     'v9.03 — [개선] 문해력 은행(급수) 지문도 🖨 문제지/해설지 인쇄(해설지는 정답·해설, 모범 표시는 학년별 지문에만). 해설지 제목에서 교사용 문구 제거. 인쇄를 쪽마다 위 여백·머리글(학원명)·쪽 번호(1/2)가 들어가게 개선. 지문 문단 번호 제거(해설지의 모범 표시에는 유지). 문제·보기도 시험지 모양(보기 번호만 표시, 선택하면 색 표시). 문해력 은행(급수) 지문도 같은 시험지 모양으로 표시. 지문 풀이 화면과 채점 후 화면에도 🖨 문제지/해설지 인쇄 버튼 추가. 학년별 비문학 지문을 시험지·문제집처럼 표시 — 테두리 박스, 바탕체, 양쪽 맞춤, 문단 번호, "[1~5] 다음 글을 읽고 물음에 답하시오." 안내문. 화면·문제지(학생용)·해설지(교사용) 모두 적용.',
     'v9.04 — [추가] 학년별 비문학에 중1 10편(nf_M1.json) 추가 — 2단계 기호(정의 △·문제점 !·반론·통념 ✕·순서 ①②③) 모범 표시. 학생 목록에 중학교 1학년도 표시(문해력 급수는 13급 과정 기준). 지문 파일 nf_M1.json을 geuldap-eval.html과 같은 곳에 함께 올려야 해요.',
     'v9.05 — [추가] 비문학 학습기에 📤 학부모 안내·숙제 배부 — 문제지/해설지를 PNG 이미지(한 장으로 이어 붙이기 또는 쪽별)로 저장(카톡 전송용)·PDF 저장(인쇄 창), 학부모 카톡 안내 문구(고쳐서 복사), 숙제 배부 기록과 다음 수업 "확인했어요" 체크(학생 정보 ltHw에 저장, 배부한 지문은 이후 새 지문에서 제외).',
-    'v9.06 — [추가] 학부모 안내 창에 📋 해설지/문제지 이미지 복사 — 이미지를 클립보드에 복사해 카톡 채팅창에 Ctrl+V로 바로 붙여넣기(저장 불필요).'
+    'v9.06 — [추가] 학부모 안내 창에 📋 해설지/문제지 이미지 복사 — 이미지를 클립보드에 복사해 카톡 채팅창에 Ctrl+V로 바로 붙여넣기(저장 불필요).',
+    'v9.07 — [수정] 이미지 복사를 쪽별(1쪽·2쪽)로 변경 — 긴 한 장 이미지는 카톡 붙여넣기가 안 되는 경우가 있어 A4 한 쪽 크기로 복사.'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7900,7 +7901,7 @@ ${a.name}`;
   }
 
   // v9.06: 이미지를 클립보드에 복사 — 카톡 채팅창에 Ctrl+V로 바로 붙여넣기
-  function ltCopySheetImage(kind, res) {
+  function ltCopySheetImage(kind, res, pn) {
     const st = document.getElementById('ltCopyStatus');
     const say = function(t, c) { if (st) { st.textContent = t; st.style.color = c || '#555'; } };
     if (typeof html2canvas === 'undefined') { say('이미지 생성 기능을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', '#c0392b'); return; }
@@ -7916,8 +7917,9 @@ ${a.name}`;
         for (let t = 0; t < 40 && !(fr.contentWindow && fr.contentWindow.__ready); t++) await new Promise(function(r) { setTimeout(r, 100); });
         const pages = [].slice.call(fr.contentDocument.querySelectorAll('.pg'));
         if (!pages.length) throw new Error('쪽을 만들지 못했어요.');
+        if (pn && pn > pages.length) throw new Error(pn + '쪽이 없어요. (전체 ' + pages.length + '쪽)');
         const canvases = [];
-        for (let i = 0; i < pages.length; i++) canvases.push(await html2canvas(pages[i], { backgroundColor: '#ffffff', scale: 2 }));
+        for (let i = 0; i < pages.length; i++) { if (pn && i !== pn - 1) continue; canvases.push(await html2canvas(pages[i], { backgroundColor: '#ffffff', scale: 2 })); }
         const W = Math.max.apply(null, canvases.map(function(c) { return c.width; })), H = canvases.reduce(function(a, c) { return a + c.height; }, 0);
         const big = document.createElement('canvas'); big.width = W; big.height = H;
         const ctx = big.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
@@ -7928,7 +7930,7 @@ ${a.name}`;
       } finally { fr.remove(); }
     })();
     navigator.clipboard.write([new ClipboardItem({ 'image/png': make })]).then(function() {
-      say('✅ ' + (kind === 'teacher' ? '해설지' : '문제지') + ' 이미지가 복사됐어요. 카톡 채팅창을 클릭하고 Ctrl+V 하세요.', '#1a7f37');
+      say('✅ ' + (kind === 'teacher' ? '해설지' : '문제지') + (pn ? ' ' + pn + '쪽' : '') + ' 이미지가 복사됐어요. 카톡 채팅창을 클릭하고 Ctrl+V 하세요.', '#1a7f37');
     }).catch(function(e) {
       console.error(e);
       say('복사에 실패했어요(' + ((e && e.message) || e) + '). "한 장 이미지" 저장 버튼을 이용해 주세요.', '#c0392b');
@@ -7961,8 +7963,8 @@ ${a.name}`;
       '<div style="display:flex; justify-content:space-between; align-items:center;"><div style="font-size:17px; font-weight:800;">📤 학부모 안내 · 숙제 배부</div><button class="btn btn-secondary btn-sm" onclick="ltParentClose()">닫기</button></div>' +
       '<div style="margin:6px 0 12px; font-size:13px; color:#555;">' + escapeHtml(s.name) + ' · <b>' + escapeHtml(p.title) + '</b> (' + escapeHtml(grade) + ')</div>' +
       '<div style="font-weight:700; margin-bottom:6px;">① 파일 만들기</div>' +
-      '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;"><button class="btn btn-primary btn-sm" onclick="ltCopySheetImage(\'teacher\', ltParentRes)">📋 해설지 이미지 복사</button><button class="btn btn-primary btn-sm" onclick="ltCopySheetImage(\'student\', ltParentRes)">📋 문제지 이미지 복사</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'teacher\', ltParentRes, true)">🖼 해설지 한 장 저장</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'student\', ltParentRes, true)">🖼 문제지 한 장 저장</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'teacher\', ltParentRes)">쪽별(해설지)</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'student\', ltParentRes)">쪽별(문제지)</button><button class="btn btn-secondary btn-sm" onclick="ltPrintSheet(\'student\', ltParentRes)">📄 문제지 PDF·인쇄</button><button class="btn btn-secondary btn-sm" onclick="ltPrintSheet(\'teacher\', ltParentRes)">📄 해설지 PDF·인쇄</button></div>' +
-      '<div id="ltCopyStatus" style="font-size:12px; font-weight:700; min-height:18px; margin:6px 0 4px;"></div><div style="font-size:11px; color:#888; margin-bottom:14px;">"📋 이미지 복사"를 누르고 몇 초 뒤 ✅가 뜨면, 카톡 채팅창을 클릭하고 Ctrl+V로 붙이세요(저장 없이 바로 전송). 저장하려면 "한 장 저장"을 누르세요. 이미지는 "한 장"을 누르면 전체 쪽이 세로로 이어진 PNG 1개로 저장돼요(카톡에 한 번에 보내기 좋아요). 쪽별은 쪽마다 따로 저장돼요. PDF는 인쇄 창에서 "대상 → PDF로 저장"을 고르세요. 학부모에게는 해설지를, 학생에게는 문제지를 주세요.</div>' +
+      '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;"><div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; width:100%; margin-bottom:2px;"><b style="font-size:12px;">해설지 복사</b><button class="btn btn-primary btn-sm" onclick="ltCopySheetImage(\'teacher\', ltParentRes, 1)">📋 1쪽</button><button class="btn btn-primary btn-sm" onclick="ltCopySheetImage(\'teacher\', ltParentRes, 2)">📋 2쪽</button><b style="font-size:12px; margin-left:10px;">문제지 복사</b><button class="btn btn-primary btn-sm" onclick="ltCopySheetImage(\'student\', ltParentRes, 1)">📋 1쪽</button><button class="btn btn-primary btn-sm" onclick="ltCopySheetImage(\'student\', ltParentRes, 2)">📋 2쪽</button></div><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'teacher\', ltParentRes, true)">🖼 해설지 한 장 저장</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'student\', ltParentRes, true)">🖼 문제지 한 장 저장</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'teacher\', ltParentRes)">쪽별(해설지)</button><button class="btn btn-secondary btn-sm" onclick="ltSaveSheetImages(\'student\', ltParentRes)">쪽별(문제지)</button><button class="btn btn-secondary btn-sm" onclick="ltPrintSheet(\'student\', ltParentRes)">📄 문제지 PDF·인쇄</button><button class="btn btn-secondary btn-sm" onclick="ltPrintSheet(\'teacher\', ltParentRes)">📄 해설지 PDF·인쇄</button></div>' +
+      '<div id="ltCopyStatus" style="font-size:12px; font-weight:700; min-height:18px; margin:6px 0 4px;"></div><div style="font-size:11px; color:#888; margin-bottom:14px;">"📋 1쪽"을 누르고 ✅가 뜨면 카톡 채팅창에 Ctrl+V → 전송, 이어서 "📋 2쪽"도 같은 방법으로 보내세요(A4 한 쪽 크기라 카톡에 잘 붙어요). 저장하려면 "한 장 저장"을 누르세요. 이미지는 "한 장"을 누르면 전체 쪽이 세로로 이어진 PNG 1개로 저장돼요(카톡에 한 번에 보내기 좋아요). 쪽별은 쪽마다 따로 저장돼요. PDF는 인쇄 창에서 "대상 → PDF로 저장"을 고르세요. 학부모에게는 해설지를, 학생에게는 문제지를 주세요.</div>' +
       '<div style="font-weight:700; margin-bottom:6px;">② 카톡 안내 문구 <span style="font-size:11px; font-weight:400; color:#888;">(고쳐서 쓰세요)</span></div>' +
       '<textarea id="ltParentText" style="width:100%; height:250px; font-size:13px; line-height:1.6; padding:10px; border:1px solid #cfe5e5; border-radius:8px;">' + escapeHtml(ltParentMsg(s, p, hasMark, grade)) + '</textarea>' +
       '<div style="display:flex; gap:6px; margin:8px 0 14px;"><button class="btn btn-primary btn-sm" onclick="ltParentCopy()">📋 문구 복사</button></div>' +
