@@ -2707,7 +2707,7 @@
     'v9.00 — [신규] 📰 비문학 학습기 — 4회 반복 학습기 탭을 대체(옛 학습기 데이터·코드는 그대로 남기고 탭만 교체). 학생의 문해력 현재 급수(또는 직접 고른 급수)로 안 본 지문을 뽑아 화면에서 읽기→5문제 풀기→채점·해설→기록 저장, 틀린 문제는 "🔁 틀린 문제 복습"(한 번에 5문제)으로 다시 풀면 복습 완료 처리. 급수 판정은 하지 않음. 기록은 학생 정보(litTrain)에 저장되어 다른 기기와 동기화, 본 지문은 이후 진단·주간숙제에서 제외',
     'v9.01 — [수정] 비문학 학습기에 이야기글·소설·수필 지문이 섞여 나오던 문제 — 지문 은행의 topic이 이야기글/소설/수필/동화/일기인 지문은 학습기에서 제외하고, 새 지문을 AI로 만들 때도 "비문학(설명문·논설문·칼럼)"으로만 쓰게 지시. (문해력 진단·주간 숙제는 기존대로 문학 지문 포함)',
     'v9.02 — [추가] 비문학 학습기에 학년별 비문학 은행(초5·초6 각 10편, 지문당 5문제) — "지문 선택"에서 📚 학년별(기호 학습)을 고르면 학생 학년에 맞는 안 본 지문이 나와요. 학생 화면에는 표시 없는 지문만 나오고, 채점 후 해설지에 모범 표시(핵심어○·중심문장─·근거〰·접속어□·주장★·변화↑↓)와 문단별 요약·해설이 나와요. 🖨 문제지(학생용)/해설지(교사용) 인쇄 버튼. 지문 파일 nf_E5.json, nf_E6.json을 geuldap-eval.html과 같은 곳에 함께 올려야 해요.',
-    'v9.03 — [개선] 문해력 은행(급수) 지문도 같은 시험지 모양으로 표시. 지문 풀이 화면과 채점 후 화면에도 🖨 문제지/해설지 인쇄 버튼 추가. 학년별 비문학 지문을 시험지·문제집처럼 표시 — 테두리 박스, 바탕체, 양쪽 맞춤, 문단 번호, "[1~5] 다음 글을 읽고 물음에 답하시오." 안내문. 화면·문제지(학생용)·해설지(교사용) 모두 적용.'
+    'v9.03 — [개선] 지문 문단 번호 제거(해설지의 모범 표시에는 유지). 문제·보기도 시험지 모양(보기 번호만 표시, 선택하면 색 표시). 문해력 은행(급수) 지문도 같은 시험지 모양으로 표시. 지문 풀이 화면과 채점 후 화면에도 🖨 문제지/해설지 인쇄 버튼 추가. 학년별 비문학 지문을 시험지·문제집처럼 표시 — 테두리 박스, 바탕체, 양쪽 맞춤, 문단 번호, "[1~5] 다음 글을 읽고 물음에 답하시오." 안내문. 화면·문제지(학생용)·해설지(교사용) 모두 적용.'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7660,7 +7660,7 @@ ${a.name}`;
   function ltRenderSession(done) {
     const c = ltCur; if (!c) return; let n = 0;
     const circ = ['①', '②', '③', '④', '⑤'];
-    let html = '';
+    let html = '<style>' + nfStyleCss() + '</style>';
     c.items.forEach(function(it, ii) {
       html += '<div style="border:1px solid #cfe5e5; border-radius:10px; padding:16px; margin:0 auto 16px; background:#fcfefe;' + ' max-width:820px;' + '">' +
         '<div style="font-weight:700; margin-bottom:8px;">' + (c.mode === 'review' ? '🔁 복습 · ' : '📰 ') + escapeHtml(it.title || '') + ' <span style="font-size:12px; color:#888; font-weight:400;">(' + ltLvLabel(it.level) + ')</span></div>' +
@@ -7668,15 +7668,15 @@ ${a.name}`;
       if (done && it.nf && c.mode === 'new') html += nfAnswerBlock(it.nf);
       it.questions.forEach(function(q, k) {
         const key = ii + '_' + k; n++;
-        html += '<div style="margin-top:12px;"><div style="font-weight:600; margin-bottom:6px;">' + n + '. ' + escapeHtml(q.question) + ' <span style="font-size:11px; color:#999; font-weight:400;">[' + escapeHtml(q.type || '') + ']</span></div>';
+        html += '<div class="nf-qa"><div class="nf-qs"><b>' + n + '.</b> ' + escapeHtml(q.question) + ' <span class="nf-qt">[' + escapeHtml(q.type || '') + ']</span></div>';
         q.options.forEach(function(op, oi) {
           const chosen = ltAns[key] === oi, right = q.answerIndex === oi;
-          let st = 'display:block; padding:5px 8px; border-radius:6px; margin:2px 0; cursor:' + (done ? 'default' : 'pointer') + ';';
+          let st = 'cursor:' + (done ? 'default' : 'pointer') + ';';
           if (done) { if (right) st += 'background:#e3f4e8; font-weight:700;'; else if (chosen) st += 'background:#fde8e8;'; }
           else if (chosen) st += 'background:#e6f2f2;';
-          html += '<label style="' + st + '"><input type="radio" name="lt_' + key + '" style="width:auto; margin-right:6px;"' + (chosen ? ' checked' : '') + (done ? ' disabled' : ' onchange="ltPick(\'' + key + '\',' + oi + ')"') + '>' + circ[oi] + ' ' + escapeHtml(op) + '</label>';
+          html += '<label class="nf-op" data-key="' + key + '" data-oi="' + oi + '" style="' + st + '"><input type="radio" name="lt_' + key + '" style="display:none;"' + (chosen ? ' checked' : '') + (done ? ' disabled' : ' onchange="ltPick(\'' + key + '\',' + oi + ')"') + '>' + circ[oi] + ' ' + escapeHtml(op) + '</label>';
         });
-        if (done) html += '<div style="font-size:13px; margin-top:4px; color:' + (ltAns[key] === q.answerIndex ? '#2f855a' : '#c0392b') + ';">' + (ltAns[key] === q.answerIndex ? '⭕ 정답' : '❌ 오답 (정답 ' + circ[q.answerIndex] + ')') + ' — ' + escapeHtml(q.explanation || '') + '</div>';
+        if (done) html += '<div class="nf-ex" style="color:' + (ltAns[key] === q.answerIndex ? '#2f855a' : '#c0392b') + ';">' + (ltAns[key] === q.answerIndex ? '⭕ 정답' : '❌ 오답 (정답 ' + circ[q.answerIndex] + ')') + ' — ' + escapeHtml(q.explanation || '') + '</div>';
         html += '</div>';
       });
       html += '</div>';
@@ -7729,7 +7729,7 @@ ${a.name}`;
     let i = 0; const m = String(markup || '');
     function parse(stop) {
       let out = '', buf = '';
-      function flush() { if (buf) { out += escapeHtml(buf).replace(/\n/g, '<br>'); buf = ''; } }
+      function flush() { if (buf) { out += nfNum(escapeHtml(buf)).replace(/\n/g, '<br>'); buf = ''; } }
       while (i < m.length) {
         const ch = m[i];
         if (stop && ch === '}') { flush(); i++; return out; }
@@ -7754,12 +7754,15 @@ ${a.name}`;
     }
     return parse(false);
   }
+  function nfNum(h) { return String(h).replace(/([0-9][0-9,.]*[가-힣]{0,2})/g, '<span style="white-space:nowrap">$1</span>'); }
   function nfExamCss() {
     return '.nf-direct{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-weight:700;font-size:14px;margin:0 0 7px;}.nf-direct b{border:1.4px solid #222;padding:0 6px;margin-right:6px;font-weight:700;}' +
-      '.nf-box{border:1.6px solid #222;padding:20px 26px 14px 38px;background:#fff;font-family:"Batang","바탕","Noto Serif KR","Nanum Myeongjo",serif;font-size:16px;line-height:2.15;text-align:justify;word-break:keep-all;color:#111;counter-reset:nfp;}' +
-      '.nf-box .nf-tt{text-align:center;font-weight:700;font-size:18px;margin:0 0 12px;line-height:1.6;}.nf-box p{margin:0 0 .45em;text-indent:.9em;position:relative;}.nf-box p::before{counter-increment:nfp;content:counter(nfp);position:absolute;left:-26px;top:.2em;font-family:"Malgun Gothic",sans-serif;font-size:10px;font-weight:700;color:#0d6b6b;border:1px solid #0d6b6b;border-radius:50%;width:15px;height:15px;line-height:13px;text-align:center;text-indent:0;}' +
+      '.nf-box{border:1.6px solid #222;padding:20px 28px 14px 28px;background:#fff;font-family:"Batang","바탕","Noto Serif KR","Nanum Myeongjo",serif;font-size:16px;line-height:2.15;text-align:justify;word-break:break-all;color:#111;counter-reset:nfp;}' +
+      '.nf-box .nf-tt{text-align:center;font-weight:700;font-size:18px;margin:0 0 12px;line-height:1.6;}.nf-box p{margin:0 0 .45em;text-indent:.9em;position:relative;}' +
       '.nf-box.ans{line-height:2.5;}.nf-box.ans .row{position:relative;margin:0 0 .5em;text-indent:.9em;}.nf-box.ans .row::before{counter-increment:nfp;content:counter(nfp);position:absolute;left:-26px;top:.55em;font-family:"Malgun Gothic",sans-serif;font-size:10px;font-weight:700;color:#0d6b6b;border:1px solid #0d6b6b;border-radius:50%;width:15px;height:15px;line-height:13px;text-align:center;text-indent:0;}' +
-      '.nf-box.ans .row small{display:block;position:absolute;left:-38px;width:0;}';
+      '.nf-box.ans .row small{display:block;position:absolute;left:-38px;width:0;}' +
+      '.nf-qa{margin:18px 0 0;padding-bottom:14px;border-bottom:1px dotted #ccc;font-family:"Batang","바탕","Noto Serif KR","Nanum Myeongjo",serif;color:#111;}.nf-qa:last-of-type{border-bottom:0;}.nf-qs{font-size:16.5px;line-height:1.7;margin-bottom:6px;}.nf-qs b{font-size:17px;}.nf-qt{font-family:"Malgun Gothic",sans-serif;font-size:10.5px;color:#888;margin-left:4px;}' +
+      '.nf-op{display:block;font-size:15.5px;line-height:1.65;padding:3px 10px 3px 38px;text-indent:-20px;border-radius:5px;margin:1px 0;}.nf-op:hover{background:#f2f7f7;}.nf-ex{font-family:"Malgun Gothic",sans-serif;font-size:13px;margin:6px 0 0 18px;line-height:1.6;}';
   }
   function nfStyleCss() {
     return '.nf-k{border:1.6px solid #c0392b;border-radius:12px;padding:0 3px;}.nf-c{text-decoration:underline;text-decoration-color:#1a6fb5;text-decoration-thickness:2px;text-underline-offset:4px;}.nf-e{text-decoration:underline wavy #d98a00;text-decoration-thickness:1.5px;text-underline-offset:4px;}' +
@@ -7769,7 +7772,7 @@ ${a.name}`;
   function nfPlainHtml(p, withTitle) {
     const n = (p.questions || []).length || 5;
     return '<style>' + nfStyleCss() + '</style><div class="nf-direct"><b>[1~' + n + ']</b>다음 글을 읽고 물음에 답하시오.</div><div class="nf-box">' + (withTitle ? '<div class="nf-tt">' + escapeHtml(p.title) + '</div>' : '') +
-      String(p.text || '').split('\n').map(function(t) { return '<p>' + escapeHtml(t) + '</p>'; }).join('') + '</div>';
+      String(p.text || '').split('\n').map(function(t) { return '<p>' + nfNum(escapeHtml(t)) + '</p>'; }).join('') + '</div>';
   }
   // 해설: 모범 표시 지문 + 문단별 요약 + 기호 설명
   function nfAnswerBlock(p) {
@@ -7816,7 +7819,10 @@ ${a.name}`;
     setTimeout(function() { try { w.print(); } catch (e) {} }, 400);
   }
 
-  function ltPick(key, oi) { ltAns[key] = oi; }
+  function ltPick(key, oi) {
+    ltAns[key] = oi;
+    document.querySelectorAll('#ltSession label.nf-op[data-key="' + key + '"]').forEach(function(l) { l.style.background = (parseInt(l.getAttribute('data-oi'), 10) === oi) ? '#e6f2f2' : ''; l.style.fontWeight = (parseInt(l.getAttribute('data-oi'), 10) === oi) ? '700' : ''; });
+  }
   function ltCancel() { ltCur = null; ltAns = {}; document.getElementById('ltSession').innerHTML = ''; }
   async function ltSubmit() {
     const s = ltStudent, c = ltCur; if (!s || !c) return;
