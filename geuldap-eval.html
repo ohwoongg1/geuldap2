@@ -1204,8 +1204,8 @@
       <span style="font-size:13px;">지문 선택</span><select id="ltLevel" style="width:auto; font-size:13px;"></select>
       <button class="btn btn-primary btn-sm" onclick="ltStart()">▶ 새 지문 학습 시작</button>
       <button class="btn btn-secondary btn-sm" id="ltReviewBtn" onclick="ltStartReview()">🔁 틀린 문제 복습</button>
-      <button class="btn btn-secondary btn-sm" onclick="ltPrintSheet('student')" title="선택한 학년의 안 본 지문 1편을 학생용 문제지로 인쇄해요">🖨 문제지(학생용)</button>
-      <button class="btn btn-secondary btn-sm" onclick="ltPrintSheet('teacher')" title="같은 지문의 모범 표시·정답·해설지를 인쇄해요">🖨 해설지(교사용)</button>
+      <button class="btn btn-secondary btn-sm" onclick="ltPrintSheet('student')" title="선택한 학년의 안 본 지문 1편을 학생용 문제지로 인쇄해요">🖨 문제지</button>
+      <button class="btn btn-secondary btn-sm" onclick="ltPrintSheet('teacher')" title="같은 지문의 모범 표시·정답·해설지를 인쇄해요">🖨 해설지</button>
     </div>
     <div id="ltLoading" style="display:none; margin-top:14px; color:#888; font-size:13px;">지문을 불러오는 중이에요… (은행에 새 지문이 없으면 AI가 만들어서 조금 걸려요)</div>
     <div id="ltSession" style="margin-top:18px;"></div>
@@ -2707,7 +2707,7 @@
     'v9.00 — [신규] 📰 비문학 학습기 — 4회 반복 학습기 탭을 대체(옛 학습기 데이터·코드는 그대로 남기고 탭만 교체). 학생의 문해력 현재 급수(또는 직접 고른 급수)로 안 본 지문을 뽑아 화면에서 읽기→5문제 풀기→채점·해설→기록 저장, 틀린 문제는 "🔁 틀린 문제 복습"(한 번에 5문제)으로 다시 풀면 복습 완료 처리. 급수 판정은 하지 않음. 기록은 학생 정보(litTrain)에 저장되어 다른 기기와 동기화, 본 지문은 이후 진단·주간숙제에서 제외',
     'v9.01 — [수정] 비문학 학습기에 이야기글·소설·수필 지문이 섞여 나오던 문제 — 지문 은행의 topic이 이야기글/소설/수필/동화/일기인 지문은 학습기에서 제외하고, 새 지문을 AI로 만들 때도 "비문학(설명문·논설문·칼럼)"으로만 쓰게 지시. (문해력 진단·주간 숙제는 기존대로 문학 지문 포함)',
     'v9.02 — [추가] 비문학 학습기에 학년별 비문학 은행(초5·초6 각 10편, 지문당 5문제) — "지문 선택"에서 📚 학년별(기호 학습)을 고르면 학생 학년에 맞는 안 본 지문이 나와요. 학생 화면에는 표시 없는 지문만 나오고, 채점 후 해설지에 모범 표시(핵심어○·중심문장─·근거〰·접속어□·주장★·변화↑↓)와 문단별 요약·해설이 나와요. 🖨 문제지(학생용)/해설지(교사용) 인쇄 버튼. 지문 파일 nf_E5.json, nf_E6.json을 geuldap-eval.html과 같은 곳에 함께 올려야 해요.',
-    'v9.03 — [개선] 인쇄를 쪽마다 위 여백·머리글(학원명)·쪽 번호(1/2)가 들어가게 개선. 지문 문단 번호 제거(해설지의 모범 표시에는 유지). 문제·보기도 시험지 모양(보기 번호만 표시, 선택하면 색 표시). 문해력 은행(급수) 지문도 같은 시험지 모양으로 표시. 지문 풀이 화면과 채점 후 화면에도 🖨 문제지/해설지 인쇄 버튼 추가. 학년별 비문학 지문을 시험지·문제집처럼 표시 — 테두리 박스, 바탕체, 양쪽 맞춤, 문단 번호, "[1~5] 다음 글을 읽고 물음에 답하시오." 안내문. 화면·문제지(학생용)·해설지(교사용) 모두 적용.'
+    'v9.03 — [개선] 해설지 제목에서 교사용 문구 제거. 인쇄를 쪽마다 위 여백·머리글(학원명)·쪽 번호(1/2)가 들어가게 개선. 지문 문단 번호 제거(해설지의 모범 표시에는 유지). 문제·보기도 시험지 모양(보기 번호만 표시, 선택하면 색 표시). 문해력 은행(급수) 지문도 같은 시험지 모양으로 표시. 지문 풀이 화면과 채점 후 화면에도 🖨 문제지/해설지 인쇄 버튼 추가. 학년별 비문학 지문을 시험지·문제집처럼 표시 — 테두리 박스, 바탕체, 양쪽 맞춤, 문단 번호, "[1~5] 다음 글을 읽고 물음에 답하시오." 안내문. 화면·문제지(학생용)·해설지(교사용) 모두 적용.'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7797,7 +7797,7 @@ ${a.name}`;
     try { if (!p) p = (await nfPick(s, selv.slice(3))).p; } catch (e) { alert(e.message); return; }
     const circ = ['①', '②', '③', '④', '⑤'], teacher = kind === 'teacher';
     const g = NF_GRADES.find(function(x) { return x.code === selv.slice(3); });
-    const kindLabel = teacher ? '해설지(교사용)' : '문제지';
+    const kindLabel = teacher ? '해설지' : '문제지';
     const qBlocks = (p.questions || []).map(function(q, i) {
       return '<div class="blk nf-qa" style="margin:0 0 4px;"><div class="nf-qs"><b>' + (i + 1) + '.</b> ' + escapeHtml(q.question) + ' <span class="nf-qt">[' + escapeHtml(q.type || '') + ']</span></div>' +
         q.options.map(function(o, k) { return '<div class="nf-op" style="' + (teacher && k === q.answerIndex ? 'font-weight:700;color:#0d6b6b;' : '') + '">' + circ[k] + ' ' + escapeHtml(o) + '</div>'; }).join('') +
