@@ -1531,6 +1531,7 @@
       <button class="btn btn-secondary" onclick="prCopy('sum')">📋 총평</button>
       <button class="btn btn-primary" onclick="prCopy('all')">📋 전체 복사</button>
       <button class="btn btn-secondary" onclick="prFillCmt()">글 코멘트를 총평에 넣기</button>
+      <button class="btn btn-secondary" onclick="prDelSum()" style="color:#c0392b;">🗑 총평 지우기</button>
     </div>
     <div id="prMsg" style="font-size:12px; color:#2f855a; margin-top:6px;"></div>
   </div>
@@ -2498,7 +2499,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.20';
+  const APP_VERSION = 'v9.21';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2764,7 +2765,8 @@
     'v9.17 — [수정] 학부모 보고 메뉴에서 독서 기록 전용 등록이 글쓰기로 중복 표시되지 않게 하고, 완독이면 "완독했습니다" 문구로 표시',
     'v9.18 — [추가] 붙여넣기 등록 묶음 확장 — 종류: 문제집(문제집명·회차·지문·독해 N문제 중 M개 등)은 문제 채점 기록으로, 종류: 활동총평(---총평---)은 학부모 보고 메뉴의 총평으로 저장하고 등록 후 학부모 보고 열기 버튼 제공',
     'v9.19 — [개선] 학부모 보고 문구의 조사(을/를)를 책 제목 받침에 맞게 자동으로 붙임',
-    'v9.20 — [개선] 학부모 보고 메뉴의 글 본문을 제목 → 이름 → 글 순서로 복사(기존 학부모 보고서와 같은 모양)'
+    'v9.20 — [개선] 학부모 보고 메뉴의 글 본문을 제목 → 이름 → 글 순서로 복사(기존 학부모 보고서와 같은 모양)',
+    'v9.21 — [추가] 학부모 보고 메뉴에서 잘못 올리거나 시험 삼아 올린 기록 삭제(독서·글쓰기·비문학·문제 채점·어휘력 각 줄의 휴지통, 저장된 총평 지우기) — 확인 후 삭제'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6133,7 +6135,7 @@ ${a.name}`;
     }
     // 독서
     (window._readings || []).filter(function(r) { return r.studentId === sid && prNormDate(r.date) === date; }).forEach(function(r) {
-      prItems.push({ icon: '📖', label: '독서 · ' + r.title + (r.status ? ' (' + r.status + ')' : ''), kind: 'line', text: r.status === '완독' ? '독서 시간에는 「' + r.title + '」' + prEulReul(r.title) + ' 끝까지 읽고 완독했습니다.' : '독서 시간에는 「' + r.title + '」' + (r.genre && r.genre !== '기타' ? '(' + r.genre + ')' : '') + ' 읽기를 이어 갔습니다.', on: true });
+      prItems.push({ icon: '📖', label: '독서 · ' + r.title + (r.status ? ' (' + r.status + ')' : ''), kind: 'line', text: r.status === '완독' ? '독서 시간에는 「' + r.title + '」' + prEulReul(r.title) + ' 끝까지 읽고 완독했습니다.' : '독서 시간에는 「' + r.title + '」' + (r.genre && r.genre !== '기타' ? '(' + r.genre + ')' : '') + ' 읽기를 이어 갔습니다.', del: { t: 'read', id: r.id }, on: true });
     });
     // 글쓰기
     const writes = (window._records || _records || []).filter(function(r) { return r.studentId === sid && prNormDate(r.date) === date && !r.readingOnly; });
@@ -6141,13 +6143,13 @@ ${a.name}`;
       const done = (r.completionStatus || '완성') === '완성';
       prItems.push({ icon: '✍️', label: '글쓰기 · ' + (r.title || r.topic || '제목 없음'), kind: 'line',
         text: '글쓰기 시간에는 「' + (r.title || r.topic || '제목 없음') + '」' + (r.type ? ' (' + r.type + ')' : '') + (done ? ' 글을 완성했습니다.' : ' 글을 쓰는 중입니다.'),
-        body: r.correctedContent || r.content || '', title: r.title || r.topic || '', studentName: r.studentName || s.name, comments: (r.parentComments || []).filter(function(c) { return c.checked && c.text; }).map(function(c) { return c.text; }), on: true });
+        body: r.correctedContent || r.content || '', title: r.title || r.topic || '', studentName: r.studentName || s.name, comments: (r.parentComments || []).filter(function(c) { return c.checked && c.text; }).map(function(c) { return c.text; }), del: { t: 'write', id: r.id }, on: true });
     });
     // 비문학
     (s.litTrain || []).filter(function(r) { return prNormDate(r.date) === date && r.total; }).forEach(function(r) {
       const w = (r.wrong || []).map(function(k) { return (k + 1) + '번'; });
       prItems.push({ icon: '📰', label: '비문학 · ' + (r.title || '') + ' ' + r.correct + '/' + r.total, kind: 'bullet',
-        text: '▪ 비문학 읽기 (' + (r.title || '') + '): ' + r.total + '문항 중 ' + r.correct + '문항 정답' + (w.length ? ' (확인할 문항: ' + w.join(', ') + ')' : ' — 모두 정답'), on: true });
+        text: '▪ 비문학 읽기 (' + (r.title || '') + '): ' + r.total + '문항 중 ' + r.correct + '문항 정답' + (w.length ? ' (확인할 문항: ' + w.join(', ') + ')' : ' — 모두 정답'), del: { t: 'lt', id: r.id }, on: true });
     });
     // 문제집/채점
     (window._quizzes || _quizzes || []).filter(function(q) { return q.studentId === sid && prNormDate(q.date) === date; }).forEach(function(q) {
@@ -6156,24 +6158,83 @@ ${a.name}`;
       const weak = Object.keys(wc).map(function(c) { return c + ' ' + wc[c] + '문항'; });
       if (q.parts && q.parts.length) {
         prItems.push({ icon: '📝', label: '문제집 · ' + (q.topic || ''), kind: 'bullet',
-          text: '▪ 문제집 (' + (q.topic || '') + ')' + (q.workbook && q.workbook.passage ? ' — ' + q.workbook.passage : '') + ': ' + q.parts.map(function(pt) { return pt.label + ' ' + pt.correct + '/' + pt.total; }).join(', '), on: true });
+          text: '▪ 문제집 (' + (q.topic || '') + ')' + (q.workbook && q.workbook.passage ? ' — ' + q.workbook.passage : '') + ': ' + q.parts.map(function(pt) { return pt.label + ' ' + pt.correct + '/' + pt.total; }).join(', '), del: { t: 'quiz', id: q.id }, on: true });
         return;
       }
       prItems.push({ icon: '📝', label: '문제 채점 · ' + (q.topic || '') + ' ' + q.correctCount + '/' + q.totalQuestions, kind: 'bullet',
-        text: '▪ 문제 풀이' + (q.topic ? ' (' + q.topic + ')' : '') + ': ' + q.totalQuestions + '문항 중 ' + q.correctCount + '문항 정답' + (weak.length ? ' (보완할 부분: ' + weak.join(', ') + ')' : ''), on: true });
+        text: '▪ 문제 풀이' + (q.topic ? ' (' + q.topic + ')' : '') + ': ' + q.totalQuestions + '문항 중 ' + q.correctCount + '문항 정답' + (weak.length ? ' (보완할 부분: ' + weak.join(', ') + ')' : ''), del: { t: 'quiz', id: q.id }, on: true });
     });
     // 어휘력
     (window._vocabRecords || _vocabRecords || []).filter(function(v) { return v.studentId === sid && v.date === date && v.total && v.correct != null && v.resultLabel; }).forEach(function(v) {
       prItems.push({ icon: '🔤', label: '어휘력 ' + v.correct + '/' + v.total, kind: 'bullet',
-        text: '▪ 어휘력 테스트: ' + v.total + '문항 중 ' + v.correct + '문항 정답 (' + v.score + '점), 수준 ' + v.oldLevel + ' → ' + v.newLevel + ' (' + v.resultLabel + ')', on: true });
+        text: '▪ 어휘력 테스트: ' + v.total + '문항 중 ' + v.correct + '문항 정답 (' + v.score + '점), 수준 ' + v.oldLevel + ' → ' + v.newLevel + ' (' + v.resultLabel + ')', del: { t: 'vocab', id: v.id }, on: true });
     });
     const sv = (s.prSums || []).find(function(x) { return x.date === date; });
     const key = sid + '|' + date;
     if (sv) document.getElementById('prSum').value = sv.text; else if (window._prKey !== key) document.getElementById('prSum').value = '';
     window._prKey = key;
     if (!prItems.length) box.innerHTML = '<div style="color:#888; font-size:13px;">이 날짜에 기록된 활동이 없습니다.</div>';
-    else box.innerHTML = prItems.map(function(it, i) { return '<label style="display:flex; gap:8px; align-items:center; padding:6px 4px; border-bottom:1px solid #f0f0f0; cursor:pointer;"><input type="checkbox" ' + (it.on ? 'checked' : '') + ' onchange="prToggle(' + i + ',this.checked)"> <span>' + it.icon + ' ' + escapeHtml(it.label) + '</span></label>'; }).join('');
+    else box.innerHTML = prItems.map(function(it, i) { return '<div style="display:flex; align-items:center; border-bottom:1px solid #f0f0f0;"><label style="display:flex; flex:1; gap:8px; align-items:center; padding:6px 4px; cursor:pointer;"><input type="checkbox" ' + (it.on ? 'checked' : '') + ' onchange="prToggle(' + i + ',this.checked)"> <span>' + it.icon + ' ' + escapeHtml(it.label) + '</span></label>' + (it.del ? '<button type="button" title="이 기록 삭제" onclick="prDel(' + i + ')" style="border:none; background:none; cursor:pointer; color:#c0392b; font-size:15px; padding:4px 8px;">🗑</button>' : '') + '</div>'; }).join('');
     prBuild();
+  }
+  async function prDel(i) {
+    const it = prItems[i]; if (!it || !it.del) return;
+    if (!confirm('「' + it.label + '」 기록을 삭제할까요?\n삭제하면 되돌릴 수 없습니다.')) return;
+    const sid = document.getElementById('prStudent').value;
+    const s = (_students || []).find(function(x) { return x.id === sid; });
+    const fb = function() { return window._fbWriteReady && window._fbWriteReady(); };
+    const id = it.del.id;
+    try {
+      if (it.del.t === 'read') {
+        const rd = (window._readings || []).find(function(x) { return x.id === id; });
+        window._readings = (window._readings || []).filter(function(x) { return x.id !== id; });
+        localStorage.setItem('grd', JSON.stringify(window._readings));
+        if (fb()) await window._deleteByFieldId('geuldap_readings', id).catch(console.error);
+        const rec = rd && _records.find(function(x) { return x.id === rd.recordId && x.readingOnly; });
+        if (rec) {
+          window._records = _records.filter(function(x) { return x.id !== rec.id; });
+          localStorage.setItem('gr', JSON.stringify(_records));
+          if (fb()) await window._deleteByFieldId('geuldap_records', rec.id).catch(console.error);
+        }
+      } else if (it.del.t === 'write') {
+        window._records = _records.filter(function(x) { return x.id !== id; });
+        localStorage.setItem('gr', JSON.stringify(_records));
+        if (fb()) await window._deleteByFieldId('geuldap_records', id).catch(console.error);
+        const rd = (window._readings || []).find(function(x) { return x.recordId === id; });
+        if (rd) {
+          window._readings = window._readings.filter(function(x) { return x.id !== rd.id; });
+          localStorage.setItem('grd', JSON.stringify(window._readings));
+          if (fb()) await window._deleteByFieldId('geuldap_readings', rd.id).catch(console.error);
+        }
+      } else if (it.del.t === 'lt' && s) {
+        s.litTrain = (s.litTrain || []).filter(function(r) { return r.id !== id; });
+        await ltPersist(s);
+      } else if (it.del.t === 'quiz') {
+        window._quizzes = _quizzes.filter(function(x) { return x.id !== id; });
+        localStorage.setItem('gq', JSON.stringify(_quizzes));
+        if (fb()) await window._deleteByFieldId('geuldap_quizzes', id).catch(console.error);
+      } else if (it.del.t === 'vocab') {
+        window._vocabRecords = _vocabRecords.filter(function(x) { return x.id !== id; });
+        localStorage.setItem('gvr', JSON.stringify(_vocabRecords));
+        if (fb()) await window._deleteByFieldId('geuldap_vocab_records', id).catch(console.error);
+      }
+    } catch (e) { console.error(e); alert('삭제 중 오류: ' + e.message); }
+    prLoad();
+    document.getElementById('prMsg').textContent = '🗑 삭제했어요.';
+  }
+  async function prDelSum() {
+    const sid = document.getElementById('prStudent').value, date = document.getElementById('prDate').value;
+    const s = (_students || []).find(function(x) { return x.id === sid; });
+    if (!s) return;
+    document.getElementById('prSum').value = '';
+    const had = (s.prSums || []).some(function(x) { return x.date === date; });
+    if (had) {
+      if (!confirm('저장된 이날의 총평을 삭제할까요?')) return;
+      s.prSums = s.prSums.filter(function(x) { return x.date !== date; });
+      localStorage.setItem('gs', JSON.stringify(_students));
+      if (window._fbWriteReady && window._fbWriteReady()) { try { await window._updateByFieldId('geuldap_students', s.id, { prSums: s.prSums }); } catch (e) { console.error(e); } }
+      document.getElementById('prMsg').textContent = '🗑 저장된 총평을 삭제했어요.';
+    }
   }
   function prToggle(i, v) { prItems[i].on = v; prBuild(); }
   function prBuild() {
