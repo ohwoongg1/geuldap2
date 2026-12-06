@@ -2498,7 +2498,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.19';
+  const APP_VERSION = 'v9.20';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2763,7 +2763,8 @@
     'v9.16 — [수정] 붙여넣기 등록이 책제목·도서명·책이름 줄을 도서로 읽고, 저자·출판사 줄은 무시하도록 보완',
     'v9.17 — [수정] 학부모 보고 메뉴에서 독서 기록 전용 등록이 글쓰기로 중복 표시되지 않게 하고, 완독이면 "완독했습니다" 문구로 표시',
     'v9.18 — [추가] 붙여넣기 등록 묶음 확장 — 종류: 문제집(문제집명·회차·지문·독해 N문제 중 M개 등)은 문제 채점 기록으로, 종류: 활동총평(---총평---)은 학부모 보고 메뉴의 총평으로 저장하고 등록 후 학부모 보고 열기 버튼 제공',
-    'v9.19 — [개선] 학부모 보고 문구의 조사(을/를)를 책 제목 받침에 맞게 자동으로 붙임'
+    'v9.19 — [개선] 학부모 보고 문구의 조사(을/를)를 책 제목 받침에 맞게 자동으로 붙임',
+    'v9.20 — [개선] 학부모 보고 메뉴의 글 본문을 제목 → 이름 → 글 순서로 복사(기존 학부모 보고서와 같은 모양)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6140,7 +6141,7 @@ ${a.name}`;
       const done = (r.completionStatus || '완성') === '완성';
       prItems.push({ icon: '✍️', label: '글쓰기 · ' + (r.title || r.topic || '제목 없음'), kind: 'line',
         text: '글쓰기 시간에는 「' + (r.title || r.topic || '제목 없음') + '」' + (r.type ? ' (' + r.type + ')' : '') + (done ? ' 글을 완성했습니다.' : ' 글을 쓰는 중입니다.'),
-        body: r.correctedContent || r.content || '', title: r.title || r.topic || '', comments: (r.parentComments || []).filter(function(c) { return c.checked && c.text; }).map(function(c) { return c.text; }), on: true });
+        body: r.correctedContent || r.content || '', title: r.title || r.topic || '', studentName: r.studentName || s.name, comments: (r.parentComments || []).filter(function(c) { return c.checked && c.text; }).map(function(c) { return c.text; }), on: true });
     });
     // 비문학
     (s.litTrain || []).filter(function(r) { return prNormDate(r.date) === date && r.total; }).forEach(function(r) {
@@ -6188,7 +6189,7 @@ ${a.name}`;
     if (lines.length) act += '\n' + lines.join('\n');
     if (bullets.length) act += '\n\n' + bullets.join('\n');
     document.getElementById('prAct').value = act;
-    const bodies = on.filter(function(i) { return i.body; }).map(function(i) { return '[' + i.title + ']\n' + i.body; });
+    const bodies = on.filter(function(i) { return i.body; }).map(function(i) { return (i.title ? '제목: ' + i.title + '\n\n' : '') + i.studentName + '\n\n' + formatStudentTextForKakao(i.body); });
     document.getElementById('prBody').value = bodies.join('\n\n');
   }
   function prFillCmt() {
