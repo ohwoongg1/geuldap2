@@ -2498,7 +2498,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.16';
+  const APP_VERSION = 'v9.18';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2760,7 +2760,9 @@
     'v9.13 — [개선] 학부모 보고서의 "전체 복사"에서 선생님 말씀(코멘트)을 빼고 인사말+제목+글만 복사 — 코멘트는 "코멘트만 복사"로 따로 복사해 별도 메시지로 보낼 수 있어요.',
     'v9.14 — [추가] 📤 학부모 보고 메뉴 — 학생·날짜를 고르면 그날의 출결·독서·글쓰기·비문학·문제 채점·어휘력 기록이 체크 목록으로 나오고 원하는 것만 골라 활동 안내와 글 본문과 총평으로 나눠 복사 (기존 기능은 그대로)',
     'v9.15 — [추가] 붙여넣기 등록에서 독서 기록 지원 — 구분: 독서기록, 도서, 장르, 상태(완독/읽는 중)만 있으면 등록되고 같은 책은 새로 쌓지 않고 상태·날짜만 갱신, 독서 기록 목록에 (완독)/(읽는 중) 표시',
-    'v9.16 — [수정] 붙여넣기 등록이 책제목·도서명·책이름 줄을 도서로 읽고, 저자·출판사 줄은 무시하도록 보완'
+    'v9.16 — [수정] 붙여넣기 등록이 책제목·도서명·책이름 줄을 도서로 읽고, 저자·출판사 줄은 무시하도록 보완',
+    'v9.17 — [수정] 학부모 보고 메뉴에서 독서 기록 전용 등록이 글쓰기로 중복 표시되지 않게 하고, 완독이면 "완독했습니다" 문구로 표시',
+    'v9.18 — [추가] 붙여넣기 등록 묶음 확장 — 종류: 문제집(문제집명·회차·지문·독해 N문제 중 M개 등)은 문제 채점 기록으로, 종류: 활동총평(---총평---)은 학부모 보고 메뉴의 총평으로 저장하고 등록 후 학부모 보고 열기 버튼 제공'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6128,10 +6130,10 @@ ${a.name}`;
     }
     // 독서
     (window._readings || []).filter(function(r) { return r.studentId === sid && prNormDate(r.date) === date; }).forEach(function(r) {
-      prItems.push({ icon: '📖', label: '독서 · ' + r.title, kind: 'line', text: '독서 시간에는 「' + r.title + '」' + (r.genre && r.genre !== '기타' ? '(' + r.genre + ')' : '') + ' 읽기를 이어 갔습니다.', on: true });
+      prItems.push({ icon: '📖', label: '독서 · ' + r.title + (r.status ? ' (' + r.status + ')' : ''), kind: 'line', text: r.status === '완독' ? '독서 시간에는 「' + r.title + '」을(를) 끝까지 읽고 완독했습니다.' : '독서 시간에는 「' + r.title + '」' + (r.genre && r.genre !== '기타' ? '(' + r.genre + ')' : '') + ' 읽기를 이어 갔습니다.', on: true });
     });
     // 글쓰기
-    const writes = (window._records || _records || []).filter(function(r) { return r.studentId === sid && prNormDate(r.date) === date; });
+    const writes = (window._records || _records || []).filter(function(r) { return r.studentId === sid && prNormDate(r.date) === date && !r.readingOnly; });
     writes.forEach(function(r) {
       const done = (r.completionStatus || '완성') === '완성';
       prItems.push({ icon: '✍️', label: '글쓰기 · ' + (r.title || r.topic || '제목 없음'), kind: 'line',
@@ -6149,6 +6151,11 @@ ${a.name}`;
       const wc = {};
       (q.items || []).forEach(function(it) { if (!it.isCorrect) { const c = it.category || '기타'; wc[c] = (wc[c] || 0) + 1; } });
       const weak = Object.keys(wc).map(function(c) { return c + ' ' + wc[c] + '문항'; });
+      if (q.parts && q.parts.length) {
+        prItems.push({ icon: '📝', label: '문제집 · ' + (q.topic || ''), kind: 'bullet',
+          text: '▪ 문제집 (' + (q.topic || '') + ')' + (q.workbook && q.workbook.passage ? ' — ' + q.workbook.passage : '') + ': ' + q.parts.map(function(pt) { return pt.label + ' ' + pt.correct + '/' + pt.total; }).join(', '), on: true });
+        return;
+      }
       prItems.push({ icon: '📝', label: '문제 채점 · ' + (q.topic || '') + ' ' + q.correctCount + '/' + q.totalQuestions, kind: 'bullet',
         text: '▪ 문제 풀이' + (q.topic ? ' (' + q.topic + ')' : '') + ': ' + q.totalQuestions + '문항 중 ' + q.correctCount + '문항 정답' + (weak.length ? ' (보완할 부분: ' + weak.join(', ') + ')' : ''), on: true });
     });
@@ -6157,6 +6164,10 @@ ${a.name}`;
       prItems.push({ icon: '🔤', label: '어휘력 ' + v.correct + '/' + v.total, kind: 'bullet',
         text: '▪ 어휘력 테스트: ' + v.total + '문항 중 ' + v.correct + '문항 정답 (' + v.score + '점), 수준 ' + v.oldLevel + ' → ' + v.newLevel + ' (' + v.resultLabel + ')', on: true });
     });
+    const sv = (s.prSums || []).find(function(x) { return x.date === date; });
+    const key = sid + '|' + date;
+    if (sv) document.getElementById('prSum').value = sv.text; else if (window._prKey !== key) document.getElementById('prSum').value = '';
+    window._prKey = key;
     if (!prItems.length) box.innerHTML = '<div style="color:#888; font-size:13px;">이 날짜에 기록된 활동이 없습니다.</div>';
     else box.innerHTML = prItems.map(function(it, i) { return '<label style="display:flex; gap:8px; align-items:center; padding:6px 4px; border-bottom:1px solid #f0f0f0; cursor:pointer;"><input type="checkbox" ' + (it.on ? 'checked' : '') + ' onchange="prToggle(' + i + ',this.checked)"> <span>' + it.icon + ' ' + escapeHtml(it.label) + '</span></label>'; }).join('');
     prBuild();
@@ -12120,8 +12131,11 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
   }
 
   // ===== v9.10: 📥 붙여넣기 등록 — Claude가 읽어 준 글 묶음(학생·날짜·구분·제목·본문)을 한 번에 등록하고 학부모 보고서까지 =====
-  const PASTE_TYPES = ['독후감', '주제글쓰기', '논술', '수행평가', '자유글쓰기', '독서기록'];
+  const PASTE_TYPES = ['독후감', '주제글쓰기', '논술', '수행평가', '자유글쓰기', '독서기록', '문제집', '활동총평'];
   function pasteIsRead(it) { return it.type === '독서기록'; }
+  function pasteIsQuiz(it) { return it.type === '문제집'; }
+  function pasteIsSum(it) { return it.type === '활동총평'; }
+  function pasteHasContent(it) { return pasteIsRead(it) ? !!it.topic : pasteIsQuiz(it) ? (it.parts && it.parts.length > 0) : pasteIsSum(it) ? !!it.summary : !!it.body; }
   let _pasteItems = [];
   function pasteCopyHelp() {
     const t = '이 학생 글 최종본을 글답 앱에 붙여넣을 형식으로도 만들어 주세요. 학생이 여러 명이면 학생마다 아래 모양으로 만들고, 학생 사이에는 ===== 한 줄을 넣어 주세요.\n\n학생: 이름\n날짜: YYYY-MM-DD\n구분: 독후감 / 주제글쓰기 / 논술 / 수행평가 / 자유글쓰기 중 하나\n도서: 책 제목(독후감일 때만)\n제목: 글 제목\n코멘트: 학부모께 보낼 멘트\n본문:\n(단락은 빈 줄로 나눈 최종 글)\n\n코멘트는 글의 특징을 구체적으로 한두 가지 짚어서 2~3문장으로, 과장 없이 담임 선생님 말투(~했습니다, 끝에 ~~)로 써 주세요.';
@@ -12131,8 +12145,8 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
   function pasteParse(raw) {
     const t = String(raw || '').replace(/\r\n?/g, '\n').replace(/```[a-zA-Z]*/g, '');
     const blocks = []; let cur = null, mode = '';
-    const start = function() { cur = { name: '', date: '', type: '', topic: '', genre: '', title: '', body: '', comment: '', status: '', _b: [], _c: [] }; blocks.push(cur); mode = ''; };
-    const FIELD = /^[ \t\-•·*]*(학생|이름|날짜|일자|구분|종류|글종류|책제목|도서명|책이름|도서|책|제목|장르|저자|지은이|글쓴이|출판사|출판|본문|코멘트|멘트|완결|완성|상태)[ \t]*[:：][ \t]*(.*)$/;
+    const start = function() { cur = { name: '', date: '', type: '', topic: '', genre: '', title: '', body: '', comment: '', status: '', wbName: '', wbRound: '', wbPassage: '', parts: [], summary: '', _b: [], _c: [], _s: [], _a: [] }; blocks.push(cur); mode = ''; };
+    const FIELD = /^[ \t\-•·*]*(학생|이름|날짜|일자|구분|종류|글종류|문제집명|교재|교재명|회차|지문|독해|어법어휘|어법·어휘|어법|어휘|문법|비문학|책제목|도서명|책이름|도서|책|제목|장르|저자|지은이|글쓴이|출판사|출판|본문|코멘트|멘트|완결|완성|상태)[ \t]*[:：][ \t]*(.*)$/;
     const DECOR = /^[ \t]*[=\-─━*#~\[<【]+[ \t]*([^\n:：=\-─━*#~\[\]<>【】]*?)[ \t]*[=\-─━*#~\]>】]+[ \t]*$/;
     t.split('\n').forEach(function(ln) {
       const dm = ln.match(DECOR);
@@ -12142,11 +12156,13 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
         if (/글답묶음/.test(lab) && !/끝|종료/.test(lab)) { start(); return; }
         if (/^(본문|글|글내용|원문)$/.test(lab)) { if (!cur) start(); mode = 'body'; return; }
         if (/^(코멘트|멘트|학부모멘트|학부모코멘트)$/.test(lab)) { if (!cur) start(); mode = 'cmt'; return; }
+        if (/^(활동|활동내용|오늘활동)$/.test(lab)) { if (!cur) start(); mode = 'act'; return; }
+        if (/^(총평|활동총평|종합)$/.test(lab)) { if (!cur) start(); mode = 'sum'; return; }
         if (/끝|종료|END|end/.test(lab)) { cur = null; mode = ''; return; }
-        if (mode !== 'body' && mode !== 'cmt') return;
+        if (mode !== 'body' && mode !== 'cmt' && mode !== 'act' && mode !== 'sum') return;
       }
       const m = ln.match(FIELD);
-      if (m && (mode !== 'body' || /^(코멘트|멘트)$/.test(m[1]))) {
+      if (m && mode !== 'act' && mode !== 'sum' && (mode !== 'body' || /^(코멘트|멘트)$/.test(m[1]))) {
         const k = m[1], v = m[2].trim();
         if ((k === '학생' || k === '이름') && (!cur || cur.name || cur._b.length)) start();
         if (!cur) start();
@@ -12158,19 +12174,29 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
         else if (k === '제목') cur.title = v.replace(/^["'“‘]|["'”’]$/g, '');
         else if (k === '장르') cur.genre = v;
         else if (k === '완결' || k === '완성' || k === '상태') cur.status = v;
+        else if (k === '문제집명' || k === '교재' || k === '교재명') cur.wbName = v;
+        else if (k === '회차') cur.wbRound = v;
+        else if (k === '지문') cur.wbPassage = v;
+        else if (/^(독해|어법어휘|어법·어휘|어법|어휘|문법|비문학)$/.test(k)) {
+          const sm = v.match(/(\d+)\s*문[제항]?\s*중\s*(\d+)/);
+          if (sm) cur.parts.push({ label: (k === '어법어휘' ? '어법·어휘' : k), total: parseInt(sm[1], 10), correct: parseInt(sm[2], 10) });
+        }
         else if (k === '본문') { mode = 'body'; if (v) cur._b.push(v); }
         else if (k === '코멘트' || k === '멘트') { mode = 'cmt'; if (v) cur._c.push(v); }
         return;
       }
-      if (mode === 'body' && cur) cur._b.push(ln);
+      if (mode === 'sum' && cur) cur._s.push(ln);
+      else if (mode === 'act' && cur) cur._a.push(ln);
+      else if (mode === 'body' && cur) cur._b.push(ln);
       else if (mode === 'cmt' && cur) cur._c.push(ln);
     });
     return blocks.map(function(b) {
       b.body = b._b.join('\n').trim(); b.comment = b._c.join(' ').replace(/\s+/g, ' ').trim();
+      b.summary = b._s.join('\n').replace(/\n{3,}/g, '\n\n').trim();
       b.statusRaw = b.status;
       b.status = /미|진행|작성\s*중|쓰는\s*중/.test(b.status) ? '미완성' : '완성';
       return b;
-    }).filter(function(b) { return b.name || b.body; });
+    }).filter(function(b) { return b.name || b.body || b.summary || b.parts.length; });
   }
   function pasteDate(v) {
     const m = String(v || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
@@ -12186,9 +12212,11 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
       const cands = active.filter(function(s) { return s.name.replace(/\s+/g, '') === it.name; });
       it.cands = cands; it.sid = cands.length === 1 ? cands[0].id : '';
       const dt = pasteDate(it.date); it.dateStr = dt.str; it.dateOk = dt.ok;
-      it.type = /독서/.test(it.type) ? '독서기록' : (PASTE_TYPES.indexOf(it.type) >= 0 ? it.type : (it.type ? '자유글쓰기' : ((!it.body && (it.topic || it.title)) ? '독서기록' : '독후감')));
+      it.type = /문제집|문제/.test(it.type) ? '문제집' : /총평/.test(it.type) ? '활동총평' : /독서/.test(it.type) ? '독서기록' : (PASTE_TYPES.indexOf(it.type) >= 0 ? it.type : (it.type ? '자유글쓰기' : ((!it.body && (it.topic || it.title)) ? '독서기록' : '독후감')));
       it.readStatus = /읽는|읽고|중$|진행|미/.test(it.statusRaw || '') ? '읽는 중' : '완독';
       if (it.type === '독서기록' && !it.topic) it.topic = it.title;
+      if (it.type === '문제집') it.title = (it.wbName || it.topic || '문제집') + (it.wbRound ? ' ' + it.wbRound : '');
+      if (it.type === '활동총평') it.title = '활동 총평';
       it.formatted = formatStudentTextForKakao(it.body);
       it.on = true;
     });
@@ -12203,13 +12231,14 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
       const warn = [];
       const stu = it.sid ? _students.find(function(x) { return x.id === it.sid; }) : null;
       if (!it.sid) warn.push('학생을 골라 주세요');
-      if (!it.body && !pasteIsRead(it)) warn.push('본문이 비어 있어요');
+      if (!it.body && !pasteIsRead(it) && !pasteIsQuiz(it) && !pasteIsSum(it)) warn.push('본문이 비어 있어요');
       if (pasteIsRead(it) && !it.topic) warn.push('도서 제목이 비어 있어요');
       if (!it.dateOk) warn.push('날짜가 없어 오늘로 등록돼요');
-      if (stu && it.body && !pasteIsRead(it) && _records.some(function(r) { return r.studentId === stu.id && r.date === it.dateStr && (r.title === (it.title || it.topic || '(제목 없음)') || r.content === it.body); })) warn.push('같은 날짜·제목 글이 이미 있어요(중복?)');
+      if (stu && pasteIsQuiz(it) && it.parts.length && (_quizzes || []).some(function(q) { return q.studentId === stu.id && q.date === it.dateStr && q.topic === it.title; })) warn.push('같은 날짜·문제집 기록이 이미 있어요(중복)');
+      if (stu && it.body && !pasteIsRead(it) && !pasteIsQuiz(it) && !pasteIsSum(it) && _records.some(function(r) { return r.studentId === stu.id && r.date === it.dateStr && (r.title === (it.title || it.topic || '(제목 없음)') || r.content === it.body); })) warn.push('같은 날짜·제목 글이 이미 있어요(중복?)');
       const dup = warn.some(function(w) { return w.indexOf('중복') >= 0; });
       if (it.on === true && (dup)) it.on = false;
-      const canOn = !!it.sid && (pasteIsRead(it) ? !!it.topic : !!it.body);
+      const canOn = !!it.sid && pasteHasContent(it);
       if (it.on && canOn) n++;
       const sel = (it.cands.length === 1) ? '<b>' + escapeHtml(it.cands[0].name) + '</b> <span style="color:#888; font-size:11px;">' + escapeHtml(it.cands[0].grade || '') + '</span>' :
         '<select onchange="pasteSetStudent(' + i + ', this.value)" style="width:auto; font-size:13px;"><option value="">' + (it.cands.length ? '같은 이름 — 선택' : '“' + escapeHtml(it.name || '이름 없음') + '” 없음 — 선택') + '</option>' +
@@ -12218,22 +12247,42 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
         '<td style="padding:6px; border:1px solid #eee;">' + sel + '</td>' +
         '<td style="padding:6px; border:1px solid #eee; white-space:nowrap;">' + escapeHtml(it.dateStr) + '</td>' +
         '<td style="padding:6px; border:1px solid #eee;"><select onchange="_pasteItems[' + i + '].type=this.value" style="width:auto; font-size:13px;">' + PASTE_TYPES.map(function(t) { return '<option' + (t === it.type ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></td>' +
-        '<td style="padding:6px; border:1px solid #eee;">' + escapeHtml(it.title || it.topic || '(제목 없음)') + '<div style="font-size:11px; color:#888;">' + (pasteIsRead(it) ? '📖 ' + escapeHtml(it.readStatus) + (it.genre ? ' · ' + escapeHtml(it.genre) : '') : it.body.replace(/\s+/g, '').length + '자 · ' + escapeHtml(it.formatted.slice(0, 28)) + '…') + '</div>' + (it.comment ? '<div style="font-size:11.5px; color:#0d6b6b; margin-top:2px;">💬 ' + escapeHtml(it.comment.slice(0, 60)) + (it.comment.length > 60 ? '…' : '') + '</div>' : '<div style="font-size:11px; color:#aaa;">💬 코멘트 없음(보고서에서 직접 쓸 수 있어요)</div>') + (warn.length ? '<div style="font-size:11px; color:#d98a00; font-weight:700;">⚠ ' + escapeHtml(warn.join(' · ')) + '</div>' : '') + '</td></tr>';
+        '<td style="padding:6px; border:1px solid #eee;">' + escapeHtml(it.title || it.topic || '(제목 없음)') + '<div style="font-size:11px; color:#888;">' + (pasteIsQuiz(it) ? '📝 ' + it.parts.map(function(pt) { return escapeHtml(pt.label) + ' ' + pt.correct + '/' + pt.total; }).join(' · ') + (it.wbPassage ? ' · ' + escapeHtml(it.wbPassage) : '') : pasteIsSum(it) ? '💬 총평 ' + it.summary.length + '자' : pasteIsRead(it) ? '📖 ' + escapeHtml(it.readStatus) + (it.genre ? ' · ' + escapeHtml(it.genre) : '') : it.body.replace(/\s+/g, '').length + '자 · ' + escapeHtml(it.formatted.slice(0, 28)) + '…') + '</div>' + (it.comment ? '<div style="font-size:11.5px; color:#0d6b6b; margin-top:2px;">💬 ' + escapeHtml(it.comment.slice(0, 60)) + (it.comment.length > 60 ? '…' : '') + '</div>' : '<div style="font-size:11px; color:#aaa;">💬 코멘트 없음(보고서에서 직접 쓸 수 있어요)</div>') + (warn.length ? '<div style="font-size:11px; color:#d98a00; font-weight:700;">⚠ ' + escapeHtml(warn.join(' · ')) + '</div>' : '') + '</td></tr>';
     }).join('');
     box.innerHTML = '<div style="font-size:13px; margin-bottom:6px;">' + _pasteItems.length + '건을 읽었어요. 확인하고 등록하세요.</div>' +
       '<table style="border-collapse:collapse; width:100%; font-size:13px;"><tr style="background:#faf8f3;"><th style="padding:5px; border:1px solid #eee;">등록</th><th style="padding:5px; border:1px solid #eee;">학생</th><th style="padding:5px; border:1px solid #eee;">날짜</th><th style="padding:5px; border:1px solid #eee;">구분</th><th style="padding:5px; border:1px solid #eee;">제목 · 본문</th></tr>' + rows + '</table>' +
       '<div style="margin-top:10px;"><button class="btn btn-primary" onclick="pasteRegister()">✅ 선택한 ' + n + '건 등록</button></div>';
   }
+  function prOpenHub(sid, iso) {
+    switchTab('parentrep');
+    document.getElementById('prStudent').value = sid; document.getElementById('prDate').value = iso; prLoad();
+  }
   function pasteSetStudent(i, sid) { _pasteItems[i].sid = sid; pasteRenderPreview(); }
   function pasteToggle(i, on) { _pasteItems[i].on = on; pasteRenderPreview(); }
   async function pasteRegister() {
-    const todo = _pasteItems.filter(function(it) { return it.on && it.sid && (pasteIsRead(it) ? it.topic : it.body); });
+    const todo = _pasteItems.filter(function(it) { return it.on && it.sid && pasteHasContent(it); });
     if (!todo.length) { alert('등록할 글이 없어요. 학생과 본문을 확인해 주세요.'); return; }
     setLoading(true, '등록하는 중... (' + todo.length + '건)');
-    const done = []; let readCount = 0;
+    const done = []; let readCount = 0, quizCount = 0, sumCount = 0;
     try {
       for (let i = 0; i < todo.length; i++) {
         const it = todo[i], stu = _students.find(function(x) { return x.id === it.sid; }); if (!stu) continue;
+        if (pasteIsQuiz(it)) {
+          const tot = it.parts.reduce(function(a, x) { return a + x.total; }, 0), cor = it.parts.reduce(function(a, x) { return a + x.correct; }, 0);
+          const items = []; let no = 1;
+          it.parts.forEach(function(pt) { for (let k = 0; k < pt.total; k++) items.push({ number: no++, isCorrect: k < pt.correct, category: pt.label, questionSummary: pt.label + ' 문항', studentAnswer: '', correctAnswer: '', explanation: '' }); });
+          const q = { id: String(Date.now() + i), studentId: stu.id, studentName: stu.name, grade: stu.grade, topic: it.title, date: it.dateStr, correctCount: cor, totalQuestions: tot, items: items, overallComment: '', source: 'paste', workbook: { name: it.wbName, round: it.wbRound, passage: it.wbPassage }, parts: it.parts };
+          _quizzes.push(q); localStorage.setItem('gq', JSON.stringify(_quizzes));
+          if (window._fbWriteReady && window._fbWriteReady()) await window._add(window._col(window._db, 'geuldap_quizzes'), q).catch(console.error);
+          quizCount++; continue;
+        }
+        if (pasteIsSum(it)) {
+          const iso = prNormDate(it.dateStr);
+          stu.prSums = (stu.prSums || []).filter(function(x) { return x.date !== iso; }); stu.prSums.push({ date: iso, text: it.summary });
+          localStorage.setItem('gs', JSON.stringify(_students));
+          if (window._fbWriteReady && window._fbWriteReady()) { try { await window._updateByFieldId('geuldap_students', stu.id, { prSums: stu.prSums }); } catch (e) { console.error(e); } }
+          sumCount++; continue;
+        }
         if (pasteIsRead(it)) {
           const bt = String(it.topic || it.title || '').trim(), key = bt.replace(/\s+/g, '');
           let rec = _records.find(function(x) { return x.readingOnly && x.studentId === stu.id && String(x.topic || '').replace(/\s+/g, '') === key; });
@@ -12264,7 +12313,13 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     _pasteItems = []; document.getElementById('pasteBox').value = '';
     renderStudents();
     window._pasteDone = done;
-    if (!done.length) { document.getElementById('pastePreview').innerHTML = '<div style="color:#1a7f37; font-weight:700;">✅ 독서 기록 ' + readCount + '건을 등록했어요. (독서 기록 탭에서 확인)</div>'; return; }
+    if (readCount + quizCount + sumCount) {
+      const f0 = todo[0];
+      document.getElementById('pastePreview').innerHTML = '<div style="color:#1a7f37; font-weight:700; margin-bottom:8px;">✅ 등록했어요 — 글 ' + done.length + ' · 문제집 ' + quizCount + ' · 독서 ' + readCount + ' · 총평 ' + sumCount + '</div>' +
+        '<div style="display:flex; flex-wrap:wrap; gap:8px;"><button class="btn btn-primary btn-sm" onclick="prOpenHub(\'' + f0.sid + '\', \'' + prNormDate(f0.dateStr) + '\')">📤 학부모 보고 열기</button>' +
+        done.map(function(r, i) { return '<button class="btn btn-secondary btn-sm" onclick="openParentReport(window._pasteDone[' + i + '])">👪 ' + escapeHtml(r.studentName) + ' 글 보고서</button>'; }).join('') + '</div>';
+      return;
+    }
     if (done.length === 1) { document.getElementById('pastePreview').innerHTML = '<div style="color:#1a7f37; font-weight:700;">✅ ' + escapeHtml(done[0].studentName) + ' 글을 등록했어요. 학부모 보고서를 열었어요.</div>'; openParentReport(done[0]); return; }
     document.getElementById('pastePreview').innerHTML = '<div style="color:#1a7f37; font-weight:700; margin-bottom:8px;">✅ ' + done.length + '건을 등록했어요. 학생별로 학부모 보고서를 여세요.</div>' +
       '<div style="display:flex; flex-wrap:wrap; gap:8px;">' + done.map(function(r, i) { return '<button class="btn btn-secondary btn-sm" onclick="openParentReport(window._pasteDone[' + i + '])">👪 ' + escapeHtml(r.studentName) + ' 보고서</button>'; }).join('') + '</div>';
