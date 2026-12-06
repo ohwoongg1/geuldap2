@@ -2498,7 +2498,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.18';
+  const APP_VERSION = 'v9.19';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2762,7 +2762,8 @@
     'v9.15 — [추가] 붙여넣기 등록에서 독서 기록 지원 — 구분: 독서기록, 도서, 장르, 상태(완독/읽는 중)만 있으면 등록되고 같은 책은 새로 쌓지 않고 상태·날짜만 갱신, 독서 기록 목록에 (완독)/(읽는 중) 표시',
     'v9.16 — [수정] 붙여넣기 등록이 책제목·도서명·책이름 줄을 도서로 읽고, 저자·출판사 줄은 무시하도록 보완',
     'v9.17 — [수정] 학부모 보고 메뉴에서 독서 기록 전용 등록이 글쓰기로 중복 표시되지 않게 하고, 완독이면 "완독했습니다" 문구로 표시',
-    'v9.18 — [추가] 붙여넣기 등록 묶음 확장 — 종류: 문제집(문제집명·회차·지문·독해 N문제 중 M개 등)은 문제 채점 기록으로, 종류: 활동총평(---총평---)은 학부모 보고 메뉴의 총평으로 저장하고 등록 후 학부모 보고 열기 버튼 제공'
+    'v9.18 — [추가] 붙여넣기 등록 묶음 확장 — 종류: 문제집(문제집명·회차·지문·독해 N문제 중 M개 등)은 문제 채점 기록으로, 종류: 활동총평(---총평---)은 학부모 보고 메뉴의 총평으로 저장하고 등록 후 학부모 보고 열기 버튼 제공',
+    'v9.19 — [개선] 학부모 보고 문구의 조사(을/를)를 책 제목 받침에 맞게 자동으로 붙임'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6093,6 +6094,7 @@ ${a.name}`;
 
   // ===== v9.14: 📤 학부모 보고 허브 (읽기 전용 모으기) =====
   let prItems = [];
+  function prEulReul(t) { return hasKoreanBatchim(String(t || '').trim()) ? '을' : '를'; }
   function prNormDate(d) {
     if (!d) return '';
     const m = String(d).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
@@ -6130,7 +6132,7 @@ ${a.name}`;
     }
     // 독서
     (window._readings || []).filter(function(r) { return r.studentId === sid && prNormDate(r.date) === date; }).forEach(function(r) {
-      prItems.push({ icon: '📖', label: '독서 · ' + r.title + (r.status ? ' (' + r.status + ')' : ''), kind: 'line', text: r.status === '완독' ? '독서 시간에는 「' + r.title + '」을(를) 끝까지 읽고 완독했습니다.' : '독서 시간에는 「' + r.title + '」' + (r.genre && r.genre !== '기타' ? '(' + r.genre + ')' : '') + ' 읽기를 이어 갔습니다.', on: true });
+      prItems.push({ icon: '📖', label: '독서 · ' + r.title + (r.status ? ' (' + r.status + ')' : ''), kind: 'line', text: r.status === '완독' ? '독서 시간에는 「' + r.title + '」' + prEulReul(r.title) + ' 끝까지 읽고 완독했습니다.' : '독서 시간에는 「' + r.title + '」' + (r.genre && r.genre !== '기타' ? '(' + r.genre + ')' : '') + ' 읽기를 이어 갔습니다.', on: true });
     });
     // 글쓰기
     const writes = (window._records || _records || []).filter(function(r) { return r.studentId === sid && prNormDate(r.date) === date && !r.readingOnly; });
