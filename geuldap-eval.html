@@ -553,6 +553,7 @@
   <div class="tab mobile-keep" onclick="switchTab('vocab')" style="color:#0d6b6b;">🔤 어휘력</div>
   <div class="tab mobile-keep" onclick="switchTab('literacy')" style="color:#0d6b6b;">📖 문해력</div>
   <div class="tab mobile-keep" onclick="switchTab('todo')" style="color:#c0392b;" id="todoTabBtn">✅ 할 일</div>
+  <div class="tab tab-frequent mobile-keep" onclick="switchTab('parentrep')" style="color:#b8860b;">📤 학부모 보고</div>
   <div class="mobile-more" onclick="toggleMobileTabs()">⋯ 더보기</div>
   <div class="tab" onclick="switchTab('materials')" style="color:#8b5a2b;">📚 자료실</div>
   <div class="tab" onclick="switchTab('blog')" style="color:#a8710a;">📝 블로그 생성</div>
@@ -1508,6 +1509,33 @@
 </div>
 
 <!-- 법정 서류함 -->
+<!-- 학부모 보고 허브 (v9.14) -->
+<div class="page" id="page-parentrep">
+  <div class="card">
+    <div class="card-title">📤 학부모 보고 — 오늘 한 것 골라서 한 번에</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+      <select id="prStudent" onchange="prLoad()" style="padding:8px; border:1px solid #ddd; border-radius:8px; min-width:140px;"></select>
+      <input type="date" id="prDate" onchange="prLoad()" style="padding:8px; border:1px solid #ddd; border-radius:8px;">
+      <button class="btn btn-secondary" onclick="prSetToday()">오늘</button>
+    </div>
+    <div id="prList" style="margin-bottom:12px;"></div>
+    <div style="font-weight:700; margin:8px 0 4px;">① 활동 안내 <span style="font-weight:400; color:#888; font-size:12px;">(체크를 바꾸면 새로 만들어집니다)</span></div>
+    <textarea id="prAct" style="width:100%; height:200px; font-size:13px; line-height:1.6; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
+    <div style="font-weight:700; margin:10px 0 4px;">② 글 본문 <span style="font-weight:400; color:#888; font-size:12px;">(체크한 글쓰기가 있을 때)</span></div>
+    <textarea id="prBody" style="width:100%; height:160px; font-size:13px; line-height:1.7; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
+    <div style="font-weight:700; margin:10px 0 4px;">③ 총평 <span style="font-weight:400; color:#888; font-size:12px;">(Claude가 써 준 총평을 붙여넣거나 직접 작성)</span></div>
+    <textarea id="prSum" placeholder="선생님이 전하는 말씀" style="width:100%; height:120px; font-size:13px; line-height:1.7; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+      <button class="btn btn-secondary" onclick="prCopy('act')">📋 활동 안내</button>
+      <button class="btn btn-secondary" onclick="prCopy('body')">📋 글 본문</button>
+      <button class="btn btn-secondary" onclick="prCopy('sum')">📋 총평</button>
+      <button class="btn btn-primary" onclick="prCopy('all')">📋 전체 복사</button>
+      <button class="btn btn-secondary" onclick="prFillCmt()">글 코멘트를 총평에 넣기</button>
+    </div>
+    <div id="prMsg" style="font-size:12px; color:#2f855a; margin-top:6px;"></div>
+  </div>
+</div>
+
 <!-- 할 일 -->
 <div class="page" id="page-todo">
   <div class="card">
@@ -2470,7 +2498,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.13';
+  const APP_VERSION = 'v9.14';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2729,7 +2757,8 @@
     'v9.10 — [신규] 글 업로드 화면에 📥 붙여넣기 등록 — Claude가 읽어 준 글 묶음(학생·날짜·구분·도서·제목·본문, 여러 명은 ===== 로 구분)을 붙여넣으면 학생 자동 매칭·중복 경고 후 한 번에 등록하고, 1명이면 바로 학부모 보고서가 열려요. Claude에 보낼 형식 안내 복사 버튼 포함.',
     'v9.11 — [추가] 붙여넣기 등록 묶음에 코멘트 줄 — Claude가 글의 특징을 짚어 쓴 학부모 멘트를 보고서의 코멘트로 자동 포함(체크·수정 가능), 코멘트가 하나면 글머리표 없이 문단으로 표시.',
     'v9.12 — [수정] 붙여넣기 등록이 "이름:"·"---본문---"·"===글답묶음===" 같은 다른 모양의 묶음도 읽도록 개선(완결/미완성도 반영, 본문 속 (1) 같은 표시는 그대로 유지).',
-    'v9.13 — [개선] 학부모 보고서의 "전체 복사"에서 선생님 말씀(코멘트)을 빼고 인사말+제목+글만 복사 — 코멘트는 "코멘트만 복사"로 따로 복사해 별도 메시지로 보낼 수 있어요.'
+    'v9.13 — [개선] 학부모 보고서의 "전체 복사"에서 선생님 말씀(코멘트)을 빼고 인사말+제목+글만 복사 — 코멘트는 "코멘트만 복사"로 따로 복사해 별도 메시지로 보낼 수 있어요.',
+    'v9.14 — [추가] 📤 학부모 보고 메뉴 — 학생·날짜를 고르면 그날의 출결·독서·글쓰기·비문학·문제 채점·어휘력 기록이 체크 목록으로 나오고 원하는 것만 골라 활동 안내와 글 본문과 총평으로 나눠 복사 (기존 기능은 그대로)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6035,7 +6064,7 @@ ${a.name}`;
   }
 
   function switchTab(tab) {
-    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['students','upload','records','reading','attendance','quiz','leads','timetable','payments','littrain','vocab','literacy','todo','materials','blog','legal'][i]===tab));
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['students','upload','records','reading','attendance','quiz','leads','timetable','payments','littrain','vocab','literacy','todo','parentrep','materials','blog','legal'][i]===tab));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.getElementById('page-'+tab).classList.add('active');
     if (tab==='upload') renderUploadStudents();
@@ -6053,8 +6082,117 @@ ${a.name}`;
     if (tab==='blog') renderBlogGenerate();
     if (tab==='legal') renderLegalDocs();
     if (tab==='todo') renderTodoTab();
+    if (tab==='parentrep') renderParentRepTab();
   }
 
+
+
+  // ===== v9.14: 📤 학부모 보고 허브 (읽기 전용 모으기) =====
+  let prItems = [];
+  function prNormDate(d) {
+    if (!d) return '';
+    const m = String(d).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    if (!m) return '';
+    return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  }
+  function prSetToday() { document.getElementById('prDate').value = todayLocalDateStr(); prLoad(); }
+  function renderParentRepTab() {
+    const sel = document.getElementById('prStudent');
+    const cur = sel.value;
+    const list = (window._students || _students || []).slice().sort(function(a, b) { return (a.name || '').localeCompare(b.name || '', 'ko'); });
+    sel.innerHTML = '<option value="">학생 선택</option>' + list.map(function(s) { return '<option value="' + s.id + '">' + escapeHtml(s.name) + ' (' + (s.grade || '') + ')</option>'; }).join('');
+    if (cur) sel.value = cur;
+    const d = document.getElementById('prDate');
+    if (!d.value) d.value = todayLocalDateStr();
+    prLoad();
+  }
+  function prLoad() {
+    const sid = document.getElementById('prStudent').value;
+    const date = document.getElementById('prDate').value;
+    prItems = [];
+    const box = document.getElementById('prList');
+    if (!sid || !date) { box.innerHTML = '<div style="color:#888; font-size:13px;">학생과 날짜를 고르면 그날 기록이 나옵니다.</div>'; prBuild(); return; }
+    const s = (_students || []).find(function(x) { return x.id === sid; });
+    if (!s) { box.innerHTML = ''; prBuild(); return; }
+    const given = studentGivenNameCasual(s.name);
+    // 출결
+    const att = (window._attendance || []).find(function(a) { return a.studentId === sid && prNormDate(a.date) === date; });
+    if (att && (att.checkInTime || att.checkOutTime)) {
+      let t;
+      if (att.checkInTime && att.checkOutTime) t = given + ' 오늘 ' + att.checkInTime + '에 등원해서 ' + att.checkOutTime + '에 하원했습니다.';
+      else if (att.checkInTime) t = given + ' 오늘 ' + att.checkInTime + '에 등원했습니다.';
+      else t = given + ' 오늘 ' + att.checkOutTime + '에 하원했습니다.';
+      prItems.push({ icon: '🕒', label: '출결 ' + [att.checkInTime, att.checkOutTime].filter(Boolean).join(' → '), kind: 'line', text: t, on: true });
+    }
+    // 독서
+    (window._readings || []).filter(function(r) { return r.studentId === sid && prNormDate(r.date) === date; }).forEach(function(r) {
+      prItems.push({ icon: '📖', label: '독서 · ' + r.title, kind: 'line', text: '독서 시간에는 「' + r.title + '」' + (r.genre && r.genre !== '기타' ? '(' + r.genre + ')' : '') + ' 읽기를 이어 갔습니다.', on: true });
+    });
+    // 글쓰기
+    const writes = (window._records || _records || []).filter(function(r) { return r.studentId === sid && prNormDate(r.date) === date; });
+    writes.forEach(function(r) {
+      const done = (r.completionStatus || '완성') === '완성';
+      prItems.push({ icon: '✍️', label: '글쓰기 · ' + (r.title || r.topic || '제목 없음'), kind: 'line',
+        text: '글쓰기 시간에는 「' + (r.title || r.topic || '제목 없음') + '」' + (r.type ? ' (' + r.type + ')' : '') + (done ? ' 글을 완성했습니다.' : ' 글을 쓰는 중입니다.'),
+        body: r.correctedContent || r.content || '', title: r.title || r.topic || '', comments: (r.parentComments || []).filter(function(c) { return c.checked && c.text; }).map(function(c) { return c.text; }), on: true });
+    });
+    // 비문학
+    (s.litTrain || []).filter(function(r) { return prNormDate(r.date) === date && r.total; }).forEach(function(r) {
+      const w = (r.wrong || []).map(function(k) { return (k + 1) + '번'; });
+      prItems.push({ icon: '📰', label: '비문학 · ' + (r.title || '') + ' ' + r.correct + '/' + r.total, kind: 'bullet',
+        text: '▪ 비문학 읽기 (' + (r.title || '') + '): ' + r.total + '문항 중 ' + r.correct + '문항 정답' + (w.length ? ' (확인할 문항: ' + w.join(', ') + ')' : ' — 모두 정답'), on: true });
+    });
+    // 문제집/채점
+    (window._quizzes || _quizzes || []).filter(function(q) { return q.studentId === sid && prNormDate(q.date) === date; }).forEach(function(q) {
+      const wc = {};
+      (q.items || []).forEach(function(it) { if (!it.isCorrect) { const c = it.category || '기타'; wc[c] = (wc[c] || 0) + 1; } });
+      const weak = Object.keys(wc).map(function(c) { return c + ' ' + wc[c] + '문항'; });
+      prItems.push({ icon: '📝', label: '문제 채점 · ' + (q.topic || '') + ' ' + q.correctCount + '/' + q.totalQuestions, kind: 'bullet',
+        text: '▪ 문제 풀이' + (q.topic ? ' (' + q.topic + ')' : '') + ': ' + q.totalQuestions + '문항 중 ' + q.correctCount + '문항 정답' + (weak.length ? ' (보완할 부분: ' + weak.join(', ') + ')' : ''), on: true });
+    });
+    // 어휘력
+    (window._vocabRecords || _vocabRecords || []).filter(function(v) { return v.studentId === sid && v.date === date && v.total && v.correct != null && v.resultLabel; }).forEach(function(v) {
+      prItems.push({ icon: '🔤', label: '어휘력 ' + v.correct + '/' + v.total, kind: 'bullet',
+        text: '▪ 어휘력 테스트: ' + v.total + '문항 중 ' + v.correct + '문항 정답 (' + v.score + '점), 수준 ' + v.oldLevel + ' → ' + v.newLevel + ' (' + v.resultLabel + ')', on: true });
+    });
+    if (!prItems.length) box.innerHTML = '<div style="color:#888; font-size:13px;">이 날짜에 기록된 활동이 없습니다.</div>';
+    else box.innerHTML = prItems.map(function(it, i) { return '<label style="display:flex; gap:8px; align-items:center; padding:6px 4px; border-bottom:1px solid #f0f0f0; cursor:pointer;"><input type="checkbox" ' + (it.on ? 'checked' : '') + ' onchange="prToggle(' + i + ',this.checked)"> <span>' + it.icon + ' ' + escapeHtml(it.label) + '</span></label>'; }).join('');
+    prBuild();
+  }
+  function prToggle(i, v) { prItems[i].on = v; prBuild(); }
+  function prBuild() {
+    const sid = document.getElementById('prStudent').value;
+    const date = document.getElementById('prDate').value;
+    const s = (_students || []).find(function(x) { return x.id === sid; });
+    const on = prItems.filter(function(i) { return i.on; });
+    if (!s || !on.length) { document.getElementById('prAct').value = ''; document.getElementById('prBody').value = ''; return; }
+    const dm = date.split('-');
+    const lines = on.filter(function(i) { return i.kind === 'line'; }).map(function(i) { return i.text; });
+    const bullets = on.filter(function(i) { return i.kind === 'bullet'; }).map(function(i) { return i.text; });
+    let act = '안녕하세요, 글답국어독서논술학원입니다.\n[' + s.name + ' 학생 ' + parseInt(dm[1], 10) + '월 ' + parseInt(dm[2], 10) + '일 학습 안내]\n';
+    if (lines.length) act += '\n' + lines.join('\n');
+    if (bullets.length) act += '\n\n' + bullets.join('\n');
+    document.getElementById('prAct').value = act;
+    const bodies = on.filter(function(i) { return i.body; }).map(function(i) { return '[' + i.title + ']\n' + i.body; });
+    document.getElementById('prBody').value = bodies.join('\n\n');
+  }
+  function prFillCmt() {
+    const c = [];
+    prItems.filter(function(i) { return i.on && i.comments; }).forEach(function(i) { i.comments.forEach(function(t) { c.push(t); }); });
+    if (!c.length) { document.getElementById('prMsg').textContent = '불러올 글 코멘트가 없습니다.'; return; }
+    document.getElementById('prSum').value = c.join('\n\n');
+  }
+  async function prCopy(which) {
+    const a = document.getElementById('prAct').value.trim();
+    const b = document.getElementById('prBody').value.trim();
+    const t = document.getElementById('prSum').value.trim();
+    let txt;
+    if (which === 'act') txt = a; else if (which === 'body') txt = b; else if (which === 'sum') txt = t;
+    else txt = [a, b, t ? '[선생님이 전하는 말씀]\n' + t : ''].filter(Boolean).join('\n\n');
+    if (!txt) { document.getElementById('prMsg').textContent = '복사할 내용이 없습니다.'; return; }
+    try { await navigator.clipboard.writeText(txt); document.getElementById('prMsg').textContent = '✅ 복사했습니다. 카톡에 붙여넣으세요.'; }
+    catch (e) { prompt('아래 내용을 복사하세요.', txt); }
+  }
 
   // ===== v8.73: 할 일 메모·체크 =====
   // 서버(geuldap_settings/todos)와 이 컴퓨터(gtodo)에 저장. 항목: {id, text, due, star, done, doneAt, createdAt}
