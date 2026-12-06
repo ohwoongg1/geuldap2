@@ -2499,7 +2499,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.21';
+  const APP_VERSION = 'v9.23';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2766,7 +2766,9 @@
     'v9.18 — [추가] 붙여넣기 등록 묶음 확장 — 종류: 문제집(문제집명·회차·지문·독해 N문제 중 M개 등)은 문제 채점 기록으로, 종류: 활동총평(---총평---)은 학부모 보고 메뉴의 총평으로 저장하고 등록 후 학부모 보고 열기 버튼 제공',
     'v9.19 — [개선] 학부모 보고 문구의 조사(을/를)를 책 제목 받침에 맞게 자동으로 붙임',
     'v9.20 — [개선] 학부모 보고 메뉴의 글 본문을 제목 → 이름 → 글 순서로 복사(기존 학부모 보고서와 같은 모양)',
-    'v9.21 — [추가] 학부모 보고 메뉴에서 잘못 올리거나 시험 삼아 올린 기록 삭제(독서·글쓰기·비문학·문제 채점·어휘력 각 줄의 휴지통, 저장된 총평 지우기) — 확인 후 삭제'
+    'v9.21 — [추가] 학부모 보고 메뉴에서 잘못 올리거나 시험 삼아 올린 기록 삭제(독서·글쓰기·비문학·문제 채점·어휘력 각 줄의 휴지통, 저장된 총평 지우기) — 확인 후 삭제',
+    'v9.22 — [추가] 학부모 보고 메뉴에 문해력 진단 결과도 모아 보여주고 삭제 가능',
+    'v9.23 — [수정] 학부모 보고 제목을 [이름 학생 학습 활동 안내]로 변경(날짜 문구 제거)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6173,6 +6175,11 @@ ${a.name}`;
     const key = sid + '|' + date;
     if (sv) document.getElementById('prSum').value = sv.text; else if (window._prKey !== key) document.getElementById('prSum').value = '';
     window._prKey = key;
+    // 문해력 진단
+    (s.literacyRecords || []).filter(function(v) { return prNormDate(v.date) === date && v.total && v.correct != null && v.resultLabel; }).forEach(function(v) {
+      prItems.push({ icon: '📖', label: '문해력 진단 ' + v.correct + '/' + v.total, kind: 'bullet',
+        text: '▪ 문해력 진단: ' + v.total + '문항 중 ' + v.correct + '문항 정답 (' + v.score + '점), 급수 ' + v.oldLevel + '급 → ' + v.newLevel + '급 (' + v.resultLabel + ')', del: { t: 'lit', id: v.id }, on: true });
+    });
     if (!prItems.length) box.innerHTML = '<div style="color:#888; font-size:13px;">이 날짜에 기록된 활동이 없습니다.</div>';
     else box.innerHTML = prItems.map(function(it, i) { return '<div style="display:flex; align-items:center; border-bottom:1px solid #f0f0f0;"><label style="display:flex; flex:1; gap:8px; align-items:center; padding:6px 4px; cursor:pointer;"><input type="checkbox" ' + (it.on ? 'checked' : '') + ' onchange="prToggle(' + i + ',this.checked)"> <span>' + it.icon + ' ' + escapeHtml(it.label) + '</span></label>' + (it.del ? '<button type="button" title="이 기록 삭제" onclick="prDel(' + i + ')" style="border:none; background:none; cursor:pointer; color:#c0392b; font-size:15px; padding:4px 8px;">🗑</button>' : '') + '</div>'; }).join('');
     prBuild();
@@ -6209,6 +6216,10 @@ ${a.name}`;
       } else if (it.del.t === 'lt' && s) {
         s.litTrain = (s.litTrain || []).filter(function(r) { return r.id !== id; });
         await ltPersist(s);
+      } else if (it.del.t === 'lit' && s) {
+        s.literacyRecords = (s.literacyRecords || []).filter(function(r) { return r.id !== id; });
+        localStorage.setItem('gs', JSON.stringify(_students));
+        if (fb()) await window._updateByFieldId('geuldap_students', s.id, { literacyRecords: s.literacyRecords }).catch(console.error);
       } else if (it.del.t === 'quiz') {
         window._quizzes = _quizzes.filter(function(x) { return x.id !== id; });
         localStorage.setItem('gq', JSON.stringify(_quizzes));
@@ -6246,7 +6257,7 @@ ${a.name}`;
     const dm = date.split('-');
     const lines = on.filter(function(i) { return i.kind === 'line'; }).map(function(i) { return i.text; });
     const bullets = on.filter(function(i) { return i.kind === 'bullet'; }).map(function(i) { return i.text; });
-    let act = '안녕하세요, 글답국어독서논술학원입니다.\n[' + s.name + ' 학생 ' + parseInt(dm[1], 10) + '월 ' + parseInt(dm[2], 10) + '일 학습 안내]\n';
+    let act = '안녕하세요, 글답국어독서논술학원입니다.\n[' + s.name + ' 학생 학습 활동 안내]\n';
     if (lines.length) act += '\n' + lines.join('\n');
     if (bullets.length) act += '\n\n' + bullets.join('\n');
     document.getElementById('prAct').value = act;
