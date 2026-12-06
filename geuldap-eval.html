@@ -2499,7 +2499,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.24';
+  const APP_VERSION = 'v9.25';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2769,7 +2769,8 @@
     'v9.21 — [추가] 학부모 보고 메뉴에서 잘못 올리거나 시험 삼아 올린 기록 삭제(독서·글쓰기·비문학·문제 채점·어휘력 각 줄의 휴지통, 저장된 총평 지우기) — 확인 후 삭제',
     'v9.22 — [추가] 학부모 보고 메뉴에 문해력 진단 결과도 모아 보여주고 삭제 가능',
     'v9.23 — [수정] 학부모 보고 제목을 [이름 학생 학습 활동 안내]로 변경(날짜 문구 제거)',
-    'v9.24 — [수정] 학부모 보고 제목에 날짜를 다시 넣음: [이름 학생 12월 6일 학습 활동 안내]'
+    'v9.24 — [수정] 학부모 보고 제목에 날짜를 다시 넣음: [이름 학생 12월 6일 학습 활동 안내]',
+    'v9.25 — [추가] 붙여넣기 등록에 종류: 요약(신문 사설·비문학 요약) 지원 — 출처·제목·---요약문--- 으로 등록하면 글 기록(구분 요약)으로 저장되고 학부모 보고에는 "요약하기" 문구로 나옴(독서 기록에는 쌓이지 않음)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6144,8 +6145,8 @@ ${a.name}`;
     const writes = (window._records || _records || []).filter(function(r) { return r.studentId === sid && prNormDate(r.date) === date && !r.readingOnly; });
     writes.forEach(function(r) {
       const done = (r.completionStatus || '완성') === '완성';
-      prItems.push({ icon: '✍️', label: '글쓰기 · ' + (r.title || r.topic || '제목 없음'), kind: 'line',
-        text: '글쓰기 시간에는 「' + (r.title || r.topic || '제목 없음') + '」' + (r.type ? ' (' + r.type + ')' : '') + (done ? ' 글을 완성했습니다.' : ' 글을 쓰는 중입니다.'),
+      prItems.push({ icon: '✍️', label: (r.type === '요약' ? '요약 · ' : '글쓰기 · ') + (r.title || r.topic || '제목 없음'), kind: 'line',
+        text: r.type === '요약' ? '요약하기 시간에는 「' + (r.title || r.source || '제목 없음') + '」' + (r.source && r.source !== r.title ? ' (' + r.source + ')' : '') + (done ? ' 글을 읽고 요약을 완성했습니다.' : ' 글을 요약하는 중입니다.') : '글쓰기 시간에는 「' + (r.title || r.topic || '제목 없음') + '」' + (r.type ? ' (' + r.type + ')' : '') + (done ? ' 글을 완성했습니다.' : ' 글을 쓰는 중입니다.'),
         body: r.correctedContent || r.content || '', title: r.title || r.topic || '', studentName: r.studentName || s.name, comments: (r.parentComments || []).filter(function(c) { return c.checked && c.text; }).map(function(c) { return c.text; }), del: { t: 'write', id: r.id }, on: true });
     });
     // 비문학
@@ -12207,22 +12208,22 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
   }
 
   // ===== v9.10: 📥 붙여넣기 등록 — Claude가 읽어 준 글 묶음(학생·날짜·구분·제목·본문)을 한 번에 등록하고 학부모 보고서까지 =====
-  const PASTE_TYPES = ['독후감', '주제글쓰기', '논술', '수행평가', '자유글쓰기', '독서기록', '문제집', '활동총평'];
+  const PASTE_TYPES = ['독후감', '주제글쓰기', '논술', '수행평가', '자유글쓰기', '요약', '독서기록', '문제집', '활동총평'];
   function pasteIsRead(it) { return it.type === '독서기록'; }
   function pasteIsQuiz(it) { return it.type === '문제집'; }
   function pasteIsSum(it) { return it.type === '활동총평'; }
   function pasteHasContent(it) { return pasteIsRead(it) ? !!it.topic : pasteIsQuiz(it) ? (it.parts && it.parts.length > 0) : pasteIsSum(it) ? !!it.summary : !!it.body; }
   let _pasteItems = [];
   function pasteCopyHelp() {
-    const t = '이 학생 글 최종본을 글답 앱에 붙여넣을 형식으로도 만들어 주세요. 학생이 여러 명이면 학생마다 아래 모양으로 만들고, 학생 사이에는 ===== 한 줄을 넣어 주세요.\n\n학생: 이름\n날짜: YYYY-MM-DD\n구분: 독후감 / 주제글쓰기 / 논술 / 수행평가 / 자유글쓰기 중 하나\n도서: 책 제목(독후감일 때만)\n제목: 글 제목\n코멘트: 학부모께 보낼 멘트\n본문:\n(단락은 빈 줄로 나눈 최종 글)\n\n코멘트는 글의 특징을 구체적으로 한두 가지 짚어서 2~3문장으로, 과장 없이 담임 선생님 말투(~했습니다, 끝에 ~~)로 써 주세요.';
+    const t = '이 학생 글 최종본을 글답 앱에 붙여넣을 형식으로도 만들어 주세요. 학생이 여러 명이면 학생마다 아래 모양으로 만들고, 학생 사이에는 ===== 한 줄을 넣어 주세요.\n\n학생: 이름\n날짜: YYYY-MM-DD\n구분: 독후감 / 주제글쓰기 / 논술 / 수행평가 / 자유글쓰기 / 요약(신문 사설·비문학 요약) 중 하나\n출처: 신문명·사설 제목(요약일 때만)\n도서: 책 제목(독후감일 때만)\n제목: 글 제목\n코멘트: 학부모께 보낼 멘트\n본문:\n(단락은 빈 줄로 나눈 최종 글)\n\n코멘트는 글의 특징을 구체적으로 한두 가지 짚어서 2~3문장으로, 과장 없이 담임 선생님 말투(~했습니다, 끝에 ~~)로 써 주세요.';
     const m = document.getElementById('pasteHelpMsg');
     try { navigator.clipboard.writeText(t).then(function() { if (m) { m.textContent = '✅ 복사됐어요. Claude 채팅에 붙여 넣으세요.'; m.style.color = '#1a7f37'; } }, function() { if (m) { m.textContent = '자동 복사가 안 돼요.'; m.style.color = '#c0392b'; } }); } catch (e) {}
   }
   function pasteParse(raw) {
     const t = String(raw || '').replace(/\r\n?/g, '\n').replace(/```[a-zA-Z]*/g, '');
     const blocks = []; let cur = null, mode = '';
-    const start = function() { cur = { name: '', date: '', type: '', topic: '', genre: '', title: '', body: '', comment: '', status: '', wbName: '', wbRound: '', wbPassage: '', parts: [], summary: '', _b: [], _c: [], _s: [], _a: [] }; blocks.push(cur); mode = ''; };
-    const FIELD = /^[ \t\-•·*]*(학생|이름|날짜|일자|구분|종류|글종류|문제집명|교재|교재명|회차|지문|독해|어법어휘|어법·어휘|어법|어휘|문법|비문학|책제목|도서명|책이름|도서|책|제목|장르|저자|지은이|글쓴이|출판사|출판|본문|코멘트|멘트|완결|완성|상태)[ \t]*[:：][ \t]*(.*)$/;
+    const start = function() { cur = { name: '', date: '', type: '', topic: '', genre: '', title: '', source: '', body: '', comment: '', status: '', wbName: '', wbRound: '', wbPassage: '', parts: [], summary: '', _b: [], _c: [], _s: [], _a: [] }; blocks.push(cur); mode = ''; };
+    const FIELD = /^[ \t\-•·*]*(학생|이름|날짜|일자|구분|종류|글종류|문제집명|교재|교재명|회차|지문|독해|어법어휘|어법·어휘|어법|어휘|문법|비문학|책제목|도서명|책이름|도서|책|제목|출처|장르|저자|지은이|글쓴이|출판사|출판|본문|코멘트|멘트|완결|완성|상태)[ \t]*[:：][ \t]*(.*)$/;
     const DECOR = /^[ \t]*[=\-─━*#~\[<【]+[ \t]*([^\n:：=\-─━*#~\[\]<>【】]*?)[ \t]*[=\-─━*#~\]>】]+[ \t]*$/;
     t.split('\n').forEach(function(ln) {
       const dm = ln.match(DECOR);
@@ -12230,7 +12231,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
         const lab = dm[1].replace(/\s+/g, '');
         if (!lab) { if (/^[ \t]*={3,}[ \t]*$/.test(ln)) { cur = null; mode = ''; } else if (mode === 'body') { /* 본문 안의 구분선은 무시 */ } return; }
         if (/글답묶음/.test(lab) && !/끝|종료/.test(lab)) { start(); return; }
-        if (/^(본문|글|글내용|원문)$/.test(lab)) { if (!cur) start(); mode = 'body'; return; }
+        if (/^(본문|글|글내용|원문|요약문|요약내용)$/.test(lab)) { if (!cur) start(); mode = 'body'; return; }
         if (/^(코멘트|멘트|학부모멘트|학부모코멘트)$/.test(lab)) { if (!cur) start(); mode = 'cmt'; return; }
         if (/^(활동|활동내용|오늘활동)$/.test(lab)) { if (!cur) start(); mode = 'act'; return; }
         if (/^(총평|활동총평|종합)$/.test(lab)) { if (!cur) start(); mode = 'sum'; return; }
@@ -12248,6 +12249,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
         else if (k === '도서' || k === '책' || k === '책제목' || k === '도서명' || k === '책이름') cur.topic = v;
         else if (k === '저자' || k === '지은이' || k === '글쓴이' || k === '출판사' || k === '출판') { /* 참고 정보라 저장하지 않음 */ }
         else if (k === '제목') cur.title = v.replace(/^["'“‘]|["'”’]$/g, '');
+        else if (k === '출처') cur.source = v;
         else if (k === '장르') cur.genre = v;
         else if (k === '완결' || k === '완성' || k === '상태') cur.status = v;
         else if (k === '문제집명' || k === '교재' || k === '교재명') cur.wbName = v;
@@ -12288,7 +12290,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
       const cands = active.filter(function(s) { return s.name.replace(/\s+/g, '') === it.name; });
       it.cands = cands; it.sid = cands.length === 1 ? cands[0].id : '';
       const dt = pasteDate(it.date); it.dateStr = dt.str; it.dateOk = dt.ok;
-      it.type = /문제집|문제/.test(it.type) ? '문제집' : /총평/.test(it.type) ? '활동총평' : /독서/.test(it.type) ? '독서기록' : (PASTE_TYPES.indexOf(it.type) >= 0 ? it.type : (it.type ? '자유글쓰기' : ((!it.body && (it.topic || it.title)) ? '독서기록' : '독후감')));
+      it.type = /요약|사설/.test(it.type) ? '요약' : /문제집|문제/.test(it.type) ? '문제집' : /총평/.test(it.type) ? '활동총평' : /독서/.test(it.type) ? '독서기록' : (PASTE_TYPES.indexOf(it.type) >= 0 ? it.type : (it.type ? '자유글쓰기' : ((!it.body && (it.topic || it.title)) ? '독서기록' : '독후감')));
       it.readStatus = /읽는|읽고|중$|진행|미/.test(it.statusRaw || '') ? '읽는 중' : '완독';
       if (it.type === '독서기록' && !it.topic) it.topic = it.title;
       if (it.type === '문제집') it.title = (it.wbName || it.topic || '문제집') + (it.wbRound ? ' ' + it.wbRound : '');
@@ -12375,8 +12377,8 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
           try { await syncReadingFromRecord(rec); } catch (e) { console.error(e); }
           readCount++; continue;
         }
-        const r = { id: String(Date.now() + i), studentId: stu.id, studentName: stu.name, grade: stu.grade, type: it.type, topic: it.topic || '',
-          genre: it.genre || '', title: it.title || it.topic || '(제목 없음)', date: it.dateStr, content: it.body, correctedContent: it.formatted, noEval: true, completionStatus: it.status || '완성',
+        const r = { id: String(Date.now() + i), studentId: stu.id, studentName: stu.name, grade: stu.grade, type: it.type, topic: it.type === '요약' ? '' : (it.topic || ''), source: it.source || '',
+          genre: it.genre || '', title: it.title || it.topic || it.source || '(제목 없음)', date: it.dateStr, content: it.body, correctedContent: it.formatted, noEval: true, completionStatus: it.status || '완성',
           scores: {}, totalScore: 0, summary: '', strengths: [], improvements: [], encouragement: '', compare: '', nextGoal: '', parentComments: it.comment ? [{ text: it.comment, checked: true }] : [], photoUrls: [] };
         _records.push(r);
         localStorage.setItem('gr', JSON.stringify(_records));
