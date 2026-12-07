@@ -1524,7 +1524,7 @@
     <div style="font-weight:700; margin:10px 0 4px;">② 글 본문 <span style="font-weight:400; color:#888; font-size:12px;">(체크한 글쓰기가 있을 때)</span></div>
     <textarea id="prBody" style="width:100%; height:160px; font-size:13px; line-height:1.7; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
     <div style="font-weight:700; margin:10px 0 4px;">③ 총평 <span style="font-weight:400; color:#888; font-size:12px;">(Claude가 써 준 총평을 붙여넣거나 직접 작성)</span></div>
-    <textarea id="prSum" placeholder="선생님이 전하는 말씀" style="width:100%; height:120px; font-size:13px; line-height:1.7; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
+    <textarea id="prSum" placeholder="학부모님께 드리는 말씀" style="width:100%; height:120px; font-size:13px; line-height:1.7; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
       <button class="btn btn-secondary" onclick="prCopy('act')">📋 활동 안내</button>
       <button class="btn btn-secondary" onclick="prCopy('body')">📋 글 본문</button>
@@ -2499,7 +2499,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.25';
+  const APP_VERSION = 'v9.26';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2770,7 +2770,8 @@
     'v9.22 — [추가] 학부모 보고 메뉴에 문해력 진단 결과도 모아 보여주고 삭제 가능',
     'v9.23 — [수정] 학부모 보고 제목을 [이름 학생 학습 활동 안내]로 변경(날짜 문구 제거)',
     'v9.24 — [수정] 학부모 보고 제목에 날짜를 다시 넣음: [이름 학생 12월 6일 학습 활동 안내]',
-    'v9.25 — [추가] 붙여넣기 등록에 종류: 요약(신문 사설·비문학 요약) 지원 — 출처·제목·---요약문--- 으로 등록하면 글 기록(구분 요약)으로 저장되고 학부모 보고에는 "요약하기" 문구로 나옴(독서 기록에는 쌓이지 않음)'
+    'v9.25 — [추가] 붙여넣기 등록에 종류: 요약(신문 사설·비문학 요약) 지원 — 출처·제목·---요약문--- 으로 등록하면 글 기록(구분 요약)으로 저장되고 학부모 보고에는 "요약하기" 문구로 나옴(독서 기록에는 쌓이지 않음)',
+    'v9.26 — [수정] 학부모 보고의 코멘트·총평 제목을 [학부모님께 드리는 말씀]으로 변경(예전 문구가 들어 있는 보고서도 그대로 나눠 복사됨)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6278,7 +6279,7 @@ ${a.name}`;
     const t = document.getElementById('prSum').value.trim();
     let txt;
     if (which === 'act') txt = a; else if (which === 'body') txt = b; else if (which === 'sum') txt = t;
-    else txt = [a, b, t ? '[선생님이 전하는 말씀]\n' + t : ''].filter(Boolean).join('\n\n');
+    else txt = [a, b, t ? '[학부모님께 드리는 말씀]\n' + t : ''].filter(Boolean).join('\n\n');
     if (!txt) { document.getElementById('prMsg').textContent = '복사할 내용이 없습니다.'; return; }
     try { await navigator.clipboard.writeText(txt); document.getElementById('prMsg').textContent = '✅ 복사했습니다. 카톡에 붙여넣으세요.'; }
     catch (e) { prompt('아래 내용을 복사하세요.', txt); }
@@ -12557,7 +12558,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     const titleBlock = title ? `\n\n제목: ${title}\n\n${studentName}` : '';
     const body = formatStudentTextForKakao(source.correctedContent || source.content) || '(저장된 원문이 없습니다)';
     const checked = (source.parentComments || []).filter(c => c.checked).map(c => c.text);
-    const commentsBlock = checked.length ? `\n\n[선생님이 전하는 말씀]\n${checked.length === 1 ? checked[0] : checked.map(t=>'- '+t).join('\n')}` : '';
+    const commentsBlock = checked.length ? `\n\n[학부모님께 드리는 말씀]\n${checked.length === 1 ? checked[0] : checked.map(t=>'- '+t).join('\n')}` : '';
     return `${greeting}${titleBlock}\n\n${body}${commentsBlock}`;
   }
 
@@ -12730,13 +12731,16 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
   }
 
   // "[선생님이 전하는 말씀]" 표시를 기준으로 위(인사말+글)와 아래(코멘트, 표시 문구는 제외)를 나눈다.
-  const PARENT_COMMENTS_MARKER = '[선생님이 전하는 말씀]';
+  const PARENT_COMMENTS_MARKER = '[학부모님께 드리는 말씀]';
+  const PARENT_COMMENTS_MARKER_OLD = '[선생님이 전하는 말씀]'; // 예전 문구도 계속 알아본다
   function splitParentReportSections(text) {
-    const idx = text.indexOf(PARENT_COMMENTS_MARKER);
+    let mk = PARENT_COMMENTS_MARKER;
+    let idx = text.indexOf(mk);
+    if (idx === -1) { mk = PARENT_COMMENTS_MARKER_OLD; idx = text.indexOf(mk); }
     if (idx === -1) return { top: text.trim(), bottom: '' };
     return {
       top: text.slice(0, idx).trim(),
-      bottom: text.slice(idx + PARENT_COMMENTS_MARKER.length).trim(),
+      bottom: text.slice(idx + mk.length).trim(),
     };
   }
 
