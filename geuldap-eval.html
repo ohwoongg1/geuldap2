@@ -801,6 +801,13 @@
       <div class="card-title">학생 선택</div>
       <div class="student-grid" id="readingStudentGrid"></div>
     </div>
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="mergeDuplicateReadings()">🧹 같은 책 중복 정리</button>
+        <span style="font-size:12px; color:#888;">한 학생이 같은 책을 여러 번 기록했으면 한 번으로 합칩니다(완독 > 읽는 중 순으로 남김).</span>
+      </div>
+      <div id="readingMergeMsg" style="font-size:13px; margin-top:8px;"></div>
+    </div>
     <div class="card" id="readingDetailSection" style="display:none;">
       <div class="card-title" id="readingDetailTitle">독서 기록</div>
       <div style="font-size:12px; color:#888; margin-bottom:14px;">"글 업로드 · 평가"에서 참고 도서/주제와 장르를 적고 저장하면 여기 자동으로 쌓여요. 따로 입력할 필요 없어요.</div>
@@ -2499,7 +2506,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.26';
+  const APP_VERSION = 'v9.27';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2771,7 +2778,8 @@
     'v9.23 — [수정] 학부모 보고 제목을 [이름 학생 학습 활동 안내]로 변경(날짜 문구 제거)',
     'v9.24 — [수정] 학부모 보고 제목에 날짜를 다시 넣음: [이름 학생 12월 6일 학습 활동 안내]',
     'v9.25 — [추가] 붙여넣기 등록에 종류: 요약(신문 사설·비문학 요약) 지원 — 출처·제목·---요약문--- 으로 등록하면 글 기록(구분 요약)으로 저장되고 학부모 보고에는 "요약하기" 문구로 나옴(독서 기록에는 쌓이지 않음)',
-    'v9.26 — [수정] 학부모 보고의 코멘트·총평 제목을 [학부모님께 드리는 말씀]으로 변경(예전 문구가 들어 있는 보고서도 그대로 나눠 복사됨)'
+    'v9.26 — [수정] 학부모 보고의 코멘트·총평 제목을 [학부모님께 드리는 말씀]으로 변경(예전 문구가 들어 있는 보고서도 그대로 나눠 복사됨)',
+    'v9.27 — [추가] 독서 기록의 같은 책 중복 정리 버튼(한 학생이 같은 책을 여러 번 기록했으면 한 번으로 통일, 완독 우선) + 앞으로는 같은 책이 새로 등록돼도 중복으로 쌓이지 않음'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6677,6 +6685,7 @@ ${a.name}`;
   }
 
   function showReadings(id) {
+    window._readingSelId = id;
     const s = _students.find(x=>x.id===id);
     if (!s) return;
     const recs = window._readings.filter(r=>r.studentId===id).sort((a,b)=> a.date>b.date ? -1 : 1);
@@ -12931,6 +12940,44 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
 
   // 글쓰기 평가 저장 시, "참고 도서/주제"에 책 제목이 적혀 있으면 독서 기록에도 자동으로 반영한다.
   // 같은 평가 기록을 수정하면 연결된 독서 기록도 함께 갱신되고, 책 제목을 지우면 연결된 기록도 함께 삭제된다.
+  function readingKey(t) { return String(t || '').toLowerCase().replace(/[\s『』「」<>《》"'“”‘’.,!?:;·~\-_()\[\]]/g, ''); }
+  function readingRank(r) { return r.status === '완독' ? 2 : (r.status === '읽는 중' ? 1 : 0); }
+  function readingGroups() {
+    const g = {};
+    (window._readings || []).forEach(function(r) { const k = r.studentId + '|' + readingKey(r.title); if (readingKey(r.title)) (g[k] = g[k] || []).push(r); });
+    return Object.keys(g).map(function(k) { return g[k]; }).filter(function(a) { return a.length > 1; });
+  }
+  async function mergeDuplicateReadings() {
+    const msg = document.getElementById('readingMergeMsg');
+    const groups = readingGroups();
+    if (!groups.length) { msg.style.color = '#2f855a'; msg.textContent = '✅ 같은 책이 중복된 기록이 없습니다.'; return; }
+    const lines = groups.map(function(a) { return '· ' + (a[0].studentName || '') + ' — ' + a[0].title + ' (' + a.length + '건 → 1건)'; });
+    if (!confirm('같은 책이 여러 번 기록된 ' + groups.length + '건을 한 번으로 합칩니다.\n\n' + lines.slice(0, 15).join('\n') + (lines.length > 15 ? '\n… 외 ' + (lines.length - 15) + '건' : '') + '\n\n완독 > 읽는 중 순으로 남기고 나머지는 삭제합니다. 계속할까요?')) return;
+    const fb = function() { return window._fbWriteReady && window._fbWriteReady(); };
+    let removed = 0;
+    for (const a of groups) {
+      a.sort(function(x, y) { const d = readingRank(y) - readingRank(x); if (d) return d; return String(prNormDate(x.date)).localeCompare(String(prNormDate(y.date))); });
+      const keep = a[0];
+      const gen = a.map(function(r) { return r.genre; }).find(function(x) { return x && x !== '기타'; });
+      if (gen && (!keep.genre || keep.genre === '기타')) keep.genre = gen;
+      for (let i = 1; i < a.length; i++) {
+        const r = a[i];
+        window._readings = window._readings.filter(function(x) { return x.id !== r.id; });
+        if (fb()) { try { await window._deleteByFieldId('geuldap_readings', r.id); } catch (e) { console.error(e); } }
+        const rec = (window._records || []).find(function(x) { return x.id === r.recordId && x.readingOnly; });
+        if (rec) {
+          window._records = window._records.filter(function(x) { return x.id !== rec.id; });
+          if (fb()) { try { await window._deleteByFieldId('geuldap_records', rec.id); } catch (e) { console.error(e); } }
+        }
+        removed++;
+      }
+      if (fb()) { try { await window._updateByFieldId('geuldap_readings', keep.id, keep); } catch (e) { console.error(e); } }
+    }
+    localStorage.setItem('grd', JSON.stringify(window._readings));
+    localStorage.setItem('gr', JSON.stringify(window._records));
+    msg.style.color = '#2f855a'; msg.textContent = '✅ 중복 ' + removed + '건을 정리했습니다.';
+    if (window._readingSelId) showReadings(window._readingSelId);
+  }
   async function syncReadingFromRecord(record) {
     const existingIdx = window._readings.findIndex(rd => rd.recordId === record.id);
     if (!record.topic || !record.topic.trim()) {
@@ -12952,6 +12999,16 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
       date: record.date,
       status: record.readStatus || ''
     };
+    if (existingIdx === -1) {
+      const dup = window._readings.find(function(rd) { return rd.studentId === record.studentId && readingKey(rd.title) === readingKey(entry.title); });
+      if (dup) {
+        if (readingRank(entry) > readingRank(dup)) { dup.status = entry.status; dup.date = entry.date; }
+        if ((!dup.genre || dup.genre === '기타') && entry.genre && entry.genre !== '기타') dup.genre = entry.genre;
+        localStorage.setItem('grd', JSON.stringify(window._readings));
+        if (window._fbReady) { try { await window._updateByFieldId('geuldap_readings', dup.id, dup); } catch (e) { console.error(e); } }
+        return;
+      }
+    }
     if (existingIdx > -1) window._readings[existingIdx] = entry; else window._readings.push(entry);
     localStorage.setItem('grd', JSON.stringify(window._readings));
     if (window._fbReady) {
