@@ -806,7 +806,7 @@
         <button class="btn btn-secondary btn-sm" onclick="mergeDuplicateReadings()">🧹 같은 책 중복 정리</button>
         <span style="font-size:12px; color:#888;">한 학생이 같은 책을 여러 번 기록했으면 한 번으로 합칩니다(가장 나중에 기록한 것을 남김).</span>
       </div>
-      <div id="readingMergeMsg" style="font-size:13px; margin-top:8px;"></div>
+      <div id="readingMergeMsg" style="font-size:14px; font-weight:600; margin-top:10px; padding:10px 12px; border-radius:8px; background:#f5f5f5; color:#666;">확인 중…</div>
     </div>
     <div class="card" id="readingDetailSection" style="display:none;">
       <div class="card-title" id="readingDetailTitle">독서 기록</div>
@@ -2506,7 +2506,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.29';
+  const APP_VERSION = 'v9.30';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2781,7 +2781,8 @@
     'v9.26 — [수정] 학부모 보고의 코멘트·총평 제목을 [학부모님께 드리는 말씀]으로 변경(예전 문구가 들어 있는 보고서도 그대로 나눠 복사됨)',
     'v9.27 — [추가] 독서 기록의 같은 책 중복 정리 버튼(한 학생이 같은 책을 여러 번 기록했으면 한 번으로 통일, 완독 우선) + 앞으로는 같은 책이 새로 등록돼도 중복으로 쌓이지 않음',
     'v9.28 — [수정] 같은 책 중복 정리 시 완독 우선이 아니라 가장 나중에 기록한 것을 남김(새로 등록될 때도 마지막 기록 기준)',
-    'v9.29 — [추가] 독서 기록 목록에서 책마다 상태(읽는 중/완독/상태 없음)를 바로 바꿀 수 있는 선택 칸'
+    'v9.29 — [추가] 독서 기록 목록에서 책마다 상태(읽는 중/완독/상태 없음)를 바로 바꿀 수 있는 선택 칸',
+    'v9.30 — [개선] 같은 책 중복 정리의 결과가 눈에 보이게 — 탭을 열면 중복 건수를 미리 알려 주고, 정리 후 완료 메시지와 알림을 띄우며 학생별 책 수도 즉시 갱신'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6093,7 +6094,7 @@ ${a.name}`;
     if (tab==='upload') renderUploadStudents();
     if (tab==='quiz') renderQuizStudents();
     if (tab==='records') renderRecordStudents();
-    if (tab==='reading') renderReadingStudents();
+    if (tab==='reading') { renderReadingStudents(); readingMergeStatus(); }
     if (tab==='attendance') { loadAttendanceForDate(document.getElementById('attDate').value || todayLocalDateStr()); renderHolidayManager(); }
     if (tab==='leads') { renderLeads(); loadFreeTestLeads(); }
     if (tab==='timetable') renderTimetable();
@@ -12967,10 +12968,17 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     (window._readings || []).forEach(function(r) { const k = r.studentId + '|' + readingKey(r.title); if (readingKey(r.title)) (g[k] = g[k] || []).push(r); });
     return Object.keys(g).map(function(k) { return g[k]; }).filter(function(a) { return a.length > 1; });
   }
+  function readingMergeStatus(doneMsg) {
+    const msg = document.getElementById('readingMergeMsg'); if (!msg) return;
+    const n = readingGroups().length;
+    if (doneMsg) { msg.style.background = '#e6f6ea'; msg.style.color = '#1a7f37'; msg.textContent = doneMsg + (n ? ' (아직 중복 ' + n + '건 남음)' : ' — 지금은 중복이 없습니다.'); return; }
+    if (n) { msg.style.background = '#fff4e0'; msg.style.color = '#b8860b'; msg.textContent = '🔎 같은 책이 중복된 기록이 ' + n + '건 있습니다. 위 버튼을 눌러 정리하세요.'; }
+    else { msg.style.background = '#e6f6ea'; msg.style.color = '#1a7f37'; msg.textContent = '✅ 같은 책이 중복된 기록이 없습니다.'; }
+  }
   async function mergeDuplicateReadings() {
     const msg = document.getElementById('readingMergeMsg');
     const groups = readingGroups();
-    if (!groups.length) { msg.style.color = '#2f855a'; msg.textContent = '✅ 같은 책이 중복된 기록이 없습니다.'; return; }
+    if (!groups.length) { readingMergeStatus(); alert('같은 책이 중복된 기록이 없습니다.'); return; }
     const lines = groups.map(function(a) { return '· ' + (a[0].studentName || '') + ' — ' + a[0].title + ' (' + a.length + '건 → 1건)'; });
     if (!confirm('같은 책이 여러 번 기록된 ' + groups.length + '건을 한 번으로 합칩니다.\n\n' + lines.slice(0, 15).join('\n') + (lines.length > 15 ? '\n… 외 ' + (lines.length - 15) + '건' : '') + '\n\n가장 나중에 기록한 것만 남기고 나머지는 삭제합니다. 계속할까요?')) return;
     const fb = function() { return window._fbWriteReady && window._fbWriteReady(); };
@@ -12995,8 +13003,10 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     }
     localStorage.setItem('grd', JSON.stringify(window._readings));
     localStorage.setItem('gr', JSON.stringify(window._records));
-    msg.style.color = '#2f855a'; msg.textContent = '✅ 중복 ' + removed + '건을 정리했습니다.';
     if (window._readingSelId) showReadings(window._readingSelId);
+    renderReadingStudents();
+    readingMergeStatus('✅ 정리 완료: 같은 책 ' + removed + '건을 삭제했습니다.');
+    alert('정리 완료: 같은 책 ' + removed + '건을 삭제했습니다.');
   }
   async function syncReadingFromRecord(record) {
     const existingIdx = window._readings.findIndex(rd => rd.recordId === record.id);
