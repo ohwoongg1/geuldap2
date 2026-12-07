@@ -2506,7 +2506,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.31';
+  const APP_VERSION = 'v9.32';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2783,7 +2783,8 @@
     'v9.28 — [수정] 같은 책 중복 정리 시 완독 우선이 아니라 가장 나중에 기록한 것을 남김(새로 등록될 때도 마지막 기록 기준)',
     'v9.29 — [추가] 독서 기록 목록에서 책마다 상태(읽는 중/완독/상태 없음)를 바로 바꿀 수 있는 선택 칸',
     'v9.30 — [개선] 같은 책 중복 정리의 결과가 눈에 보이게 — 탭을 열면 중복 건수를 미리 알려 주고, 정리 후 완료 메시지와 알림을 띄우며 학생별 책 수도 즉시 갱신',
-    'v9.31 — [수정] 독서 기록 목록을 날짜 순(최근 기록이 위)으로 정확히 정렬 — 예전에는 글자 순서로 비교해 12월 10일이 12월 6일보다 아래로 가는 문제가 있었음'
+    'v9.31 — [수정] 독서 기록 목록을 날짜 순(최근 기록이 위)으로 정확히 정렬 — 예전에는 글자 순서로 비교해 12월 10일이 12월 6일보다 아래로 가는 문제가 있었음',
+    'v9.32 — [개선] 학부모 보고 메뉴 — 학생·날짜만 골라도 "N월 N일 수업 활동 내용입니다." 안내문이 바로 나오고, 그날 기록이 없으면 이 학생의 기록이 있는 날짜를 눌러 갈 수 있게 표시'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6195,8 +6196,12 @@ ${a.name}`;
       prItems.push({ icon: '📖', label: '문해력 진단 ' + v.correct + '/' + v.total, kind: 'bullet',
         text: '▪ 문해력 진단: ' + v.total + '문항 중 ' + v.correct + '문항 정답 (' + v.score + '점), 급수 ' + v.oldLevel + '급 → ' + v.newLevel + '급 (' + v.resultLabel + ')', del: { t: 'lit', id: v.id }, on: true });
     });
-    if (!prItems.length) box.innerHTML = '<div style="color:#888; font-size:13px;">이 날짜에 기록된 활동이 없습니다.</div>';
-    else box.innerHTML = prItems.map(function(it, i) { return '<div style="display:flex; align-items:center; border-bottom:1px solid #f0f0f0;"><label style="display:flex; flex:1; gap:8px; align-items:center; padding:6px 4px; cursor:pointer;"><input type="checkbox" ' + (it.on ? 'checked' : '') + ' onchange="prToggle(' + i + ',this.checked)"> <span>' + it.icon + ' ' + escapeHtml(it.label) + '</span></label>' + (it.del ? '<button type="button" title="이 기록 삭제" onclick="prDel(' + i + ')" style="border:none; background:none; cursor:pointer; color:#c0392b; font-size:15px; padding:4px 8px;">🗑</button>' : '') + '</div>'; }).join('');
+    if (!prItems.length) {
+      const ds = prAllDates(s).slice(0, 8);
+      box.innerHTML = '<div style="color:#888; font-size:13px; margin-bottom:6px;">이 날짜에 기록된 활동이 없습니다.</div>' +
+        (ds.length ? '<div style="font-size:12px; color:#666; margin-bottom:4px;">이 학생의 기록이 있는 날짜:</div><div style="display:flex; flex-wrap:wrap; gap:6px;">' + ds.map(function(d) { const p = d.split('-'); return '<button type="button" class="btn btn-secondary btn-sm" onclick="prSetDate(\'' + d + '\')">' + parseInt(p[1], 10) + '/' + parseInt(p[2], 10) + '</button>'; }).join('') + '</div>' : '<div style="font-size:12px; color:#888;">이 학생은 아직 기록이 없습니다.</div>');
+    }
+    if (prItems.length) box.innerHTML = prItems.map(function(it, i) { return '<div style="display:flex; align-items:center; border-bottom:1px solid #f0f0f0;"><label style="display:flex; flex:1; gap:8px; align-items:center; padding:6px 4px; cursor:pointer;"><input type="checkbox" ' + (it.on ? 'checked' : '') + ' onchange="prToggle(' + i + ',this.checked)"> <span>' + it.icon + ' ' + escapeHtml(it.label) + '</span></label>' + (it.del ? '<button type="button" title="이 기록 삭제" onclick="prDel(' + i + ')" style="border:none; background:none; cursor:pointer; color:#c0392b; font-size:15px; padding:4px 8px;">🗑</button>' : '') + '</div>'; }).join('');
     prBuild();
   }
   async function prDel(i) {
@@ -6262,17 +6267,30 @@ ${a.name}`;
       document.getElementById('prMsg').textContent = '🗑 저장된 총평을 삭제했어요.';
     }
   }
+  function prAllDates(s) {
+    const set = {};
+    const add = function(d) { const n = prNormDate(d); if (n) set[n] = 1; };
+    (window._attendance || []).forEach(function(a) { if (a.studentId === s.id && (a.checkInTime || a.checkOutTime)) add(a.date); });
+    (window._readings || []).forEach(function(r) { if (r.studentId === s.id) add(r.date); });
+    (window._records || []).forEach(function(r) { if (r.studentId === s.id && !r.readingOnly) add(r.date); });
+    (s.litTrain || []).forEach(function(r) { if (r.total) add(r.date); });
+    (window._quizzes || []).forEach(function(q) { if (q.studentId === s.id) add(q.date); });
+    (window._vocabRecords || []).forEach(function(v) { if (v.studentId === s.id) add(v.date); });
+    (s.literacyRecords || []).forEach(function(v) { add(v.date); });
+    return Object.keys(set).sort().reverse();
+  }
+  function prSetDate(d) { document.getElementById('prDate').value = d; prLoad(); }
   function prToggle(i, v) { prItems[i].on = v; prBuild(); }
   function prBuild() {
     const sid = document.getElementById('prStudent').value;
     const date = document.getElementById('prDate').value;
     const s = (_students || []).find(function(x) { return x.id === sid; });
     const on = prItems.filter(function(i) { return i.on; });
-    if (!s || !on.length) { document.getElementById('prAct').value = ''; document.getElementById('prBody').value = ''; return; }
+    if (!s || !date) { document.getElementById('prAct').value = ''; document.getElementById('prBody').value = ''; return; }
     const dm = date.split('-');
     const lines = on.filter(function(i) { return i.kind === 'line'; }).map(function(i) { return i.text; });
     const bullets = on.filter(function(i) { return i.kind === 'bullet'; }).map(function(i) { return i.text; });
-    let act = '안녕하세요, 글답국어독서논술학원입니다.\n[' + s.name + ' 학생 ' + parseInt(dm[1], 10) + '월 ' + parseInt(dm[2], 10) + '일 학습 활동 안내]\n';
+    let act = '안녕하세요, 글답국어독서논술학원입니다.\n[' + s.name + ' 학생 ' + parseInt(dm[1], 10) + '월 ' + parseInt(dm[2], 10) + '일 학습 활동 안내]\n' + parseInt(dm[1], 10) + '월 ' + parseInt(dm[2], 10) + '일 수업 활동 내용입니다.\n';
     if (lines.length) act += '\n' + lines.join('\n');
     if (bullets.length) act += '\n\n' + bullets.join('\n');
     document.getElementById('prAct').value = act;
