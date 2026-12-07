@@ -2506,7 +2506,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.30';
+  const APP_VERSION = 'v9.31';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2782,7 +2782,8 @@
     'v9.27 — [추가] 독서 기록의 같은 책 중복 정리 버튼(한 학생이 같은 책을 여러 번 기록했으면 한 번으로 통일, 완독 우선) + 앞으로는 같은 책이 새로 등록돼도 중복으로 쌓이지 않음',
     'v9.28 — [수정] 같은 책 중복 정리 시 완독 우선이 아니라 가장 나중에 기록한 것을 남김(새로 등록될 때도 마지막 기록 기준)',
     'v9.29 — [추가] 독서 기록 목록에서 책마다 상태(읽는 중/완독/상태 없음)를 바로 바꿀 수 있는 선택 칸',
-    'v9.30 — [개선] 같은 책 중복 정리의 결과가 눈에 보이게 — 탭을 열면 중복 건수를 미리 알려 주고, 정리 후 완료 메시지와 알림을 띄우며 학생별 책 수도 즉시 갱신'
+    'v9.30 — [개선] 같은 책 중복 정리의 결과가 눈에 보이게 — 탭을 열면 중복 건수를 미리 알려 주고, 정리 후 완료 메시지와 알림을 띄우며 학생별 책 수도 즉시 갱신',
+    'v9.31 — [수정] 독서 기록 목록을 날짜 순(최근 기록이 위)으로 정확히 정렬 — 예전에는 글자 순서로 비교해 12월 10일이 12월 6일보다 아래로 가는 문제가 있었음'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6691,7 +6692,7 @@ ${a.name}`;
     window._readingSelId = id;
     const s = _students.find(x=>x.id===id);
     if (!s) return;
-    const recs = window._readings.filter(r=>r.studentId===id).sort((a,b)=> a.date>b.date ? -1 : 1);
+    const recs = window._readings.filter(r=>r.studentId===id).sort((a,b)=> { const d = String(prNormDate(b.date)).localeCompare(String(prNormDate(a.date))); if (d) return d; return (parseInt(b.id, 10) || 0) - (parseInt(a.id, 10) || 0); });
     document.getElementById('readingDetailSection').style.display = 'block';
     document.getElementById('readingDetailTitle').textContent = `${s.name} 독서 기록 (${recs.length}권)`;
 
