@@ -2157,6 +2157,12 @@
         <input type="month" id="newBillingStartMonth">
       </div>
       <div class="form-group">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="newSiblingDiscount" onchange="toggleSiblingFrom()" style="width:auto;"> 형제 할인 (10%) <span style="font-weight:400; color:#888; font-size:12px;">— 체크하면 수납에 자동 반영</span></label>
+        <div id="siblingFromWrap" style="display:none; margin-top:6px; font-size:13px;">
+          적용 시작월 <input type="month" id="newSiblingFrom" style="width:auto;"> <span style="color:#888; font-size:12px;">이 달 청구부터 할인이 자동으로 들어갑니다</span>
+        </div>
+      </div>
+      <div class="form-group">
         <label>월 수강료 (원) <span id="tuitionCalcNote" style="font-weight:400; color:#888; font-size:12px;"></span></label>
         <input type="number" id="newTuition" placeholder="220000" step="1000">
       </div>
@@ -2506,7 +2512,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.32';
+  const APP_VERSION = 'v9.33';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2784,7 +2790,8 @@
     'v9.29 — [추가] 독서 기록 목록에서 책마다 상태(읽는 중/완독/상태 없음)를 바로 바꿀 수 있는 선택 칸',
     'v9.30 — [개선] 같은 책 중복 정리의 결과가 눈에 보이게 — 탭을 열면 중복 건수를 미리 알려 주고, 정리 후 완료 메시지와 알림을 띄우며 학생별 책 수도 즉시 갱신',
     'v9.31 — [수정] 독서 기록 목록을 날짜 순(최근 기록이 위)으로 정확히 정렬 — 예전에는 글자 순서로 비교해 12월 10일이 12월 6일보다 아래로 가는 문제가 있었음',
-    'v9.32 — [개선] 학부모 보고 메뉴 — 학생·날짜만 골라도 "N월 N일 수업 활동 내용입니다." 안내문이 바로 나오고, 그날 기록이 없으면 이 학생의 기록이 있는 날짜를 눌러 갈 수 있게 표시'
+    'v9.32 — [개선] 학부모 보고 메뉴 — 학생·날짜만 골라도 "N월 N일 수업 활동 내용입니다." 안내문이 바로 나오고, 그날 기록이 없으면 이 학생의 기록이 있는 날짜를 눌러 갈 수 있게 표시',
+    'v9.33 — [추가] 학생 등록·수정 화면에 형제 할인(10%) 체크와 적용 시작월(기본 다음 1월) 추가 — 체크한 학생은 시작월 이후 수납에 형제 10%가 자동으로 들어가고, 학생 수정에서 체크를 끄면 이후 청구부터 할인이 빠짐(이미 저장된 달의 금액은 그대로)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4250,8 +4257,8 @@
         phone: s.phone || '',
         billingDay: s.billingDay || (s.date ? Number(s.date.split('-')[2]) : 1),
         baseTuition: tuitionForMonth(s, monthStr),
-        amount: ex ? ex.amount : ((pz && pz.full) ? 0 : computeNewMonthAmount(s, monthStr)),
-        discountApplied: ex ? (ex.discountApplied || '') : '',
+        amount: ex ? ex.amount : ((pz && pz.full) ? 0 : (siblingDiscountOn(s, monthStr) ? applySiblingRate(computeNewMonthAmount(s, monthStr)) : computeNewMonthAmount(s, monthStr))),
+        discountApplied: ex ? (ex.discountApplied || '') : ((!(pz && pz.full) && siblingDiscountOn(s, monthStr)) ? 'sibling10' : ''),
         paid: ex ? ex.paid : false,
         paidDate: ex ? (ex.paidDate || null) : null,
         method: ex ? (ex.method || '') : '',
@@ -6839,6 +6846,7 @@ ${a.name}`;
     populateCourseSelect();
     document.getElementById('newCourse').value = '';
     document.getElementById('newBillingStartMonth').value = '';
+    document.getElementById('newSiblingDiscount').checked = false; document.getElementById('newSiblingFrom').value = siblingDefaultFrom(); toggleSiblingFrom();
     document.getElementById('newTuition').value = '';
     document.getElementById('tuitionCalcNote').textContent = '';
     document.getElementById('newBirthdate').value = '';
@@ -6865,6 +6873,7 @@ ${a.name}`;
     populateCourseSelect();
     document.getElementById('newCourse').value = s.courseName || '';
     document.getElementById('newBillingStartMonth').value = s.billingStartMonth || '';
+    document.getElementById('newSiblingDiscount').checked = !!s.siblingDiscount; document.getElementById('newSiblingFrom').value = s.siblingDiscountFrom || siblingDefaultFrom(); toggleSiblingFrom();
     document.getElementById('newTuition').value = s.tuition || '';
     document.getElementById('tuitionCalcNote').textContent = '';
     document.getElementById('newBirthdate').value = s.birthdate || '';
@@ -6877,6 +6886,21 @@ ${a.name}`;
   function regenerateAccessCode() {
     document.getElementById('newAccessCode').value = String(Math.floor(1000 + Math.random()*9000));
   }
+
+  // ===== 형제 할인(학생 정보에 저장 → 수납에 자동 반영) =====
+  function siblingDefaultFrom() {
+    // 다음 1월 — 지금이 1월이면 올해 1월
+    const n = new Date();
+    const y = n.getMonth() === 0 ? n.getFullYear() : n.getFullYear() + 1;
+    return y + '-01';
+  }
+  function toggleSiblingFrom() {
+    document.getElementById('siblingFromWrap').style.display = document.getElementById('newSiblingDiscount').checked ? 'block' : 'none';
+  }
+  function siblingDiscountOn(s, monthStr) {
+    return !!(s && s.siblingDiscount && monthStr >= (s.siblingDiscountFrom || '0000-00'));
+  }
+  function applySiblingRate(base) { return Math.round(base * 0.9 / 1000) * 1000; }
 
   // ===== 학생 추가/수정 저장 =====
   async function saveStudent() {
@@ -6896,7 +6920,9 @@ ${a.name}`;
 
     // 할인(형제·친구 등)은 여기서 정하지 않는다 — 매달 수납 처리 화면에서 그때그때 적용한다.
     // tuition은 항상 할인 없는 정가로 저장하고, 실제 청구액은 수납관리에서 결정된다.
-    const fields = { name, grade, date, schedule, phone, address, courseName, tuition, birthdate, billingDay, billingStartMonth, accessCode };
+    const siblingDiscount = document.getElementById('newSiblingDiscount').checked;
+    const siblingDiscountFrom = siblingDiscount ? (document.getElementById('newSiblingFrom').value || siblingDefaultFrom()) : '';
+    const fields = { name, grade, date, schedule, phone, address, courseName, tuition, birthdate, billingDay, billingStartMonth, accessCode, siblingDiscount, siblingDiscountFrom };
 
     // 수강료가 바뀌었으면 "몇 월분부터" 적용할지 물어서 이력으로 남긴다 — 이미 청구·납부된 지난달은 그대로 두고,
     // 그 달 이후의 청구만 새 수강료로 나오게 하기 위함(수업 과정 변경 등).
