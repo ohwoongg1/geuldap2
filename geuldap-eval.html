@@ -2513,7 +2513,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.35';
+  const APP_VERSION = 'v9.36';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2794,7 +2794,8 @@
     'v9.32 — [개선] 학부모 보고 메뉴 — 학생·날짜만 골라도 "N월 N일 수업 활동 내용입니다." 안내문이 바로 나오고, 그날 기록이 없으면 이 학생의 기록이 있는 날짜를 눌러 갈 수 있게 표시',
     'v9.33 — [추가] 학생 등록·수정 화면에 형제 할인(10%) 체크와 적용 시작월(기본 다음 1월) 추가 — 체크한 학생은 시작월 이후 수납에 형제 10%가 자동으로 들어가고, 학생 수정에서 체크를 끄면 이후 청구부터 할인이 빠짐(이미 저장된 달의 금액은 그대로)',
     'v9.34 — [개선] 수납 관리에서 학생의 월 수강료가 0원(미입력)이면 이름 아래에 빨간 안내와 학생 정보 수정 링크를 표시',
-    'v9.35 — [개선] 평가 기록 목록 — 독서만 기록한 항목은 기본으로 숨기고(독서 기록 N건 보기 버튼으로 펼침) 글만 날짜 순(최근이 위)으로 보여주며 제목에 글 편수를 표시'
+    'v9.35 — [개선] 평가 기록 목록 — 독서만 기록한 항목은 기본으로 숨기고(독서 기록 N건 보기 버튼으로 펼침) 글만 날짜 순(최근이 위)으로 보여주며 제목에 글 편수를 표시',
+    'v9.36 — [개선] 출석부에서 등원·하원 알림을 보낸 학생 옆에 "등원하였습니다 · 시각"(초록)·"하원하였습니다 · 시각"(파랑) 배지를 크게 표시해 한눈에 보이게 함'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3093,8 +3094,8 @@
           <div style="display:flex; align-items:center; gap:6px; margin:6px 0 0 32px; flex-wrap:wrap;">
             <button class="btn btn-secondary btn-sm" onclick="markCheckInOut(${i}, 'in')">🚪 등원 알림</button>
             <button class="btn btn-secondary btn-sm" onclick="markCheckInOut(${i}, 'out')">🏠 하원 알림</button>
-            ${r.checkInTime ? `<span style="font-size:12px; color:#888;">실제 등원 ${r.checkInTime}</span>` : ''}
-            ${r.checkOutTime ? `<span style="font-size:12px; color:#888;">실제 하원 ${r.checkOutTime}</span>` : ''}
+            ${r.checkInTime ? `<span style="font-size:13px; font-weight:700; color:#1a7f37; background:#e6f6ea; padding:3px 10px; border-radius:12px;">✅ 등원하였습니다 · ${r.checkInTime}</span>` : ''}
+            ${r.checkOutTime ? `<span style="font-size:13px; font-weight:700; color:#1d5fa8; background:#e5f0fb; padding:3px 10px; border-radius:12px;">🏠 하원하였습니다 · ${r.checkOutTime}</span>` : ''}
           </div>
         </div>
       `).join('');
