@@ -790,6 +790,7 @@
         <button class="btn btn-secondary btn-sm" id="recordFilterAllBtn" onclick="filterRecordList('all')">전체</button>
         <button class="btn btn-secondary btn-sm" id="recordFilterDoneBtn" onclick="filterRecordList('완성')">완성</button>
         <button class="btn btn-secondary btn-sm" id="recordFilterUndoneBtn" onclick="filterRecordList('미완성')">미완성</button>
+        <button class="btn btn-secondary btn-sm" id="recordShowReadBtn" onclick="toggleRecordShowReading()" style="margin-left:8px;">📖 독서 기록 보기</button>
       </div>
       <div id="recordList"></div>
     </div>
@@ -2512,7 +2513,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.34';
+  const APP_VERSION = 'v9.35';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2792,7 +2793,8 @@
     'v9.31 — [수정] 독서 기록 목록을 날짜 순(최근 기록이 위)으로 정확히 정렬 — 예전에는 글자 순서로 비교해 12월 10일이 12월 6일보다 아래로 가는 문제가 있었음',
     'v9.32 — [개선] 학부모 보고 메뉴 — 학생·날짜만 골라도 "N월 N일 수업 활동 내용입니다." 안내문이 바로 나오고, 그날 기록이 없으면 이 학생의 기록이 있는 날짜를 눌러 갈 수 있게 표시',
     'v9.33 — [추가] 학생 등록·수정 화면에 형제 할인(10%) 체크와 적용 시작월(기본 다음 1월) 추가 — 체크한 학생은 시작월 이후 수납에 형제 10%가 자동으로 들어가고, 학생 수정에서 체크를 끄면 이후 청구부터 할인이 빠짐(이미 저장된 달의 금액은 그대로)',
-    'v9.34 — [개선] 수납 관리에서 학생의 월 수강료가 0원(미입력)이면 이름 아래에 빨간 안내와 학생 정보 수정 링크를 표시'
+    'v9.34 — [개선] 수납 관리에서 학생의 월 수강료가 0원(미입력)이면 이름 아래에 빨간 안내와 학생 정보 수정 링크를 표시',
+    'v9.35 — [개선] 평가 기록 목록 — 독서만 기록한 항목은 기본으로 숨기고(독서 기록 N건 보기 버튼으로 펼침) 글만 날짜 순(최근이 위)으로 보여주며 제목에 글 편수를 표시'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -13104,15 +13106,20 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
 
   function showRecords(id) {
     const s = _students.find(x=>x.id===id);
-    const recs = _records.filter(r=>r.studentId===id).reverse();
+    const recs = _records.filter(r=>r.studentId===id).slice().sort(function(a, b) { const d = String(prNormDate(b.date)).localeCompare(String(prNormDate(a.date))); if (d) return d; return (parseInt(b.id, 10) || 0) - (parseInt(a.id, 10) || 0); });
     currentRecordsStudentId = id;
-    currentRecordsAll = recs;
+    currentRecordShowReading = false;
+    const readN = recs.filter(function(r) { return r.readingOnly; }).length;
+    currentRecordsFull = recs;
+    currentRecordsAll = recs.filter(function(r) { return !r.readingOnly; });
     currentRecordFilter = 'all';
     document.getElementById('recordListSection').style.display='block';
-    document.getElementById('recordListTitle').textContent=`${s.name} 평가 기록 (${recs.length}편)`;
+    document.getElementById('recordListTitle').textContent=`${s.name} 평가 기록 (글 ${currentRecordsAll.length}편)`;
+    document.getElementById('recordShowReadBtn').textContent = '📖 독서 기록 ' + readN + '건 보기';
+    document.getElementById('recordShowReadBtn').style.display = readN ? '' : 'none';
 
     // 성장 리포트 영역 초기화
-    const writingRecs = recs.filter(r=>!r.readingOnly && !r.noEval);
+    const writingRecs = currentRecordsAll.filter(r=>!r.noEval);
     document.getElementById('growthReportSection').style.display = recs.length>0 ? 'block' : 'none';
     document.getElementById('growthReportBody').innerHTML = writingRecs.length>=2
       ? '기록이 2편 이상 쌓이면, 꾸준히 좋아지는 점과 계속 반복되는 아쉬운 점을 AI가 정리해드려요. 버튼을 눌러주세요.'
@@ -13122,6 +13129,15 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     renderRecordList();
   }
 
+  let currentRecordShowReading = false;
+  let currentRecordsFull = [];
+  function toggleRecordShowReading() {
+    currentRecordShowReading = !currentRecordShowReading;
+    const readN = currentRecordsFull.filter(function(r) { return r.readingOnly; }).length;
+    currentRecordsAll = currentRecordShowReading ? currentRecordsFull : currentRecordsFull.filter(function(r) { return !r.readingOnly; });
+    document.getElementById('recordShowReadBtn').textContent = currentRecordShowReading ? '📖 독서 기록 숨기기' : '📖 독서 기록 ' + readN + '건 보기';
+    renderRecordList();
+  }
   function filterRecordList(status) {
     currentRecordFilter = status;
     renderRecordList();
