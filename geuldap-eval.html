@@ -1539,9 +1539,7 @@
       <button class="btn btn-secondary" onclick="prCopy('sum')">📋 총평</button>
       <button class="btn btn-primary" onclick="prCopy('all')">📋 전체 복사</button>
       <button class="btn btn-secondary" onclick="prCard()" title="카드 이미지(PNG)로 저장 — 카톡에 끌어다 보내세요">🖼 카드로 저장</button>
-      <button class="btn btn-secondary" onclick="prWriteCard()" title="글 본문을 원고지 느낌의 이미지(PNG)로 저장">🖼 글 카드로 저장</button>
       <button class="btn btn-secondary" onclick="prCard('prev')" title="카드를 화면에 띄우고 복사/끌어다 놓기">👁 카드 미리보기·복사</button>
-      <button class="btn btn-secondary" onclick="prWriteCard('prev')" title="글 카드를 화면에 띄우고 복사/끌어다 놓기">👁 글 카드 미리보기·복사</button>
       <button class="btn btn-secondary" onclick="prFillCmt()">글 코멘트를 총평에 넣기</button>
       <button class="btn btn-secondary" onclick="prDelSum()" style="color:#c0392b;">🗑 총평 지우기</button>
     </div>
@@ -2518,7 +2516,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.39';
+  const APP_VERSION = 'v9.40';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2803,7 +2801,8 @@
     'v9.36 — [개선] 출석부에서 등원·하원 알림을 보낸 학생 옆에 "등원하였습니다 · 시각"(초록)·"하원하였습니다 · 시각"(파랑) 배지를 크게 표시해 한눈에 보이게 함',
     'v9.37 — 학부모 보고에 카드로 저장 버튼 추가(선택 기능): 활동 요약을 카드 이미지(PNG)로 저장, 글 본문도 글 카드로 저장 가능, 미리보기 화면에서 이미지 복사·끌어다 놓기 가능, 기존 글자 복사는 그대로',
     'v9.38 — 카드 미리보기 화면 추가: 카드를 화면에 띄워 이미지 복사 또는 카톡 창으로 끌어다 놓기',
-    'v9.39 — 카드 복사 시 버튼이 초록색 "복사되었습니다!"로 바뀌어 복사 여부가 바로 보이게 함'
+    'v9.39 — 카드 복사 시 버튼이 초록색 "복사되었습니다!"로 바뀌어 복사 여부가 바로 보이게 함',
+    'v9.40 — 학부모 보고에서 글 카드 버튼 2개를 화면에서 숨김(기능 코드는 남겨 둠, 활동 카드와 글자 복사는 그대로)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
