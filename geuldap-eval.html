@@ -2518,7 +2518,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.38';
+  const APP_VERSION = 'v9.39';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2802,7 +2802,8 @@
     'v9.35 — [개선] 평가 기록 목록 — 독서만 기록한 항목은 기본으로 숨기고(독서 기록 N건 보기 버튼으로 펼침) 글만 날짜 순(최근이 위)으로 보여주며 제목에 글 편수를 표시',
     'v9.36 — [개선] 출석부에서 등원·하원 알림을 보낸 학생 옆에 "등원하였습니다 · 시각"(초록)·"하원하였습니다 · 시각"(파랑) 배지를 크게 표시해 한눈에 보이게 함',
     'v9.37 — 학부모 보고에 카드로 저장 버튼 추가(선택 기능): 활동 요약을 카드 이미지(PNG)로 저장, 글 본문도 글 카드로 저장 가능, 미리보기 화면에서 이미지 복사·끌어다 놓기 가능, 기존 글자 복사는 그대로',
-    'v9.38 — 카드 미리보기 화면 추가: 카드를 화면에 띄워 이미지 복사 또는 카톡 창으로 끌어다 놓기'
+    'v9.38 — 카드 미리보기 화면 추가: 카드를 화면에 띄워 이미지 복사 또는 카톡 창으로 끌어다 놓기',
+    'v9.39 — 카드 복사 시 버튼이 초록색 "복사되었습니다!"로 바뀌어 복사 여부가 바로 보이게 함'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6471,7 +6472,7 @@ ${a.name}`;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-secondary btn-sm'; b.style.marginTop = '4px'; b.textContent = '📋 ' + o.n + ' 복사';
       b.onclick = function() {
         o.cv.toBlob(function(bl) {
-          try { navigator.clipboard.write([new ClipboardItem({ 'image/png': bl })]).then(function() { document.getElementById('prMsg').textContent = '✅ ' + o.n + ' 이미지를 복사했습니다. 카톡에서 Ctrl+V 하세요. (안 붙으면 카드를 끌어다 놓으세요)'; }, function() { document.getElementById('prMsg').textContent = '복사가 막혀 있습니다. 카드를 카톡 창으로 끌어다 놓거나 [카드로 저장]을 쓰세요.'; }); }
+          try { navigator.clipboard.write([new ClipboardItem({ 'image/png': bl })]).then(function() { var old = b.textContent; b.textContent = '✅ 복사되었습니다!'; b.style.background = '#2f855a'; b.style.color = '#fff'; setTimeout(function() { b.textContent = old; b.style.background = ''; b.style.color = ''; }, 3000); document.getElementById('prMsg').style.fontSize = '14px'; document.getElementById('prMsg').style.fontWeight = '700'; document.getElementById('prMsg').textContent = '✅ ' + o.n + ' 이미지를 복사했습니다. 카톡에서 Ctrl+V 하세요. (안 붙으면 카드를 끌어다 놓으세요)'; }, function() { document.getElementById('prMsg').textContent = '복사가 막혀 있습니다. 카드를 카톡 창으로 끌어다 놓거나 [카드로 저장]을 쓰세요.'; }); }
           catch (e) { document.getElementById('prMsg').textContent = '이 브라우저는 이미지 복사를 지원하지 않습니다. 카드를 끌어다 놓으세요.'; }
         }, 'image/png');
       };
