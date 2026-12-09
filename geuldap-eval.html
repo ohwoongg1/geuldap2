@@ -1538,6 +1538,8 @@
       <button class="btn btn-secondary" onclick="prCopy('body')">📋 글 본문</button>
       <button class="btn btn-secondary" onclick="prCopy('sum')">📋 총평</button>
       <button class="btn btn-primary" onclick="prCopy('all')">📋 전체 복사</button>
+      <button class="btn btn-secondary" onclick="prCard()" title="카드 이미지(PNG)로 저장 — 카톡에 끌어다 보내세요">🖼 카드로 저장</button>
+      <button class="btn btn-secondary" onclick="prWriteCard()" title="글 본문을 원고지 느낌의 이미지(PNG)로 저장">🖼 글 카드로 저장</button>
       <button class="btn btn-secondary" onclick="prFillCmt()">글 코멘트를 총평에 넣기</button>
       <button class="btn btn-secondary" onclick="prDelSum()" style="color:#c0392b;">🗑 총평 지우기</button>
     </div>
@@ -2513,7 +2515,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.36';
+  const APP_VERSION = 'v9.37';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2795,7 +2797,8 @@
     'v9.33 — [추가] 학생 등록·수정 화면에 형제 할인(10%) 체크와 적용 시작월(기본 다음 1월) 추가 — 체크한 학생은 시작월 이후 수납에 형제 10%가 자동으로 들어가고, 학생 수정에서 체크를 끄면 이후 청구부터 할인이 빠짐(이미 저장된 달의 금액은 그대로)',
     'v9.34 — [개선] 수납 관리에서 학생의 월 수강료가 0원(미입력)이면 이름 아래에 빨간 안내와 학생 정보 수정 링크를 표시',
     'v9.35 — [개선] 평가 기록 목록 — 독서만 기록한 항목은 기본으로 숨기고(독서 기록 N건 보기 버튼으로 펼침) 글만 날짜 순(최근이 위)으로 보여주며 제목에 글 편수를 표시',
-    'v9.36 — [개선] 출석부에서 등원·하원 알림을 보낸 학생 옆에 "등원하였습니다 · 시각"(초록)·"하원하였습니다 · 시각"(파랑) 배지를 크게 표시해 한눈에 보이게 함'
+    'v9.36 — [개선] 출석부에서 등원·하원 알림을 보낸 학생 옆에 "등원하였습니다 · 시각"(초록)·"하원하였습니다 · 시각"(파랑) 배지를 크게 표시해 한눈에 보이게 함',
+    'v9.37 — 학부모 보고에 카드로 저장 버튼 추가(선택 기능): 활동 요약을 카드 이미지(PNG)로 저장, 글 본문도 글 카드로 저장 가능, 기존 글자 복사는 그대로'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6161,24 +6164,24 @@ ${a.name}`;
       if (att.checkInTime && att.checkOutTime) t = given + ' 오늘 ' + att.checkInTime + '에 등원해서 ' + att.checkOutTime + '에 하원했습니다.';
       else if (att.checkInTime) t = given + ' 오늘 ' + att.checkInTime + '에 등원했습니다.';
       else t = given + ' 오늘 ' + att.checkOutTime + '에 하원했습니다.';
-      prItems.push({ icon: '🕒', label: '출결 ' + [att.checkInTime, att.checkOutTime].filter(Boolean).join(' → '), kind: 'line', text: t, on: true });
+      prItems.push({ icon: '🕒', label: '출결 ' + [att.checkInTime, att.checkOutTime].filter(Boolean).join(' → '), kind: 'line', card: { c: 'p', lb: '출결', tx: [att.checkInTime ? att.checkInTime + ' 등원' : '', att.checkOutTime ? att.checkOutTime + ' 하원' : ''].filter(Boolean).join(' · ') }, text: t, on: true });
     }
     // 독서
     (window._readings || []).filter(function(r) { return r.studentId === sid && prNormDate(r.date) === date; }).forEach(function(r) {
-      prItems.push({ icon: '📖', label: '독서 · ' + r.title + (r.status ? ' (' + r.status + ')' : ''), kind: 'line', text: r.status === '완독' ? '독서 시간에는 「' + r.title + '」' + prEulReul(r.title) + ' 끝까지 읽고 완독했습니다.' : '독서 시간에는 「' + r.title + '」' + (r.genre && r.genre !== '기타' ? '(' + r.genre + ')' : '') + ' 읽기를 이어 갔습니다.', del: { t: 'read', id: r.id }, on: true });
+      prItems.push({ icon: '📖', label: '독서 · ' + r.title + (r.status ? ' (' + r.status + ')' : ''), kind: 'line', card: { c: 'g', lb: '독서', tx: '「' + r.title + '」', sub: r.status === '완독' ? '끝까지 읽었어요' : '이어서 읽고 있어요', tag: r.status === '완독' ? '📚 완독' : '읽는 중' }, text: r.status === '완독' ? '독서 시간에는 「' + r.title + '」' + prEulReul(r.title) + ' 끝까지 읽고 완독했습니다.' : '독서 시간에는 「' + r.title + '」' + (r.genre && r.genre !== '기타' ? '(' + r.genre + ')' : '') + ' 읽기를 이어 갔습니다.', del: { t: 'read', id: r.id }, on: true });
     });
     // 글쓰기
     const writes = (window._records || _records || []).filter(function(r) { return r.studentId === sid && prNormDate(r.date) === date && !r.readingOnly; });
     writes.forEach(function(r) {
       const done = (r.completionStatus || '완성') === '완성';
-      prItems.push({ icon: '✍️', label: (r.type === '요약' ? '요약 · ' : '글쓰기 · ') + (r.title || r.topic || '제목 없음'), kind: 'line',
+      prItems.push({ icon: '✍️', label: (r.type === '요약' ? '요약 · ' : '글쓰기 · ') + (r.title || r.topic || '제목 없음'), kind: 'line', card: { c: 'b', lb: r.type === '요약' ? '요약' : '글쓰기' + (r.type ? ' · ' + r.type : ''), tx: '「' + (r.title || r.topic || r.source || '제목 없음') + '」', sub: '', tag: done ? '완성' : '작성 중' },
         text: r.type === '요약' ? '요약하기 시간에는 「' + (r.title || r.source || '제목 없음') + '」' + (r.source && r.source !== r.title ? ' (' + r.source + ')' : '') + (done ? ' 글을 읽고 요약을 완성했습니다.' : ' 글을 요약하는 중입니다.') : '글쓰기 시간에는 「' + (r.title || r.topic || '제목 없음') + '」' + (r.type ? ' (' + r.type + ')' : '') + (done ? ' 글을 완성했습니다.' : ' 글을 쓰는 중입니다.'),
         body: r.correctedContent || r.content || '', title: r.title || r.topic || '', studentName: r.studentName || s.name, comments: (r.parentComments || []).filter(function(c) { return c.checked && c.text; }).map(function(c) { return c.text; }), del: { t: 'write', id: r.id }, on: true });
     });
     // 비문학
     (s.litTrain || []).filter(function(r) { return prNormDate(r.date) === date && r.total; }).forEach(function(r) {
       const w = (r.wrong || []).map(function(k) { return (k + 1) + '번'; });
-      prItems.push({ icon: '📰', label: '비문학 · ' + (r.title || '') + ' ' + r.correct + '/' + r.total, kind: 'bullet',
+      prItems.push({ icon: '📰', label: '비문학 · ' + (r.title || '') + ' ' + r.correct + '/' + r.total, kind: 'bullet', card: { c: 't', lb: '비문학 읽기', tx: r.title || '', sub: r.total + '문항 중 ' + r.correct + '문항 정답', pct: Math.round(r.correct / r.total * 100) },
         text: '▪ 비문학 읽기 (' + (r.title || '') + '): ' + r.total + '문항 중 ' + r.correct + '문항 정답' + (w.length ? ' (확인할 문항: ' + w.join(', ') + ')' : ' — 모두 정답'), del: { t: 'lt', id: r.id }, on: true });
     });
     // 문제집/채점
@@ -6187,16 +6190,16 @@ ${a.name}`;
       (q.items || []).forEach(function(it) { if (!it.isCorrect) { const c = it.category || '기타'; wc[c] = (wc[c] || 0) + 1; } });
       const weak = Object.keys(wc).map(function(c) { return c + ' ' + wc[c] + '문항'; });
       if (q.parts && q.parts.length) {
-        prItems.push({ icon: '📝', label: '문제집 · ' + (q.topic || ''), kind: 'bullet',
+        prItems.push({ icon: '📝', label: '문제집 · ' + (q.topic || ''), kind: 'bullet', card: { c: 'o', lb: '문제집' + (q.topic ? ' · ' + q.topic : ''), tx: q.parts.map(function(pt) { return pt.label + ' ' + pt.correct + '/' + pt.total; }).join(' · '), sub: (q.workbook && q.workbook.passage) || '', pct: (function() { var c = 0, t = 0; q.parts.forEach(function(pt) { c += +pt.correct || 0; t += +pt.total || 0; }); return t ? Math.round(c / t * 100) : null; })() },
           text: '▪ 문제집 (' + (q.topic || '') + ')' + (q.workbook && q.workbook.passage ? ' — ' + q.workbook.passage : '') + ': ' + q.parts.map(function(pt) { return pt.label + ' ' + pt.correct + '/' + pt.total; }).join(', '), del: { t: 'quiz', id: q.id }, on: true });
         return;
       }
-      prItems.push({ icon: '📝', label: '문제 채점 · ' + (q.topic || '') + ' ' + q.correctCount + '/' + q.totalQuestions, kind: 'bullet',
+      prItems.push({ icon: '📝', label: '문제 채점 · ' + (q.topic || '') + ' ' + q.correctCount + '/' + q.totalQuestions, kind: 'bullet', card: { c: 'o', lb: '문제 풀이' + (q.topic ? ' · ' + q.topic : ''), tx: q.totalQuestions + '문항 중 ' + q.correctCount + '문항 정답', sub: '', pct: q.totalQuestions ? Math.round(q.correctCount / q.totalQuestions * 100) : null },
         text: '▪ 문제 풀이' + (q.topic ? ' (' + q.topic + ')' : '') + ': ' + q.totalQuestions + '문항 중 ' + q.correctCount + '문항 정답' + (weak.length ? ' (보완할 부분: ' + weak.join(', ') + ')' : ''), del: { t: 'quiz', id: q.id }, on: true });
     });
     // 어휘력
     (window._vocabRecords || _vocabRecords || []).filter(function(v) { return v.studentId === sid && v.date === date && v.total && v.correct != null && v.resultLabel; }).forEach(function(v) {
-      prItems.push({ icon: '🔤', label: '어휘력 ' + v.correct + '/' + v.total, kind: 'bullet',
+      prItems.push({ icon: '🔤', label: '어휘력 ' + v.correct + '/' + v.total, kind: 'bullet', card: { c: 't', lb: '어휘력 테스트', tx: v.total + '문항 중 ' + v.correct + '문항 정답', sub: '수준 ' + v.oldLevel + ' → ' + v.newLevel, pct: v.total ? Math.round(v.correct / v.total * 100) : null },
         text: '▪ 어휘력 테스트: ' + v.total + '문항 중 ' + v.correct + '문항 정답 (' + v.score + '점), 수준 ' + v.oldLevel + ' → ' + v.newLevel + ' (' + v.resultLabel + ')', del: { t: 'vocab', id: v.id }, on: true });
     });
     const sv = (s.prSums || []).find(function(x) { return x.date === date; });
@@ -6205,7 +6208,7 @@ ${a.name}`;
     window._prKey = key;
     // 문해력 진단
     (s.literacyRecords || []).filter(function(v) { return prNormDate(v.date) === date && v.total && v.correct != null && v.resultLabel; }).forEach(function(v) {
-      prItems.push({ icon: '📖', label: '문해력 진단 ' + v.correct + '/' + v.total, kind: 'bullet',
+      prItems.push({ icon: '📖', label: '문해력 진단 ' + v.correct + '/' + v.total, kind: 'bullet', card: { c: 't', lb: '문해력 진단', tx: v.total + '문항 중 ' + v.correct + '문항 정답', sub: '급수 ' + v.oldLevel + '급 → ' + v.newLevel + '급', pct: v.total ? Math.round(v.correct / v.total * 100) : null },
         text: '▪ 문해력 진단: ' + v.total + '문항 중 ' + v.correct + '문항 정답 (' + v.score + '점), 급수 ' + v.oldLevel + '급 → ' + v.newLevel + '급 (' + v.resultLabel + ')', del: { t: 'lit', id: v.id }, on: true });
     });
     if (!prItems.length) {
@@ -6326,6 +6329,211 @@ ${a.name}`;
     try { await navigator.clipboard.writeText(txt); document.getElementById('prMsg').textContent = '✅ 복사했습니다. 카톡에 붙여넣으세요.'; }
     catch (e) { prompt('아래 내용을 복사하세요.', txt); }
   }
+
+  // ===== v9.37: 학부모 보고 카드 이미지(PNG) =====
+  const PR_LOGO_SRC = 'data:image/png;base64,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';
+  function prRR(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function prWrap(c, text, maxW) {
+    const out = [];
+    String(text || '').split('\n').forEach(function(par) {
+      let line = '';
+      for (let k = 0; k < par.length; k++) {
+        const t = line + par[k];
+        if (c.measureText(t).width > maxW && line) {
+          const sp = line.lastIndexOf(' ');
+          if (par[k] !== ' ' && sp > line.length * 0.6) { out.push(line.slice(0, sp)); line = line.slice(sp + 1) + par[k]; }
+          else { out.push(line); line = par[k] === ' ' ? '' : par[k]; }
+        } else line = t;
+      }
+      out.push(line);
+    });
+    return out;
+  }
+  const PR_SANS = '"Noto Sans KR","Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+  const PR_SERIF = '"Noto Serif KR","Noto Serif CJK KR","Batang",serif';
+  const PR_COL = { g: ['#3fa65a', '#2c7f43', '#e3f3e6'], b: ['#4d8fe0', '#2a62b0', '#e1ecfb'], o: ['#f0a04b', '#cf6f1a', '#fdeedd'], t: ['#2fb3a3', '#1b857a', '#dff4f1'], p: ['#9a7fd6', '#6b4fb0', '#ece6f9'] };
+  const PR_ICON = { g: '📖', b: '✍️', o: '📝', t: '📰', p: '🕒' };
+  function prCardPages(c, rows, msg) {
+    const RX = 100, RW = 880, AVAIL = 870;
+    const rh = rows.map(function(r) {
+      c.font = '700 35px ' + PR_SANS;
+      const rightW = r.pct != null ? 104 : (r.tag ? (c.measureText(r.tag).width + 40) : 0);
+      const tw = RW - 30 - 88 - 28 - 30 - (rightW ? rightW + 20 : 0);
+      r._lines = prWrap(c, r.tx || '', tw); r._rightW = rightW;
+      c.font = '500 27px ' + PR_SANS; r._sub = r.sub ? prWrap(c, r.sub, tw) : [];
+      r._h = Math.max(104, 28 + 30 + r._lines.length * 47 + r._sub.length * 36);
+      return r._h + 10;
+    });
+    c.font = '500 28px ' + PR_SANS;
+    const ml = msg ? prWrap(c, msg, 880 - 48 - 44) : [];
+    const mh = msg ? 30 + 36 + 8 + ml.length * 44 + 24 : 0;
+    const pages = []; let cur = { rows: [], msg: false }, used = 0;
+    rows.forEach(function(r, i) { if (used + rh[i] > AVAIL && cur.rows.length) { pages.push(cur); cur = { rows: [], msg: false }; used = 0; } cur.rows.push(r); used += rh[i]; });
+    if (msg) { if (used + mh + 10 <= AVAIL) cur.msg = true; else { pages.push(cur); cur = { rows: [], msg: true }; } }
+    pages.push(cur);
+    pages.forEach(function(pg) { pg.ml = ml; pg.mh = mh; });
+    return pages;
+  }
+  function prDrawPage(cv, pg, info, logoImg, idx, total) {
+    const c = cv.getContext('2d'); cv.width = 1080; cv.height = 1350;
+    let g = c.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, '#16294a'); g.addColorStop(.55, '#22406e'); g.addColorStop(1, '#2d5185');
+    c.fillStyle = g; c.fillRect(0, 0, 1080, 1350);
+    g = c.createRadialGradient(900, 100, 0, 900, 100, 420); g.addColorStop(0, 'rgba(230,201,106,.25)'); g.addColorStop(1, 'rgba(230,201,106,0)'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1350);
+    c.save(); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 60; c.shadowOffsetY = 24; prRR(c, 48, 48, 984, 1254, 48); c.fillStyle = '#fffdf8'; c.fill(); c.restore();
+    c.save(); prRR(c, 48, 48, 984, 1254, 48); c.clip();
+    g = c.createLinearGradient(48, 48, 1032, 330); g.addColorStop(0, '#1b3158'); g.addColorStop(1, '#2a4b7c'); c.fillStyle = g; c.fillRect(48, 48, 984, 300);
+    g = c.createLinearGradient(48, 0, 1032, 0); g.addColorStop(0, '#b8901c'); g.addColorStop(.5, '#f0d878'); g.addColorStop(1, '#b8901c'); c.fillStyle = g; c.fillRect(48, 340, 984, 8);
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    c.fillStyle = '#e9cf7d'; c.font = '500 26px ' + PR_SANS; try { c.letterSpacing = '6px'; } catch (e) {} c.fillText('글답국어독서논술학원', 108, 128); try { c.letterSpacing = '0px'; } catch (e) {}
+    c.fillStyle = '#fff'; c.font = '900 64px ' + PR_SERIF; c.fillText('학습 활동 안내' + (total > 1 ? ' ' + idx + '/' + total : ''), 108, 206);
+    c.font = '600 32px ' + PR_SANS; const dt = info.md; const dw = c.measureText(dt).width + 48;
+    prRR(c, 108, 238, dw, 62, 31); c.fillStyle = 'rgba(255,255,255,.14)'; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(233,207,125,.75)'; c.stroke();
+    c.fillStyle = '#f7e7a8'; c.fillText(dt, 132, 281); c.fillStyle = '#fff'; c.font = '500 32px ' + PR_SANS; c.fillText(info.name + ' 학생', 108 + dw + 18, 281);
+    c.save(); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 22; c.shadowOffsetY = 8; prRR(c, 826, 88, 150, 150, 30); c.fillStyle = '#fff'; c.fill(); c.restore();
+    prRR(c, 826, 88, 150, 150, 30); c.lineWidth = 4; c.strokeStyle = '#e9cf7d'; c.stroke();
+    if (logoImg) c.drawImage(logoImg, 836, 128, 130, 65);
+    let y = 348 + 28;
+    pg.rows.forEach(function(r) {
+      const col = PR_COL[r.c] || PR_COL.g, h = r._h;
+      c.save(); c.shadowColor = 'rgba(30,45,80,.12)'; c.shadowBlur = 20; c.shadowOffsetY = 6; prRR(c, 100, y, 880, h, 30); c.fillStyle = '#fff'; c.fill(); c.restore();
+      prRR(c, 100, y, 880, h, 30); c.lineWidth = 1.5; c.strokeStyle = '#eee6d0'; c.stroke();
+      const cx = 100 + 30 + 44, cy = y + h / 2;
+      c.save(); c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 14; c.shadowOffsetY = 6; c.beginPath(); c.arc(cx, cy, 44, 0, 7); g = c.createLinearGradient(cx - 44, cy - 44, cx + 44, cy + 44); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); c.fillStyle = g; c.fill(); c.restore();
+      c.font = '44px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(PR_ICON[r.c] || '📌', cx, cy + 15); c.textAlign = 'left';
+      const tx = 100 + 30 + 88 + 28; let ty = y + (h - (30 + r._lines.length * 47 + r._sub.length * 36)) / 2 + 24;
+      c.fillStyle = col[1]; c.font = '700 24px ' + PR_SANS; c.fillText(r.lb || '', tx, ty); ty += 6;
+      c.fillStyle = '#222'; c.font = '700 35px ' + PR_SANS; r._lines.forEach(function(l) { ty += 47; c.fillText(l, tx, ty - 8); });
+      c.fillStyle = '#777'; c.font = '500 27px ' + PR_SANS; r._sub.forEach(function(l) { ty += 36; c.fillText(l, tx, ty - 8); });
+      if (r.pct != null) {
+        const rx = 980 - 30 - 52, ry = cy; c.lineWidth = 12; c.lineCap = 'round';
+        c.strokeStyle = '#f1e6d6'; c.beginPath(); c.arc(rx, ry, 44, 0, 7); c.stroke();
+        c.strokeStyle = col[0]; c.beginPath(); c.arc(rx, ry, 44, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, r.pct / 100)); c.stroke();
+        c.fillStyle = col[1]; c.font = '800 25px ' + PR_SANS; c.textAlign = 'center'; c.fillText(r.pct + '%', rx, ry + 9); c.textAlign = 'left';
+      } else if (r.tag) {
+        c.font = '700 25px ' + PR_SANS; const w = c.measureText(r.tag).width + 40, x0 = 980 - 30 - w;
+        prRR(c, x0, cy - 21, w, 42, 21); c.fillStyle = col[2]; c.fill(); c.fillStyle = col[1]; c.textAlign = 'center'; c.fillText(r.tag, x0 + w / 2, cy + 9); c.textAlign = 'left';
+      }
+      y += h + 10;
+    });
+    if (pg.msg) {
+      const my = y + 10, mh = pg.mh;
+      g = c.createLinearGradient(100, my, 980, my + mh); g.addColorStop(0, '#fff7de'); g.addColorStop(1, '#fff1c7');
+      prRR(c, 100, my, 880, mh, 30); c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#ead9a0'; c.stroke();
+      c.fillStyle = 'rgba(201,162,39,.55)'; c.font = '900 120px ' + PR_SERIF; c.fillText('“', 120, my + 80);
+      c.fillStyle = '#8a6d00'; c.font = '700 25px ' + PR_SANS; c.fillText('학부모님께 드리는 말씀', 148, my + 52);
+      c.fillStyle = '#3a3220'; c.font = '500 28px ' + PR_SANS; pg.ml.forEach(function(l, k) { c.fillText(l, 148, my + 52 + 44 + k * 44); });
+    }
+    c.fillStyle = '#a39577'; c.font = '500 24px ' + PR_SANS; c.textAlign = 'center'; try { c.letterSpacing = '5px'; } catch (e) {} c.fillText('GEULDAP · 글답국어독서논술학원', 540, 1270); try { c.letterSpacing = '0px'; } catch (e) {} c.textAlign = 'left';
+    c.restore();
+  }
+  async function prRenderCards() {
+    const sid = document.getElementById('prStudent').value, date = document.getElementById('prDate').value;
+    const s = (_students || []).find(function(x) { return x.id === sid; });
+    if (!s || !date) return null;
+    const rows = prItems.filter(function(i) { return i.on; }).map(function(i) { return i.card || { c: 'g', lb: i.label, tx: '' }; }).map(function(r) { return Object.assign({}, r); });
+    const msg = document.getElementById('prSum').value.trim();
+    if (!rows.length && !msg) return null;
+    try { await Promise.all(['500 30px', '700 35px', '900 64px'].map(function(f) { return document.fonts.load(f + ' ' + PR_SANS, '가'); }).concat([document.fonts.load('900 64px ' + PR_SERIF, '가')])); } catch (e) {}
+    const logoImg = await new Promise(function(res) { const im = new Image(); im.onload = function() { res(im); }; im.onerror = function() { res(null); }; im.src = PR_LOGO_SRC; });
+    const dm = date.split('-'), info = { md: parseInt(dm[1], 10) + '월 ' + parseInt(dm[2], 10) + '일', name: s.name };
+    const tmp = document.createElement('canvas'); tmp.width = 1080; tmp.height = 1350;
+    const pages = prCardPages(tmp.getContext('2d'), rows, msg);
+    return pages.map(function(pg, k) { const cv = document.createElement('canvas'); prDrawPage(cv, pg, info, logoImg, k + 1, pages.length); return cv; });
+  }
+  async function prCard() {
+    const m = document.getElementById('prMsg');
+    try {
+      m.textContent = '카드 만드는 중…';
+      const cvs = await prRenderCards();
+      if (!cvs) { m.textContent = '카드로 만들 활동이 없습니다. 학생·날짜를 고르고 활동에 체크하세요.'; return; }
+      const sid = document.getElementById('prStudent').value, date = document.getElementById('prDate').value;
+      const s = (_students || []).find(function(x) { return x.id === sid; });
+      window._prCardCount = cvs.length;
+      cvs.forEach(function(cv, k) {
+        setTimeout(function() { cv.toBlob(function(b) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (s ? s.name : '학생') + '_' + date + '_카드' + (cvs.length > 1 ? (k + 1) : '') + '.png'; document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, 'image/png'); }, k * 600);
+      });
+      m.textContent = '✅ 카드 ' + cvs.length + '장을 저장했습니다. 다운로드 폴더의 PNG를 카톡 대화창에 끌어다 놓으세요.';
+    } catch (e) { m.textContent = '카드를 만들지 못했습니다. 글자 복사를 이용해 주세요. (' + (e && e.message || e) + ')'; }
+  }
+
+
+  // ===== v9.37: 글 본문 카드(PNG) =====
+  function prDrawWrite(cv, pg, info, logoImg, idx, total) {
+    const c = cv.getContext('2d'); cv.width = 1080; cv.height = 1350;
+    let g = c.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, '#efe3c6'); g.addColorStop(1, '#e4d3ac'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1350);
+    c.save(); c.shadowColor = 'rgba(90,60,10,.3)'; c.shadowBlur = 50; c.shadowOffsetY = 20; prRR(c, 48, 48, 984, 1254, 36); c.fillStyle = '#fffef8'; c.fill(); c.restore();
+    c.save(); prRR(c, 48, 48, 984, 1254, 36); c.clip();
+    c.fillStyle = '#c9a227'; c.fillRect(48, 48, 14, 1254);
+    c.strokeStyle = '#efc9c4'; c.lineWidth = 2; c.beginPath(); c.moveTo(138, 48); c.lineTo(138, 1302); c.stroke();
+    for (let k = 0; k < 9; k++) { c.beginPath(); c.arc(92, 150 + k * 140, 11, 0, 7); c.fillStyle = '#e8dfc8'; c.fill(); }
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    let y;
+    if (idx === 1) {
+      c.font = '700 26px ' + PR_SANS; const tg = '✍️ ' + info.kind, tw = c.measureText(tg).width + 44;
+      prRR(c, 170, 96, tw, 52, 26); c.fillStyle = '#fff1c7'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#e1c46a'; c.stroke(); c.fillStyle = '#8a6d00'; c.fillText(tg, 192, 132);
+      c.fillStyle = '#1b3158'; c.font = '900 54px ' + PR_SERIF; let ty = 218;
+      info.titleLines.forEach(function(l) { c.fillText(l, 170, ty); ty += 70; });
+      c.fillStyle = '#7a6a45'; c.font = '500 30px ' + PR_SANS; c.fillText(info.name + ' · ' + info.md, 170, ty - 6);
+      ty += 22; g = c.createLinearGradient(170, 0, 960, 0); g.addColorStop(0, '#c9a227'); g.addColorStop(1, 'rgba(201,162,39,0)'); c.fillStyle = g; c.fillRect(170, ty, 790, 5);
+      y = ty + 70;
+    } else {
+      c.fillStyle = '#a39577'; c.font = '600 26px ' + PR_SANS; c.fillText(info.title + ' · ' + info.name, 170, 108);
+      y = 190;
+    }
+    c.fillStyle = '#2b2b2b'; c.font = '500 34px ' + PR_SERIF;
+    pg.items.forEach(function(it) {
+      if (it.gap) { y += 24; return; }
+      c.fillStyle = '#2b2b2b'; c.fillText(it.t, 170, y);
+      c.strokeStyle = '#efe6cf'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(166, y + 17); c.lineTo(980, y + 17); c.stroke();
+      y += 62;
+    });
+    if (logoImg) c.drawImage(logoImg, 170, 1238, 72, 36);
+    c.fillStyle = '#a39577'; c.font = '500 24px ' + PR_SANS; c.fillText('글답국어독서논술학원', 256, 1264);
+    c.textAlign = 'right'; c.fillText(idx + ' / ' + total, 1000, 1264);
+    c.restore();
+  }
+  function prWritePages(c, body, hasHead, titleLines) {
+    c.font = '500 34px ' + PR_SERIF;
+    const flat = [];
+    String(body || '').replace(/\r/g, '').split('\n').forEach(function(par) { if (!par.trim()) { if (flat.length && !flat[flat.length - 1].gap) flat.push({ gap: 1 }); return; } prWrap(c, par, 790).forEach(function(l) { flat.push({ t: l }); }); });
+    const pages = []; let cur = { items: [] }, y = 0, first = true;
+    const start = function() { return first ? 218 + 70 * (titleLines - 1) + 22 + 70 : 190; };
+    y = start();
+    flat.forEach(function(it) {
+      const h = it.gap ? 24 : 62;
+      if (y + h > 1200 && cur.items.length) { pages.push(cur); cur = { items: [] }; first = false; y = start(); }
+      if (it.gap && !cur.items.length) return;
+      cur.items.push(it); y += h;
+    });
+    pages.push(cur);
+    return pages;
+  }
+  async function prWriteCard() {
+    const m = document.getElementById('prMsg');
+    try {
+      const sid = document.getElementById('prStudent').value, date = document.getElementById('prDate').value;
+      const s = (_students || []).find(function(x) { return x.id === sid; });
+      const its = prItems.filter(function(i) { return i.on && i.body; });
+      if (!s || !its.length) { m.textContent = '카드로 만들 글이 없습니다. 글쓰기 활동에 체크되어 있는지 확인하세요.'; return; }
+      m.textContent = '글 카드 만드는 중…';
+      try { await Promise.all([document.fonts.load('500 34px ' + PR_SERIF, '가'), document.fonts.load('900 54px ' + PR_SERIF, '가'), document.fonts.load('600 26px ' + PR_SANS, '가')]); } catch (e) {}
+      const logoImg = await new Promise(function(res) { const im = new Image(); im.onload = function() { res(im); }; im.onerror = function() { res(null); }; im.src = PR_LOGO_SRC; });
+      const dm = date.split('-'), md = parseInt(dm[1], 10) + '월 ' + parseInt(dm[2], 10) + '일';
+      const tmp = document.createElement('canvas').getContext('2d'); const all = [];
+      its.forEach(function(it) {
+        tmp.font = '900 54px ' + PR_SERIF; const tl = prWrap(tmp, it.title || '제목 없음', 790);
+        const kind = String((it.card && it.card.lb) || '글쓰기').replace(/^글쓰기 · /, '');
+        const pages = prWritePages(tmp, it.body, true, tl.length);
+        pages.forEach(function(pg, k) { const cv = document.createElement('canvas'); prDrawWrite(cv, pg, { kind: kind, titleLines: tl, title: it.title || '', name: it.studentName || s.name, md: md }, logoImg, k + 1, pages.length); all.push({ cv: cv, t: (it.title || '글'), k: k + 1, n: pages.length }); });
+      });
+      window._prWriteCount = all.length;
+      all.forEach(function(o, k) {
+        setTimeout(function() { o.cv.toBlob(function(b) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = s.name + '_' + date + '_글' + (o.n > 1 ? o.k : '') + '.png'; document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, 'image/png'); }, k * 600);
+      });
+      m.textContent = '✅ 글 카드 ' + all.length + '장을 저장했습니다. 순서대로 카톡에 끌어다 놓으세요.';
+    } catch (e) { m.textContent = '글 카드를 만들지 못했습니다. 글자 복사를 이용해 주세요. (' + (e && e.message || e) + ')'; }
+  }
+
 
   // ===== v8.73: 할 일 메모·체크 =====
   // 서버(geuldap_settings/todos)와 이 컴퓨터(gtodo)에 저장. 항목: {id, text, due, star, done, doneAt, createdAt}
