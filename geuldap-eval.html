@@ -2518,7 +2518,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.42';
+  const APP_VERSION = 'v9.43';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2806,7 +2806,8 @@
     'v9.39 — 카드 복사 시 버튼이 초록색 "복사되었습니다!"로 바뀌어 복사 여부가 바로 보이게 함',
     'v9.40 — 학부모 보고에서 글 카드 버튼 2개를 화면에서 숨김(기능 코드는 남겨 둠, 활동 카드와 글자 복사는 그대로)',
     'v9.41 — 활동 카드 글씨를 더 굵고 진하게(연한 회색 글씨 제거) 해서 카톡 썸네일에서도 읽기 쉽게 함',
-    'v9.42 — 글 카드 글씨를 굵고 진하게 바꾸고 글 카드 버튼 2개를 다시 표시(저장·미리보기 복사)'
+    'v9.42 — 글 카드 글씨를 굵고 진하게 바꾸고 글 카드 버튼 2개를 다시 표시(저장·미리보기 복사)',
+    'v9.43 — 글 카드와 총평 상자의 줄 간격을 넓혀 읽기 편하게 함'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6374,7 +6375,7 @@ ${a.name}`;
     });
     c.font = '700 29px ' + PR_SANS;
     const ml = msg ? prWrap(c, msg, 880 - 48 - 44) : [];
-    const mh = msg ? 30 + 36 + 8 + ml.length * 44 + 24 : 0;
+    const mh = msg ? 30 + 36 + 8 + ml.length * 50 + 24 : 0;
     const pages = []; let cur = { rows: [], msg: false }, used = 0;
     rows.forEach(function(r, i) { if (used + rh[i] > AVAIL && cur.rows.length) { pages.push(cur); cur = { rows: [], msg: false }; used = 0; } cur.rows.push(r); used += rh[i]; });
     if (msg) { if (used + mh + 10 <= AVAIL) cur.msg = true; else { pages.push(cur); cur = { rows: [], msg: true }; } }
@@ -6429,7 +6430,7 @@ ${a.name}`;
       prRR(c, 100, my, 880, mh, 30); c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#ead9a0'; c.stroke();
       c.fillStyle = 'rgba(201,162,39,.55)'; c.font = '900 120px ' + PR_SERIF; c.fillText('“', 120, my + 80);
       c.fillStyle = '#6b5200'; c.font = '900 27px ' + PR_SANS; c.fillText('학부모님께 드리는 말씀', 148, my + 52);
-      c.fillStyle = '#17120a'; c.font = '700 29px ' + PR_SANS; pg.ml.forEach(function(l, k) { c.fillText(l, 148, my + 52 + 44 + k * 44); });
+      c.fillStyle = '#17120a'; c.font = '700 29px ' + PR_SANS; pg.ml.forEach(function(l, k) { c.fillText(l, 148, my + 52 + 50 + k * 50); });
     }
     c.fillStyle = '#a39577'; c.font = '500 24px ' + PR_SANS; c.textAlign = 'center'; try { c.letterSpacing = '5px'; } catch (e) {} c.fillText('GEULDAP · 글답국어독서논술학원', 540, 1270); try { c.letterSpacing = '0px'; } catch (e) {} c.textAlign = 'left';
     c.restore();
@@ -6507,10 +6508,10 @@ ${a.name}`;
     }
     c.fillStyle = '#000'; c.font = '900 38px ' + PR_SANS;
     pg.items.forEach(function(it) {
-      if (it.gap) { y += 24; return; }
+      if (it.gap) { y += 36; return; }
       c.fillStyle = '#000'; c.fillText(it.t, 170, y);
-      c.strokeStyle = '#e3d6b0'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(166, y + 17); c.lineTo(980, y + 17); c.stroke();
-      y += 66;
+      c.strokeStyle = '#e3d6b0'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(166, y + 24); c.lineTo(980, y + 24); c.stroke();
+      y += 86;
     });
     if (logoImg) c.drawImage(logoImg, 170, 1238, 72, 36);
     c.fillStyle = '#a39577'; c.font = '500 24px ' + PR_SANS; c.fillText('글답국어독서논술학원', 256, 1264);
@@ -6525,7 +6526,7 @@ ${a.name}`;
     const start = function() { return first ? 218 + 70 * (titleLines - 1) + 22 + 70 : 190; };
     y = start();
     flat.forEach(function(it) {
-      const h = it.gap ? 24 : 66;
+      const h = it.gap ? 36 : 86;
       if (y + h > 1200 && cur.items.length) { pages.push(cur); cur = { items: [] }; first = false; y = start(); }
       if (it.gap && !cur.items.length) return;
       cur.items.push(it); y += h;
