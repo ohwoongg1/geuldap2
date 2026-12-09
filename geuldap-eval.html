@@ -1531,17 +1531,15 @@
     <textarea id="prAct" style="width:100%; height:200px; font-size:13px; line-height:1.6; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
     <div style="font-weight:700; margin:10px 0 4px;">② 글 본문 <span style="font-weight:400; color:#888; font-size:12px;">(체크한 글쓰기가 있을 때)</span></div>
     <textarea id="prBody" style="width:100%; height:160px; font-size:13px; line-height:1.7; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
-    <div style="font-weight:700; margin:10px 0 4px;">③ 총평 <span style="font-weight:400; color:#888; font-size:12px;">(Claude가 써 준 총평을 붙여넣거나 직접 작성)</span></div>
+    <div style="font-weight:700; margin:10px 0 4px;">③ 총평 <span style="font-weight:400; color:#888; font-size:12px;">(✍️ 초안을 만든 뒤 고쳐서 💾 저장하세요 — 저장하면 다음에 열어도 그대로 나옵니다)</span></div>
     <textarea id="prSum" placeholder="학부모님께 드리는 말씀" style="width:100%; height:120px; font-size:13px; line-height:1.7; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
       <button class="btn btn-secondary" onclick="prCopy('act')">📋 활동 안내</button>
       <button class="btn btn-secondary" onclick="prCopy('body')">📋 글 본문</button>
       <button class="btn btn-secondary" onclick="prCopy('sum')">📋 총평</button>
       <button class="btn btn-primary" onclick="prCopy('all')">📋 전체 복사</button>
-      <button class="btn btn-secondary" onclick="prCard()" title="카드 이미지(PNG)로 저장 — 카톡에 끌어다 보내세요">🖼 카드로 저장</button>
-      <button class="btn btn-secondary" onclick="prCard('prev')" title="카드를 화면에 띄우고 복사/끌어다 놓기">👁 카드 미리보기·복사</button>
-      <button class="btn btn-secondary" onclick="prWriteCard()" title="글 본문을 굵은 글씨의 원고지 느낌 이미지(PNG)로 저장">🖼 글 카드로 저장</button>
-      <button class="btn btn-secondary" onclick="prWriteCard('prev')" title="글 카드를 화면에 띄우고 복사/끌어다 놓기">👁 글 카드 미리보기·복사</button>
+      <button class="btn btn-secondary" onclick="prDraftSum()" id="prDraftBtn">✍️ 총평 초안 만들기</button>
+      <button class="btn btn-secondary" onclick="prSaveSum()">💾 총평 저장</button>
       <button class="btn btn-secondary" onclick="prFillCmt()">글 코멘트를 총평에 넣기</button>
       <button class="btn btn-secondary" onclick="prDelSum()" style="color:#c0392b;">🗑 총평 지우기</button>
     </div>
@@ -2518,7 +2516,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.43';
+  const APP_VERSION = 'v9.45';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2807,7 +2805,9 @@
     'v9.40 — 학부모 보고에서 글 카드 버튼 2개를 화면에서 숨김(기능 코드는 남겨 둠, 활동 카드와 글자 복사는 그대로)',
     'v9.41 — 활동 카드 글씨를 더 굵고 진하게(연한 회색 글씨 제거) 해서 카톡 썸네일에서도 읽기 쉽게 함',
     'v9.42 — 글 카드 글씨를 굵고 진하게 바꾸고 글 카드 버튼 2개를 다시 표시(저장·미리보기 복사)',
-    'v9.43 — 글 카드와 총평 상자의 줄 간격을 넓혀 읽기 편하게 함'
+    'v9.43 — 글 카드와 총평 상자의 줄 간격을 넓혀 읽기 편하게 함',
+    'v9.44 — 붙여넣기로 등록한 문제집은 문항별 빈 줄 대신 영역별 요약(독해 8/8 등)으로 표시, 학생 답이 비어 있으면 줄 숨김, 총평이 비어 있으면 총평 칸 숨김',
+    'v9.45 — 학부모 보고: 카드 버튼 숨김, 총평 초안 만들기(AI, 2~3문장) 버튼과 수정한 총평 저장 버튼 추가'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6276,6 +6276,48 @@ ${a.name}`;
     } catch (e) { console.error(e); alert('삭제 중 오류: ' + e.message); }
     prLoad();
     document.getElementById('prMsg').textContent = '🗑 삭제했어요.';
+  }
+  // v9.45: 총평 초안(AI) 만들기 + 수정한 총평 저장
+  async function prDraftSum() {
+    const m = document.getElementById('prMsg'), btn = document.getElementById('prDraftBtn');
+    const sid = document.getElementById('prStudent').value, date = document.getElementById('prDate').value;
+    const s = (_students || []).find(function(x) { return x.id === sid; });
+    if (!s) { m.textContent = '학생을 먼저 고르세요.'; return; }
+    const acts = prItems.filter(function(i) { return i.on; }).map(function(i) { return String(i.text || i.label || '').replace(/^▪\s*/, '').trim(); }).filter(Boolean);
+    const body = document.getElementById('prBody').value.trim();
+    if (!acts.length && !body) { m.textContent = '체크된 활동이 없습니다.'; return; }
+    const dm = date.split('-');
+    const prompt = '당신은 국어·독서·논술 학원 원장입니다. 학부모님께 카카오톡으로 보낼 "총평"을 써 주세요.\n'
+      + '학생: ' + s.name + ' 학생(' + (s.grade || '') + '), 날짜: ' + parseInt(dm[1], 10) + '월 ' + parseInt(dm[2], 10) + '일\n'
+      + '오늘 활동:\n' + acts.map(function(a) { return '- ' + a; }).join('\n') + '\n'
+      + (body ? '\n학생이 쓴 글 본문(원문):\n' + body.slice(0, 2500) + '\n' : '')
+      + '\n[규칙]\n- 2~3문장으로 아주 간단하게. 존댓말("~습니다")로.\n'
+      + (body ? '- 글이 있으면 글에 대한 코멘트(잘한 점 한 가지 + 다음에 해 볼 점 한 가지)를 먼저 쓰고, 나머지 활동은 한 문장 이하로 덧붙이세요.\n' : '- 오늘 활동 중 눈에 띄는 점을 중심으로 쓰세요.\n')
+      + '- 위에 없는 내용은 지어내지 마세요. 과장·상투적 표현("인상 깊었습니다", "아주 훌륭합니다" 등)은 쓰지 마세요.\n- 한글만 쓰고(한자·영어 금지), 제목·인사말·따옴표 없이 총평 문장만 출력하세요.';
+    try {
+      btn.disabled = true; m.textContent = '✍️ 총평 초안을 쓰는 중…';
+      let t = (await callClaude(prompt)).trim();
+      if (NON_HANGUL_CJK_RE.test(t)) { try { t = (await callClaude(prompt)).trim(); } catch (e) {} }
+      t = t.replace(/^["“”\s]+|["“”\s]+$/g, '');
+      const cur = document.getElementById('prSum').value.trim();
+      if (cur && !confirm('칸에 이미 쓴 총평이 있습니다. 새 초안으로 바꿀까요?')) { m.textContent = '초안 만들기를 취소했습니다.'; return; }
+      document.getElementById('prSum').value = t;
+      m.textContent = '✅ 초안을 넣었습니다. 고쳐 쓰신 뒤 [💾 총평 저장]을 누르세요.';
+    } catch (e) { m.textContent = '초안을 만들지 못했습니다: ' + (e && e.message || e); }
+    finally { btn.disabled = false; }
+  }
+  async function prSaveSum() {
+    const m = document.getElementById('prMsg');
+    const sid = document.getElementById('prStudent').value, date = document.getElementById('prDate').value;
+    const s = (_students || []).find(function(x) { return x.id === sid; });
+    const text = document.getElementById('prSum').value.trim();
+    if (!s || !date) { m.textContent = '학생과 날짜를 먼저 고르세요.'; return; }
+    if (!text) { m.textContent = '저장할 총평이 비어 있습니다.'; return; }
+    s.prSums = (s.prSums || []).filter(function(x) { return x.date !== date; });
+    s.prSums.push({ date: date, text: text });
+    localStorage.setItem('gs', JSON.stringify(_students));
+    if (window._fbWriteReady && window._fbWriteReady()) { try { await window._updateByFieldId('geuldap_students', s.id, { prSums: s.prSums }); } catch (e) { console.error(e); m.textContent = '⚠ 이 기기에는 저장됐지만 서버 저장에 실패했습니다.'; return; } }
+    m.textContent = '💾 ' + s.name + ' ' + date + ' 총평을 저장했습니다.';
   }
   async function prDelSum() {
     const sid = document.getElementById('prStudent').value, date = document.getElementById('prDate').value;
@@ -13698,15 +13740,35 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     document.getElementById('quizLoadingSection').classList.remove('show');
   }
 
+  // v9.44: 붙여넣기 묶음으로 등록한 문제집은 "독해 8문제 중 8개"처럼 개수만 있어서 문항별 줄(학생 답·해설 빈칸)이 쓸모가 없다 → 영역별 요약으로 보여준다.
+  function quizSummaryOnly(q) {
+    const its = (q && q.items) || [];
+    if (!its.length) return false;
+    return its.every(function(it) { return !String(it.studentAnswer || '').trim() && !String(it.explanation || '').trim(); });
+  }
+  function quizSummaryHtml(q, print) {
+    const g = {}, order = [];
+    (q.items || []).forEach(function(it) { const k = it.category || '기타'; if (!g[k]) { g[k] = { t: 0, c: 0, wrong: [] }; order.push(k); } g[k].t++; if (it.isCorrect) g[k].c++; else g[k].wrong.push(it.number); });
+    return order.map(function(k) {
+      const x = g[k], pc = x.t ? Math.round(x.c / x.t * 100) : 0;
+      const col = pc === 100 ? '#2f855a' : (pc >= 70 ? '#c9a227' : '#c05621');
+      return '<div style="margin:' + (print ? '10px 0' : '8px 0') + '; padding:' + (print ? '12px 14px' : '12px 14px') + '; border:1px solid #eee; border-radius:10px; break-inside:avoid;">'
+        + '<div style="display:flex; justify-content:space-between; align-items:baseline; font-weight:700; font-size:' + (print ? '15px' : '15px') + ';"><span>' + escapeHtml(k) + '</span><span style="color:' + col + ';">' + x.c + ' / ' + x.t + (pc === 100 ? ' 🎉 모두 정답' : '') + '</span></div>'
+        + '<div style="height:10px; background:#eee; border-radius:6px; margin-top:8px; overflow:hidden;"><div style="height:10px; width:' + pc + '%; background:' + col + ';"></div></div>'
+        + (x.wrong.length ? '<div style="font-size:12px; color:#c05621; margin-top:6px;">틀린 문항: ' + x.wrong.join('번, ') + '번</div>' : '')
+        + '</div>';
+    }).join('');
+  }
+
   function renderQuizResultView() {
     const q = currentQuizEval;
     document.getElementById('quizResultHeader').innerHTML = `<div class="eval-student">${q.studentName} · ${q.grade}${q.topic? ' · '+q.topic:''}</div><div class="eval-date">${q.date}</div><div class="eval-total">${q.correctCount} / ${q.totalQuestions}<span> 문항 정답</span></div>`;
-    document.getElementById('quizItemList').innerHTML = q.items.map(it => `
+    document.getElementById('quizItemList').innerHTML = quizSummaryOnly(q) ? quizSummaryHtml(q, false) : q.items.map(it => `
       <div class="record-item" style="cursor:default; align-items:flex-start;">
         <div style="font-size:20px;">${it.isCorrect ? '✅' : '❌'}</div>
         <div style="flex:1;">
           <div style="font-weight:600;">${it.number}번 · ${it.questionSummary} <span style="font-weight:400;color:#888;font-size:12px;">(${it.category||'기타'})</span></div>
-          <div style="font-size:13px;color:#666;margin-top:4px;">학생 답: ${it.studentAnswer} ${it.isCorrect?'':`&nbsp;→&nbsp;정답: ${it.correctAnswer}`}</div>
+          ${it.studentAnswer ? `<div style="font-size:13px;color:#666;margin-top:4px;">학생 답: ${it.studentAnswer} ${it.isCorrect?'':`&nbsp;→&nbsp;정답: ${it.correctAnswer}`}</div>` : ''}
           <div style="font-size:13px;color:#888;margin-top:4px;">${it.explanation||''}</div>
         </div>
       </div>
@@ -13720,10 +13782,10 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
   // 문항 수가 많아서 한 장을 넘어가도 상관없이 그대로 다음 장으로 이어지게 둔다(사용자 요청).
   function printQuizResultA4(q) {
     if (!q) return;
-    const itemsHtml = (q.items || []).map(it => `
+    const itemsHtml = quizSummaryOnly(q) ? quizSummaryHtml(q, true) : (q.items || []).map(it => `
       <div style="margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid #eee; break-inside:avoid;">
         <div style="font-weight:700; font-size:13px;">${it.isCorrect ? '✅' : '❌'} ${escapeHtml(it.number)}번 · ${escapeHtml(it.questionSummary)} <span style="font-weight:400; color:#888;">(${escapeHtml(it.category||'기타')})</span></div>
-        <div style="font-size:12px; color:#555; margin-top:3px;">학생 답: ${escapeHtml(it.studentAnswer)}${it.isCorrect ? '' : ' → 정답: ' + escapeHtml(it.correctAnswer)}</div>
+        ${it.studentAnswer ? `<div style="font-size:12px; color:#555; margin-top:3px;">학생 답: ${escapeHtml(it.studentAnswer)}${it.isCorrect ? '' : ' → 정답: ' + escapeHtml(it.correctAnswer)}</div>` : ''}
         ${it.explanation ? `<div style="font-size:12px; color:#777; margin-top:3px;">해설: ${escapeHtml(it.explanation)}</div>` : ''}
       </div>`).join('');
     const pct = q.totalQuestions ? Math.round(q.correctCount / q.totalQuestions * 100) : 0;
@@ -13753,7 +13815,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     <div><div class="num">${pct}점</div><div class="label">환산 점수</div></div>
   </div>
   ${itemsHtml}
-  <div class="overall"><b>총평</b><br>${escapeHtml(q.overallComment||'')}</div>
+  ${q.overallComment ? `<div class="overall"><b>총평</b><br>${escapeHtml(q.overallComment)}</div>` : ''}
 </body></html>`;
     const w = window.open('', '_blank');
     w.document.write(html);
