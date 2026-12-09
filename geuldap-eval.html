@@ -791,6 +791,7 @@
         <button class="btn btn-secondary btn-sm" id="recordFilterDoneBtn" onclick="filterRecordList('완성')">완성</button>
         <button class="btn btn-secondary btn-sm" id="recordFilterUndoneBtn" onclick="filterRecordList('미완성')">미완성</button>
         <button class="btn btn-secondary btn-sm" id="recordShowReadBtn" onclick="toggleRecordShowReading()" style="margin-left:8px;">📖 독서 기록 보기</button>
+        <button class="btn btn-secondary btn-sm" id="recordEvalPendBtn" onclick="evalPendingForCurrent()" style="display:none;">🤖 평가 안 된 글 일괄 평가</button>
       </div>
       <div id="recordList"></div>
     </div>
@@ -2515,7 +2516,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.46';
+  const APP_VERSION = 'v9.47';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2807,7 +2808,8 @@
     'v9.43 — 글 카드와 총평 상자의 줄 간격을 넓혀 읽기 편하게 함',
     'v9.44 — 붙여넣기로 등록한 문제집은 문항별 빈 줄 대신 영역별 요약(독해 8/8 등)으로 표시, 학생 답이 비어 있으면 줄 숨김, 총평이 비어 있으면 총평 칸 숨김',
     'v9.45 — 학부모 보고: 카드 버튼 숨김, 총평 초안 만들기(AI, 2~3문장) 버튼과 수정한 총평 저장 버튼 추가',
-    'v9.46 — 학부모 보고: 날짜 중복 문구 정리, 전체 복사에서 총평 제외, 복사 버튼을 칸 아래로 이동·총평 버튼 단순화(초안·저장·복사·지우기)'
+    'v9.46 — 학부모 보고: 날짜 중복 문구 정리, 전체 복사에서 총평 제외, 복사 버튼을 칸 아래로 이동·총평 버튼 단순화(초안·저장·복사·지우기)',
+    'v9.47 — 붙여넣기로 등록한 글에 AI 평가 추가: 등록 때 체크하면 함께 평가, 평가 기록의 평가 안 된 글 일괄 평가 버튼(글 본문·학부모 코멘트는 그대로 유지)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -12674,7 +12676,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     }).join('');
     box.innerHTML = '<div style="font-size:13px; margin-bottom:6px;">' + _pasteItems.length + '건을 읽었어요. 확인하고 등록하세요.</div>' +
       '<table style="border-collapse:collapse; width:100%; font-size:13px;"><tr style="background:#faf8f3;"><th style="padding:5px; border:1px solid #eee;">등록</th><th style="padding:5px; border:1px solid #eee;">학생</th><th style="padding:5px; border:1px solid #eee;">날짜</th><th style="padding:5px; border:1px solid #eee;">구분</th><th style="padding:5px; border:1px solid #eee;">제목 · 본문</th></tr>' + rows + '</table>' +
-      '<div style="margin-top:10px;"><button class="btn btn-primary" onclick="pasteRegister()">✅ 선택한 ' + n + '건 등록</button></div>';
+      '<div style="margin-top:10px;"><label style="display:block; font-size:13px; margin-bottom:8px;"><input type="checkbox" id="pasteEvalToo"> 🤖 글은 등록하면서 AI 평가도 함께 (글 1편당 약 30초, 점수·강점·보완점이 기록됩니다)</label><button class="btn btn-primary" onclick="pasteRegister()">✅ 선택한 ' + n + '건 등록</button></div>';
   }
   function prOpenHub(sid, iso) {
     switchTab('parentrep');
@@ -12683,6 +12685,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
   function pasteSetStudent(i, sid) { _pasteItems[i].sid = sid; pasteRenderPreview(); }
   function pasteToggle(i, on) { _pasteItems[i].on = on; pasteRenderPreview(); }
   async function pasteRegister() {
+    const wantEval = !!(document.getElementById('pasteEvalToo') && document.getElementById('pasteEvalToo').checked);
     const todo = _pasteItems.filter(function(it) { return it.on && it.sid && pasteHasContent(it); });
     if (!todo.length) { alert('등록할 글이 없어요. 학생과 본문을 확인해 주세요.'); return; }
     setLoading(true, '등록하는 중... (' + todo.length + '건)');
@@ -12733,6 +12736,10 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
       }
     } catch (e) { setLoading(false); alert('등록 오류: ' + e.message); return; }
     setLoading(false);
+    if (wantEval) {
+      const ev = done.filter(evalIsPending);
+      if (ev.length) { const res = await evalBatch(ev); setTimeout(function() { alert('AI 평가 완료: ' + res.ok + '편' + (res.fail.length ? '\n실패: ' + res.fail.join(', ') + '\n(평가 기록에서 [평가 안 된 글 일괄 평가]로 다시 할 수 있어요)' : '')); }, 50); }
+    }
     _pasteItems = []; document.getElementById('pasteBox').value = '';
     renderStudents();
     window._pasteDone = done;
@@ -12770,6 +12777,60 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     renderStudents();
   }
 
+  // v9.47: 글 평가 프롬프트를 함수로 분리(글 업로드 화면과 "붙여넣기 글 AI 평가"가 똑같은 기준을 쓰도록)
+  function buildEvalPrompt(stu, type, topic, content, prevInfo) {
+    return `당신은 22년 경력의 국어 교사입니다. ${stu.grade} 학생의 ${type} 글을, 그 학년 눈높이에 맞춰 정직하고 구체적으로, 그러나 아이가 자신감을 잃지 않도록 따뜻한 태도로 평가해주세요.\n\n채점 기준: 점수는 '완성된 작가의 글'이 아니라 '${stu.grade} 또래 학생의 평균적인 글'을 기준(약 78~82점)으로 삼아 후하게 매기세요. 또래 대비 잘한 점이 있으면 그만큼 높게 주고, 부족한 점이 있어도 사소한 흠 때문에 점수를 크게 깎지 마세요. 아이들이 점수를 보고 의욕을 잃지 않도록, 애매하면 낮은 쪽보다 높은 쪽으로 판단하세요.\n채점 항목에 맞춤법·오타는 절대 포함하지 마세요. 사진으로 옮겨 적는 과정(OCR)에서 손글씨가 실제와 다르게 읽혔을 가능성이 있어, 맞춤법·오타 지적은 부정확하고 아이에게 억울할 수 있습니다. strengths·improvements·summary 어디에서도 맞춤법·띄어쓰기·오타를 언급하지 마세요.\n피드백 원칙: strengths(잘된 점)는 반드시 이 글에서 실제로 찾을 수 있는 구체적인 부분을 근거로 들어 작성하고, improvements(아쉬운 점)는 비난이 아니라 다음에 시도해볼 만한 방향으로 제시하세요(맞춤법 관련 내용 제외). encouragement(한마디)는 학생을 진심으로 격려하는 내용으로 작성하세요. 학생을 부를 때는 성을 빼고 이름만 불러주세요(예: 학생 이름이 '구아라'면 '구아라야'가 아니라 '아라야'로).\n\ncorrectedContent: 아래 [학생 글]의 띄어쓰기와 명백한 맞춤법 오류만 조용히 자연스럽게 고친 전체 글입니다(이건 지적이 아니라 그냥 매끄럽게 다듬는 용도입니다). 문장 내용, 표현, 문체는 절대 바꾸지 마세요. 단락은 반드시 보존하고, 단락과 단락 사이는 빈 줄(줄바꿈 두 번)로 구분하세요. 원문에 단락 구분이 없거나 줄이 문장 중간에서 끊겨 있으면 내용의 흐름에 맞춰 자연스럽게 단락을 나누고(문단당 2~5문장), 문장 중간의 줄바꿈은 없애 한 문장이 한 줄로 이어지게 하세요.\n\nimprovementExample(다음 글에 바로 쓸 수 있는 첨삭 예시 — 아이가 직접 봅니다): [학생 글] 안에서 표현이 평이하거나 더 생생하게 쓸 수 있는 문장을 딱 1개만 원문 그대로 골라서 original에 넣고, 같은 의미를 살리면서 더 좋은 표현으로 다듬은 문장을 improved에 넣으세요. 맞춤법 교정이 아니라 표현력·구체성을 살리는 방향으로 고치세요(예: 막연한 감정 표현을 구체적인 장면 묘사로, 단조로운 서술을 생생한 표현으로). 그리고 문장 전체를 다시 읽지 않아도 뭐가 바뀌었는지 한눈에 보이도록, original 중에서 실제로 바뀐 부분만 짧게 그대로 잘라내 originalHighlight에 넣고, improved 중에서 그 자리에 해당하는 새로운 표현만 짧게 잘라내 improvedHighlight에 넣으세요(둘 다 반드시 original/improved 문장 안에 토씨 하나 안 틀리고 그대로 들어있는 부분 문자열이어야 하며, 문장 전체를 넣지 말고 정말 바뀐 낱말·구절만 넣을 것). reason에는 왜 이렇게 바꾸면 더 좋은지 아이 눈높이로 한 문장 설명을 넣으세요. 반드시 [학생 글]에 실제로 있는 문장을 그대로 인용하세요(지어내지 말 것).\n\nnextGoal(다음 글쓰기 목표 — 아이가 직접 봅니다): 이 글 전체에서 반복되는 패턴 하나를 찾아(예: 접속사를 계속 같은 것만 씀, 문장이 다 비슷한 길이임, 대화 없이 서술만 이어짐 등) 다음 글을 쓸 때 딱 하나만 신경 쓰면 되는 짧고 구체적인 목표 한 문장으로 만드세요. 친근한 말투로("다음 글에서는 ~해보세요" 식) 작성하고, 너무 많은 걸 요구하지 말고 정말 한 가지만 담으세요.\n\nteacherParagraphGuide(선생님만 보는 지도 참고용 — 학생·학부모에게는 절대 보여주지 않습니다): 이 글을 보고 조금이라도 더 보완하면 좋겠다 싶은 부분이 있으면 작성하세요(또래 평균과 비교해서 판단할 필요 없이, 선생님이 직접 보고 판단할 것이므로 사소한 것도 괜찮습니다). correctedContent 전체 글을 그대로 사용하되, 내용을 보강하면 좋을 자리(단락과 단락 사이, 또는 한 단락 안에서 설명이 빈약한 지점)에 《 》 기호로 감싼 안내 문구를 끼워 넣어 하나의 완성된 문자열로 만드세요. 절대로 완성된 문장을 대신 써주지 말고, 그 자리에 어떤 내용을 어느 정도 분량으로 쓰면 좋을지만 구체적으로 안내하세요(예: 《 이 자리에 그때 느꼈던 감정을 2~3문장으로 구체적으로 써보세요 》, 《 이 자리에 그 상황을 더 자세히 묘사하는 문장을 2~3개 추가해보세요 》, 《 이 자리에 왜 그렇게 생각했는지 이유를 1~2문장 덧붙여보세요 》). 한 글에 2~4개 정도만 넣고, 이미 충분히 잘 쓴 글이면 빈 문자열("")로 두세요.\n\nparentComments: 학부모님께 이 학생의 글에 대해 전달할 만한 구체적인 코멘트 문장을 5~8개 만들어주세요. 정중한 습니다체로, 이 글에서 실제로 확인할 수 있는 내용을 근거로 들어 작성하세요(추상적인 칭찬 금지, 맞춤법·오타 언급 금지). 잘된 점, 흥미로운 시도 등 긍정적인 내용 위주로 섞어서 만드세요. 아쉬운 점이나 개선이 필요한 부분을 언급할 때는 학부모에게 '~하면 좋겠습니다', '~연습을 추천합니다'처럼 학부모가 직접 지도해야 하는 것처럼 쓰지 말고, '앞으로 ~하도록 지도하겠습니다', '~부분을 좀 더 살펴보겠습니다', '~하도록 도와주겠습니다'처럼 선생님이 주도적으로 지도하겠다는 어투로 작성하세요. 선생님이 이 중 마음에 드는 것만 골라 학부모에게 보낼 예정이니, 각 문장은 그 자체로 완결된 하나의 코멘트여야 합니다.\n\n학생: ${stu.name} (${stu.grade})\n글 종류: ${type}${topic?'\n주제: '+topic:''}\n${prevInfo}\n\n[학생 글]\n${content}\n\n아래 JSON 형식으로만 응답하세요:\n{"title":"글 제목","scores":{"논리성":점수,"소재참신성":점수,"어휘풍부성":점수,"문장구성력":점수,"표현다양성":점수,"주제일관성":점수,"감수성창의성":점수},"strengths":["잘된 점1","잘된 점2","잘된 점3"],"improvements":["아쉬운 점1","아쉬운 점2"],"summary":"전체 총평 3-4문장","compare":"이전 글과 비교 또는 앞으로 방향","encouragement":"학생에게 한마디","correctedContent":"띄어쓰기·맞춤법만 고치고 단락을 빈 줄로 구분한 전체 글","improvementExample":{"original":"원문에서 그대로 인용한 문장","originalHighlight":"original 중 실제로 바뀐 짧은 부분","improved":"더 좋게 다듬은 문장","improvedHighlight":"improved 중 새로 바뀐 짧은 부분","reason":"왜 이렇게 바꾸면 좋은지 한 문장"},"nextGoal":"다음 글쓰기 목표 한 문장","teacherParagraphGuide":"선생님 전용 단락 보완 가이드가 삽입된 전체 글(필요 없으면 빈 문자열)","parentComments":["코멘트1","코멘트2","코멘트3","코멘트4","코멘트5"]}`;
+  }
+  // 이미 등록된(AI 평가 없이 글만 등록한) 기록 하나에 AI 평가를 붙여서 저장한다. 글 본문·단락 정리·학부모 코멘트(직접 쓴 것)는 그대로 둔다.
+  async function evalRecordAI(rec, stu) {
+    const prevRecs = _records.filter(function(r) { return r.studentId === rec.studentId && !r.readingOnly && !r.noEval && r.id !== rec.id; }).slice(-3);
+    const prevInfo = prevRecs.length > 0 ? '이전 글: ' + prevRecs.map(function(r) { return '[' + r.date + '] ' + r.totalScore + '점'; }).join(', ') : '첫 번째 글';
+    const prompt = buildEvalPrompt(stu, rec.type, rec.topic || '', rec.content, prevInfo);
+    let parsed = null, lastErr = null;
+    for (let attempt = 0; attempt < 3 && !parsed; attempt++) {
+      try {
+        const rawText = await callGemini(prompt);
+        let text = rawText.replace(/```json|```/g, '').trim();
+        const a = text.indexOf('{'), b = text.lastIndexOf('}');
+        if (a < 0 || b <= a) throw new Error('AI 응답이 JSON 형식이 아니거나 중간에 잘렸어요');
+        const pj = JSON.parse(text.slice(a, b + 1));
+        const sc = pj.scores;
+        if (!sc || typeof sc !== 'object' || !Object.keys(sc).length || Object.values(sc).some(function(v) { return typeof v !== 'number' || isNaN(v); })) throw new Error('AI 응답에 점수 항목이 빠졌어요');
+        parsed = pj;
+      } catch (err) { lastErr = err; }
+    }
+    if (!parsed) throw lastErr || new Error('AI 응답을 받지 못했어요');
+    const oldCmts = rec.parentComments || [], keepCorrected = rec.correctedContent;
+    Object.keys(parsed).forEach(function(k) { if (k !== 'title' && k !== 'correctedContent' && k !== 'parentComments') rec[k] = parsed[k]; });
+    rec.correctedContent = keepCorrected || parsed.correctedContent || rec.content;
+    rec.parentComments = oldCmts.concat((parsed.parentComments || []).map(function(t) { return { text: t, checked: false }; }));
+    rec.totalScore = Math.round(Object.values(rec.scores).reduce(function(a, b) { return a + b; }, 0) / 7 * 10) / 10;
+    rec.noEval = false;
+    localStorage.setItem('gr', JSON.stringify(_records));
+    if (window._fbWriteReady && window._fbWriteReady()) { try { await window._updateByFieldId('geuldap_records', rec.id, rec); } catch (e) { console.error(e); } }
+    return rec;
+  }
+  function evalIsPending(r) { return !!(r && r.noEval && !r.readingOnly && r.type !== '요약' && String(r.content || '').trim()); }
+  async function evalBatch(recs) {
+    let ok = 0; const fail = [];
+    for (let i = 0; i < recs.length; i++) {
+      const r = recs[i], stu = _students.find(function(x) { return x.id === r.studentId; });
+      setLoading(true, 'AI 평가 중 (' + (i + 1) + '/' + recs.length + ') ' + (r.title || '') + ' — 화면을 닫지 마세요');
+      try { if (!stu) throw new Error('학생 없음'); await evalRecordAI(r, stu); ok++; } catch (e) { console.error(e); fail.push((r.studentName || '') + ' ' + (r.title || '')); }
+    }
+    setLoading(false);
+    return { ok: ok, fail: fail };
+  }
+  async function evalPendingForCurrent() {
+    const id = currentRecordsStudentId;
+    const todo = _records.filter(function(r) { return r.studentId === id && evalIsPending(r); });
+    if (!todo.length) { alert('평가할 글이 없습니다.'); return; }
+    if (!confirm('AI 평가가 없는 글 ' + todo.length + '편을 평가합니다.\n(1편에 약 30초, 약 ' + Math.ceil(todo.length * 0.5) + '분 걸립니다. 평가하는 동안 화면을 닫지 마세요.)\n계속할까요?')) return;
+    const res = await evalBatch(todo);
+    renderStudents(); showRecords(id);
+    alert('AI 평가 완료: ' + res.ok + '편' + (res.fail.length ? '\n실패: ' + res.fail.join(', ') + '\n(실패한 글은 다시 눌러 보세요)' : ''));
+  }
+
   async function evaluateWriting() {
     if (!selectedStudent) { alert('학생을 선택해주세요'); return; }
     if (document.getElementById('readingOnlyMode').checked) { await saveReadingOnlyRecord(); return; }
@@ -12783,7 +12844,7 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     setLoading(true,'AI가 글을 분석하고 있습니다...');
     document.getElementById('evalResult').style.display='none';
     try {
-      const prompt = `당신은 22년 경력의 국어 교사입니다. ${selectedStudent.grade} 학생의 ${type} 글을, 그 학년 눈높이에 맞춰 정직하고 구체적으로, 그러나 아이가 자신감을 잃지 않도록 따뜻한 태도로 평가해주세요.\n\n채점 기준: 점수는 '완성된 작가의 글'이 아니라 '${selectedStudent.grade} 또래 학생의 평균적인 글'을 기준(약 78~82점)으로 삼아 후하게 매기세요. 또래 대비 잘한 점이 있으면 그만큼 높게 주고, 부족한 점이 있어도 사소한 흠 때문에 점수를 크게 깎지 마세요. 아이들이 점수를 보고 의욕을 잃지 않도록, 애매하면 낮은 쪽보다 높은 쪽으로 판단하세요.\n채점 항목에 맞춤법·오타는 절대 포함하지 마세요. 사진으로 옮겨 적는 과정(OCR)에서 손글씨가 실제와 다르게 읽혔을 가능성이 있어, 맞춤법·오타 지적은 부정확하고 아이에게 억울할 수 있습니다. strengths·improvements·summary 어디에서도 맞춤법·띄어쓰기·오타를 언급하지 마세요.\n피드백 원칙: strengths(잘된 점)는 반드시 이 글에서 실제로 찾을 수 있는 구체적인 부분을 근거로 들어 작성하고, improvements(아쉬운 점)는 비난이 아니라 다음에 시도해볼 만한 방향으로 제시하세요(맞춤법 관련 내용 제외). encouragement(한마디)는 학생을 진심으로 격려하는 내용으로 작성하세요. 학생을 부를 때는 성을 빼고 이름만 불러주세요(예: 학생 이름이 '구아라'면 '구아라야'가 아니라 '아라야'로).\n\ncorrectedContent: 아래 [학생 글]의 띄어쓰기와 명백한 맞춤법 오류만 조용히 자연스럽게 고친 전체 글입니다(이건 지적이 아니라 그냥 매끄럽게 다듬는 용도입니다). 문장 내용, 표현, 문체는 절대 바꾸지 마세요. 단락은 반드시 보존하고, 단락과 단락 사이는 빈 줄(줄바꿈 두 번)로 구분하세요. 원문에 단락 구분이 없거나 줄이 문장 중간에서 끊겨 있으면 내용의 흐름에 맞춰 자연스럽게 단락을 나누고(문단당 2~5문장), 문장 중간의 줄바꿈은 없애 한 문장이 한 줄로 이어지게 하세요.\n\nimprovementExample(다음 글에 바로 쓸 수 있는 첨삭 예시 — 아이가 직접 봅니다): [학생 글] 안에서 표현이 평이하거나 더 생생하게 쓸 수 있는 문장을 딱 1개만 원문 그대로 골라서 original에 넣고, 같은 의미를 살리면서 더 좋은 표현으로 다듬은 문장을 improved에 넣으세요. 맞춤법 교정이 아니라 표현력·구체성을 살리는 방향으로 고치세요(예: 막연한 감정 표현을 구체적인 장면 묘사로, 단조로운 서술을 생생한 표현으로). 그리고 문장 전체를 다시 읽지 않아도 뭐가 바뀌었는지 한눈에 보이도록, original 중에서 실제로 바뀐 부분만 짧게 그대로 잘라내 originalHighlight에 넣고, improved 중에서 그 자리에 해당하는 새로운 표현만 짧게 잘라내 improvedHighlight에 넣으세요(둘 다 반드시 original/improved 문장 안에 토씨 하나 안 틀리고 그대로 들어있는 부분 문자열이어야 하며, 문장 전체를 넣지 말고 정말 바뀐 낱말·구절만 넣을 것). reason에는 왜 이렇게 바꾸면 더 좋은지 아이 눈높이로 한 문장 설명을 넣으세요. 반드시 [학생 글]에 실제로 있는 문장을 그대로 인용하세요(지어내지 말 것).\n\nnextGoal(다음 글쓰기 목표 — 아이가 직접 봅니다): 이 글 전체에서 반복되는 패턴 하나를 찾아(예: 접속사를 계속 같은 것만 씀, 문장이 다 비슷한 길이임, 대화 없이 서술만 이어짐 등) 다음 글을 쓸 때 딱 하나만 신경 쓰면 되는 짧고 구체적인 목표 한 문장으로 만드세요. 친근한 말투로("다음 글에서는 ~해보세요" 식) 작성하고, 너무 많은 걸 요구하지 말고 정말 한 가지만 담으세요.\n\nteacherParagraphGuide(선생님만 보는 지도 참고용 — 학생·학부모에게는 절대 보여주지 않습니다): 이 글을 보고 조금이라도 더 보완하면 좋겠다 싶은 부분이 있으면 작성하세요(또래 평균과 비교해서 판단할 필요 없이, 선생님이 직접 보고 판단할 것이므로 사소한 것도 괜찮습니다). correctedContent 전체 글을 그대로 사용하되, 내용을 보강하면 좋을 자리(단락과 단락 사이, 또는 한 단락 안에서 설명이 빈약한 지점)에 《 》 기호로 감싼 안내 문구를 끼워 넣어 하나의 완성된 문자열로 만드세요. 절대로 완성된 문장을 대신 써주지 말고, 그 자리에 어떤 내용을 어느 정도 분량으로 쓰면 좋을지만 구체적으로 안내하세요(예: 《 이 자리에 그때 느꼈던 감정을 2~3문장으로 구체적으로 써보세요 》, 《 이 자리에 그 상황을 더 자세히 묘사하는 문장을 2~3개 추가해보세요 》, 《 이 자리에 왜 그렇게 생각했는지 이유를 1~2문장 덧붙여보세요 》). 한 글에 2~4개 정도만 넣고, 이미 충분히 잘 쓴 글이면 빈 문자열("")로 두세요.\n\nparentComments: 학부모님께 이 학생의 글에 대해 전달할 만한 구체적인 코멘트 문장을 5~8개 만들어주세요. 정중한 습니다체로, 이 글에서 실제로 확인할 수 있는 내용을 근거로 들어 작성하세요(추상적인 칭찬 금지, 맞춤법·오타 언급 금지). 잘된 점, 흥미로운 시도 등 긍정적인 내용 위주로 섞어서 만드세요. 아쉬운 점이나 개선이 필요한 부분을 언급할 때는 학부모에게 '~하면 좋겠습니다', '~연습을 추천합니다'처럼 학부모가 직접 지도해야 하는 것처럼 쓰지 말고, '앞으로 ~하도록 지도하겠습니다', '~부분을 좀 더 살펴보겠습니다', '~하도록 도와주겠습니다'처럼 선생님이 주도적으로 지도하겠다는 어투로 작성하세요. 선생님이 이 중 마음에 드는 것만 골라 학부모에게 보낼 예정이니, 각 문장은 그 자체로 완결된 하나의 코멘트여야 합니다.\n\n학생: ${selectedStudent.name} (${selectedStudent.grade})\n글 종류: ${type}${topic?'\n주제: '+topic:''}\n${prevInfo}\n\n[학생 글]\n${content}\n\n아래 JSON 형식으로만 응답하세요:\n{"title":"글 제목","scores":{"논리성":점수,"소재참신성":점수,"어휘풍부성":점수,"문장구성력":점수,"표현다양성":점수,"주제일관성":점수,"감수성창의성":점수},"strengths":["잘된 점1","잘된 점2","잘된 점3"],"improvements":["아쉬운 점1","아쉬운 점2"],"summary":"전체 총평 3-4문장","compare":"이전 글과 비교 또는 앞으로 방향","encouragement":"학생에게 한마디","correctedContent":"띄어쓰기·맞춤법만 고치고 단락을 빈 줄로 구분한 전체 글","improvementExample":{"original":"원문에서 그대로 인용한 문장","originalHighlight":"original 중 실제로 바뀐 짧은 부분","improved":"더 좋게 다듬은 문장","improvedHighlight":"improved 중 새로 바뀐 짧은 부분","reason":"왜 이렇게 바꾸면 좋은지 한 문장"},"nextGoal":"다음 글쓰기 목표 한 문장","teacherParagraphGuide":"선생님 전용 단락 보완 가이드가 삽입된 전체 글(필요 없으면 빈 문자열)","parentComments":["코멘트1","코멘트2","코멘트3","코멘트4","코멘트5"]}`;
+      const prompt = buildEvalPrompt(selectedStudent, type, topic, content, prevInfo);
 
       // v8.77: 평가 오류가 자주 나서 — AI 응답이 잘렸거나 JSON이 깨졌거나 서버가 잠깐 막힌 경우 최대 3번까지 자동으로 다시 시도한다
       let lastErr = null; currentEval = null;
@@ -13395,6 +13456,9 @@ ${purposeText}\n\n${includeCurrNote ? currNoteText + '\n\n' : ''}저희 학원�
     document.getElementById('recordListTitle').textContent=`${s.name} 평가 기록 (글 ${currentRecordsAll.length}편)`;
     document.getElementById('recordShowReadBtn').textContent = '📖 독서 기록 ' + readN + '건 보기';
     document.getElementById('recordShowReadBtn').style.display = readN ? '' : 'none';
+    const pendN = recs.filter(evalIsPending).length;
+    document.getElementById('recordEvalPendBtn').textContent = '🤖 평가 안 된 글 ' + pendN + '편 일괄 평가';
+    document.getElementById('recordEvalPendBtn').style.display = pendN ? '' : 'none';
 
     // 성장 리포트 영역 초기화
     const writingRecs = currentRecordsAll.filter(r=>!r.noEval);
