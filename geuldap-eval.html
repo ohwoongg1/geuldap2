@@ -1529,20 +1529,19 @@
     <div id="prList" style="margin-bottom:12px;"></div>
     <div style="font-weight:700; margin:8px 0 4px;">① 활동 안내 <span style="font-weight:400; color:#888; font-size:12px;">(체크를 바꾸면 새로 만들어집니다)</span></div>
     <textarea id="prAct" style="width:100%; height:200px; font-size:13px; line-height:1.6; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
-    <div style="font-weight:700; margin:10px 0 4px;">② 글 본문 <span style="font-weight:400; color:#888; font-size:12px;">(체크한 글쓰기가 있을 때)</span></div>
+    <div style="margin-top:6px;"><button class="btn btn-secondary" onclick="prCopy('act')">📋 활동 안내 복사</button></div>
+    <div style="font-weight:700; margin:14px 0 4px;">② 글 본문 <span style="font-weight:400; color:#888; font-size:12px;">(체크한 글쓰기가 있을 때)</span></div>
     <textarea id="prBody" style="width:100%; height:160px; font-size:13px; line-height:1.7; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
-    <div style="font-weight:700; margin:10px 0 4px;">③ 총평 <span style="font-weight:400; color:#888; font-size:12px;">(✍️ 초안을 만든 뒤 고쳐서 💾 저장하세요 — 저장하면 다음에 열어도 그대로 나옵니다)</span></div>
+    <div style="margin-top:6px;"><button class="btn btn-secondary" onclick="prCopy('body')">📋 글 본문 복사</button></div>
+    <div style="font-weight:700; margin:14px 0 4px;">③ 총평 <span style="font-weight:400; color:#888; font-size:12px;">(학부모님께 드리는 말씀 — 따로 복사해서 보냅니다)</span></div>
     <textarea id="prSum" placeholder="학부모님께 드리는 말씀" style="width:100%; height:120px; font-size:13px; line-height:1.7; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
-    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
-      <button class="btn btn-secondary" onclick="prCopy('act')">📋 활동 안내</button>
-      <button class="btn btn-secondary" onclick="prCopy('body')">📋 글 본문</button>
-      <button class="btn btn-secondary" onclick="prCopy('sum')">📋 총평</button>
-      <button class="btn btn-primary" onclick="prCopy('all')">📋 전체 복사</button>
-      <button class="btn btn-secondary" onclick="prDraftSum()" id="prDraftBtn">✍️ 총평 초안 만들기</button>
-      <button class="btn btn-secondary" onclick="prSaveSum()">💾 총평 저장</button>
-      <button class="btn btn-secondary" onclick="prFillCmt()">글 코멘트를 총평에 넣기</button>
-      <button class="btn btn-secondary" onclick="prDelSum()" style="color:#c0392b;">🗑 총평 지우기</button>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+      <button class="btn btn-secondary" onclick="prDraftSum()" id="prDraftBtn">✍️ 초안 만들기</button>
+      <button class="btn btn-secondary" onclick="prSaveSum()">💾 저장</button>
+      <button class="btn btn-secondary" onclick="prCopy('sum')">📋 총평 복사</button>
+      <button class="btn btn-secondary" onclick="prDelSum()" style="color:#c0392b;">🗑 지우기</button>
     </div>
+    <div style="margin-top:14px; padding-top:10px; border-top:1px dashed #ddd;"><button class="btn btn-primary" onclick="prCopy('all')">📋 활동 안내 + 글 본문 한꺼번에 복사 (총평 제외)</button></div>
     <div id="prMsg" style="font-size:12px; color:#2f855a; margin-top:6px;"></div>
     <div id="prCardPrev" style="margin-top:6px;"></div>
   </div>
@@ -2516,7 +2515,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.45';
+  const APP_VERSION = 'v9.46';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2807,7 +2806,8 @@
     'v9.42 — 글 카드 글씨를 굵고 진하게 바꾸고 글 카드 버튼 2개를 다시 표시(저장·미리보기 복사)',
     'v9.43 — 글 카드와 총평 상자의 줄 간격을 넓혀 읽기 편하게 함',
     'v9.44 — 붙여넣기로 등록한 문제집은 문항별 빈 줄 대신 영역별 요약(독해 8/8 등)으로 표시, 학생 답이 비어 있으면 줄 숨김, 총평이 비어 있으면 총평 칸 숨김',
-    'v9.45 — 학부모 보고: 카드 버튼 숨김, 총평 초안 만들기(AI, 2~3문장) 버튼과 수정한 총평 저장 버튼 추가'
+    'v9.45 — 학부모 보고: 카드 버튼 숨김, 총평 초안 만들기(AI, 2~3문장) 버튼과 수정한 총평 저장 버튼 추가',
+    'v9.46 — 학부모 보고: 날짜 중복 문구 정리, 전체 복사에서 총평 제외, 복사 버튼을 칸 아래로 이동·총평 버튼 단순화(초안·저장·복사·지우기)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6356,7 +6356,7 @@ ${a.name}`;
     const dm = date.split('-');
     const lines = on.filter(function(i) { return i.kind === 'line'; }).map(function(i) { return i.text; });
     const bullets = on.filter(function(i) { return i.kind === 'bullet'; }).map(function(i) { return i.text; });
-    let act = '안녕하세요, 글답국어독서논술학원입니다.\n[' + s.name + ' 학생 ' + parseInt(dm[1], 10) + '월 ' + parseInt(dm[2], 10) + '일 학습 활동 안내]\n' + parseInt(dm[1], 10) + '월 ' + parseInt(dm[2], 10) + '일 수업 활동 내용입니다.\n';
+    let act = '안녕하세요, 글답국어독서논술학원입니다.\n[' + s.name + ' 학생 ' + parseInt(dm[1], 10) + '월 ' + parseInt(dm[2], 10) + '일 학습 활동 안내]\n수업 활동 내용입니다.\n';
     if (lines.length) act += '\n' + lines.join('\n');
     if (bullets.length) act += '\n\n' + bullets.join('\n');
     document.getElementById('prAct').value = act;
@@ -6375,7 +6375,7 @@ ${a.name}`;
     const t = document.getElementById('prSum').value.trim();
     let txt;
     if (which === 'act') txt = a; else if (which === 'body') txt = b; else if (which === 'sum') txt = t;
-    else txt = [a, b, t ? '[학부모님께 드리는 말씀]\n' + t : ''].filter(Boolean).join('\n\n');
+    else txt = [a, b].filter(Boolean).join('\n\n');
     if (!txt) { document.getElementById('prMsg').textContent = '복사할 내용이 없습니다.'; return; }
     try { await navigator.clipboard.writeText(txt); document.getElementById('prMsg').textContent = '✅ 복사했습니다. 카톡에 붙여넣으세요.'; }
     catch (e) { prompt('아래 내용을 복사하세요.', txt); }
