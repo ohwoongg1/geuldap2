@@ -1540,10 +1540,13 @@
       <button class="btn btn-primary" onclick="prCopy('all')">📋 전체 복사</button>
       <button class="btn btn-secondary" onclick="prCard()" title="카드 이미지(PNG)로 저장 — 카톡에 끌어다 보내세요">🖼 카드로 저장</button>
       <button class="btn btn-secondary" onclick="prWriteCard()" title="글 본문을 원고지 느낌의 이미지(PNG)로 저장">🖼 글 카드로 저장</button>
+      <button class="btn btn-secondary" onclick="prCard('prev')" title="카드를 화면에 띄우고 복사/끌어다 놓기">👁 카드 미리보기·복사</button>
+      <button class="btn btn-secondary" onclick="prWriteCard('prev')" title="글 카드를 화면에 띄우고 복사/끌어다 놓기">👁 글 카드 미리보기·복사</button>
       <button class="btn btn-secondary" onclick="prFillCmt()">글 코멘트를 총평에 넣기</button>
       <button class="btn btn-secondary" onclick="prDelSum()" style="color:#c0392b;">🗑 총평 지우기</button>
     </div>
     <div id="prMsg" style="font-size:12px; color:#2f855a; margin-top:6px;"></div>
+    <div id="prCardPrev" style="margin-top:6px;"></div>
   </div>
 </div>
 
@@ -2515,7 +2518,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.37';
+  const APP_VERSION = 'v9.38';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2798,7 +2801,8 @@
     'v9.34 — [개선] 수납 관리에서 학생의 월 수강료가 0원(미입력)이면 이름 아래에 빨간 안내와 학생 정보 수정 링크를 표시',
     'v9.35 — [개선] 평가 기록 목록 — 독서만 기록한 항목은 기본으로 숨기고(독서 기록 N건 보기 버튼으로 펼침) 글만 날짜 순(최근이 위)으로 보여주며 제목에 글 편수를 표시',
     'v9.36 — [개선] 출석부에서 등원·하원 알림을 보낸 학생 옆에 "등원하였습니다 · 시각"(초록)·"하원하였습니다 · 시각"(파랑) 배지를 크게 표시해 한눈에 보이게 함',
-    'v9.37 — 학부모 보고에 카드로 저장 버튼 추가(선택 기능): 활동 요약을 카드 이미지(PNG)로 저장, 글 본문도 글 카드로 저장 가능, 기존 글자 복사는 그대로'
+    'v9.37 — 학부모 보고에 카드로 저장 버튼 추가(선택 기능): 활동 요약을 카드 이미지(PNG)로 저장, 글 본문도 글 카드로 저장 가능, 미리보기 화면에서 이미지 복사·끌어다 놓기 가능, 기존 글자 복사는 그대로',
+    'v9.38 — 카드 미리보기 화면 추가: 카드를 화면에 띄워 이미지 복사 또는 카톡 창으로 끌어다 놓기'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6440,7 +6444,7 @@ ${a.name}`;
     const pages = prCardPages(tmp.getContext('2d'), rows, msg);
     return pages.map(function(pg, k) { const cv = document.createElement('canvas'); prDrawPage(cv, pg, info, logoImg, k + 1, pages.length); return cv; });
   }
-  async function prCard() {
+  async function prCard(mode) {
     const m = document.getElementById('prMsg');
     try {
       m.textContent = '카드 만드는 중…';
@@ -6449,6 +6453,7 @@ ${a.name}`;
       const sid = document.getElementById('prStudent').value, date = document.getElementById('prDate').value;
       const s = (_students || []).find(function(x) { return x.id === sid; });
       window._prCardCount = cvs.length;
+      if (mode === 'prev') { prShowPrev(cvs.map(function(cv, k) { return { cv: cv, n: '카드 ' + (k + 1) + '/' + cvs.length }; })); m.textContent = '✅ 아래 카드를 [복사] 하거나 카톡 창으로 끌어다 놓으세요.'; return; }
       cvs.forEach(function(cv, k) {
         setTimeout(function() { cv.toBlob(function(b) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (s ? s.name : '학생') + '_' + date + '_카드' + (cvs.length > 1 ? (k + 1) : '') + '.png'; document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, 'image/png'); }, k * 600);
       });
@@ -6457,6 +6462,22 @@ ${a.name}`;
   }
 
 
+  function prShowPrev(list) {
+    const box = document.getElementById('prCardPrev'); if (!box) return;
+    box.innerHTML = '';
+    list.forEach(function(o) {
+      const w = document.createElement('div'); w.style.cssText = 'display:inline-block; width:200px; margin:6px 8px 6px 0; vertical-align:top; text-align:center;';
+      const im = document.createElement('img'); im.src = o.cv.toDataURL('image/png'); im.style.cssText = 'width:200px; border:1px solid #ddd; border-radius:8px; cursor:grab;'; im.draggable = true; im.title = '카톡 대화창으로 끌어다 놓으세요';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-secondary btn-sm'; b.style.marginTop = '4px'; b.textContent = '📋 ' + o.n + ' 복사';
+      b.onclick = function() {
+        o.cv.toBlob(function(bl) {
+          try { navigator.clipboard.write([new ClipboardItem({ 'image/png': bl })]).then(function() { document.getElementById('prMsg').textContent = '✅ ' + o.n + ' 이미지를 복사했습니다. 카톡에서 Ctrl+V 하세요. (안 붙으면 카드를 끌어다 놓으세요)'; }, function() { document.getElementById('prMsg').textContent = '복사가 막혀 있습니다. 카드를 카톡 창으로 끌어다 놓거나 [카드로 저장]을 쓰세요.'; }); }
+          catch (e) { document.getElementById('prMsg').textContent = '이 브라우저는 이미지 복사를 지원하지 않습니다. 카드를 끌어다 놓으세요.'; }
+        }, 'image/png');
+      };
+      w.appendChild(im); w.appendChild(document.createElement('br')); w.appendChild(b); box.appendChild(w);
+    });
+  }
   // ===== v9.37: 글 본문 카드(PNG) =====
   function prDrawWrite(cv, pg, info, logoImg, idx, total) {
     const c = cv.getContext('2d'); cv.width = 1080; cv.height = 1350;
@@ -6508,7 +6529,7 @@ ${a.name}`;
     pages.push(cur);
     return pages;
   }
-  async function prWriteCard() {
+  async function prWriteCard(mode) {
     const m = document.getElementById('prMsg');
     try {
       const sid = document.getElementById('prStudent').value, date = document.getElementById('prDate').value;
@@ -6527,6 +6548,7 @@ ${a.name}`;
         pages.forEach(function(pg, k) { const cv = document.createElement('canvas'); prDrawWrite(cv, pg, { kind: kind, titleLines: tl, title: it.title || '', name: it.studentName || s.name, md: md }, logoImg, k + 1, pages.length); all.push({ cv: cv, t: (it.title || '글'), k: k + 1, n: pages.length }); });
       });
       window._prWriteCount = all.length;
+      if (mode === 'prev') { prShowPrev(all.map(function(o) { return { cv: o.cv, n: '글 ' + o.k + '/' + o.n }; })); m.textContent = '✅ 아래 카드를 [복사] 하거나 카톡 창으로 끌어다 놓으세요.'; return; }
       all.forEach(function(o, k) {
         setTimeout(function() { o.cv.toBlob(function(b) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = s.name + '_' + date + '_글' + (o.n > 1 ? o.k : '') + '.png'; document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, 'image/png'); }, k * 600);
       });
