@@ -932,6 +932,7 @@
         </span>
       </div>
       <div style="font-size:12px; color:#888; margin-bottom:12px;">학생 등록/수정에서 입력한 수업 요일·시각을 기준으로 자동 정리됩니다. 시각을 입력하지 않은 학생은 표 아래에 따로 모아 보여드려요. 각 시각 칸 위에 그 순간 실제로 겹치는 인원수(위에서 정하신 정원 기준)가 함께 표시돼요 — 시작 시각이 달라도 시간이 겹치면 포함됩니다.</div>
+      <div id="ttBlocksBox" style="margin:0 0 12px; padding:10px 12px; background:#fff8ec; border:1px solid #f0d590; border-radius:8px;"></div>
       <label style="display:flex; align-items:center; gap:6px; font-size:13px; margin:0 0 10px; cursor:pointer; font-weight:600; color:#0d6b6b;"><input type="checkbox" id="ttSlotView" style="width:auto;" onchange="renderTimetable()"> 🕐 30분 단위로 보기 <span style="font-weight:400; color:#888;">(그 시간대에 있는 모든 학생 이름을 칸마다 중복 표시 — 어느 시간에 몇 명이 있고 투입 가능한지 한눈에)</span> <button type="button" class="btn btn-secondary btn-sm" onclick="event.preventDefault(); printSlotTimetable();" style="margin-left:6px;">🖨️ 이 표 인쇄</button></label>
       <div id="ttSlotBox" style="display:none; overflow-x:auto;"></div>
       <div id="ttGridWrap" style="overflow-x:auto;">
@@ -2516,7 +2517,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.47';
+  const APP_VERSION = 'v9.49';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2809,7 +2810,9 @@
     'v9.44 — 붙여넣기로 등록한 문제집은 문항별 빈 줄 대신 영역별 요약(독해 8/8 등)으로 표시, 학생 답이 비어 있으면 줄 숨김, 총평이 비어 있으면 총평 칸 숨김',
     'v9.45 — 학부모 보고: 카드 버튼 숨김, 총평 초안 만들기(AI, 2~3문장) 버튼과 수정한 총평 저장 버튼 추가',
     'v9.46 — 학부모 보고: 날짜 중복 문구 정리, 전체 복사에서 총평 제외, 복사 버튼을 칸 아래로 이동·총평 버튼 단순화(초안·저장·복사·지우기)',
-    'v9.47 — 붙여넣기로 등록한 글에 AI 평가 추가: 등록 때 체크하면 함께 평가, 평가 기록의 평가 안 된 글 일괄 평가 버튼(글 본문·학부모 코멘트는 그대로 유지)'
+    'v9.47 — 붙여넣기로 등록한 글에 AI 평가 추가: 등록 때 체크하면 함께 평가, 평가 기록의 평가 안 된 글 일괄 평가 버튼(글 본문·학부모 코멘트는 그대로 유지)',
+    'v9.48 — 시간표에 마감 구간 기능 추가: 화·수 17:00~19:00을 예비중1 개설 예정으로 마감 처리(정원 마감 표시, 신규 등록 가능 시간 계산에서 제외), 시간표 화면에서 추가·삭제 가능',
+    'v9.49 — 마감 구간에 현재 수강생 수·명단 표시(상담 대상, 명단 복사 버튼), 상담용 등록 가능 시간 안내(학부모용)와 전체 시간표 인쇄에 마감 구간 표시'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3738,14 +3741,97 @@
 
   // 특정 요일 D의 시각 T(분 단위)에 실제로 몇 명이 수업 중인지 계산 (시작 시각이 달라도 겹치면 포함)
   function concurrentCountAt(allEntries, day, minutes) {
-    return allEntries.filter(e => {
-      if (e.day !== day) return false;
+    let n = 0, blocked = false;
+    allEntries.forEach(e => {
+      if (e.day !== day) return;
       const start = timeToMinutes(e.time);
-      return start <= minutes && minutes < start + e.duration;
-    }).length;
+      if (start <= minutes && minutes < start + e.duration) { if (e.block) blocked = true; else n++; }
+    });
+    // v9.48: "마감 구간"(예: 새 반 개설 예정)은 정원이 찬 것으로 본다(학생이 정원보다 많으면 그 인원 그대로)
+    return blocked ? Math.max(n, getTimetableCapacity()) : n;
   }
 
   // 학생 하나가 요일마다 다른 시각을 가질 수 있으므로, (학생, 요일, 시각, 시간) 낱개 항목으로 펼쳐서 반환
+  // ===== v9.48: 시간표 마감 구간 (새 반 개설 예정 등으로 신규 등록을 받지 않는 요일·시간) =====
+  const TT_BLOCKS_DEFAULT = [{ id: 'b1', days: ['화', '수'], start: '17:00', end: '19:00', label: '예비중1 개설 예정' }];
+  function getTtBlocks() {
+    const v = window._academySettings && window._academySettings.ttBlocks;
+    return Array.isArray(v) ? v : TT_BLOCKS_DEFAULT;
+  }
+  function getTimetableBlockEntries() {
+    const out = [];
+    getTtBlocks().forEach(function(b) {
+      const dur = timeToMinutes(b.end) - timeToMinutes(b.start); if (!(dur > 0)) return;
+      (b.days || []).forEach(function(d) { out.push({ name: '🔒 ' + (b.label || '마감'), grade: '', day: d, time: b.start, duration: dur, block: true }); });
+    });
+    return out;
+  }
+  function getTimetableCapEntries() { return getTimetableEntries().withTimeEntries.concat(getTimetableBlockEntries()); }
+  async function saveTtBlocks(list) {
+    const data = { ...(window._academySettings || {}), ttBlocks: list };
+    window._academySettings = data;
+    localStorage.setItem('gas', JSON.stringify(data));
+    if (window._fbReady) {
+      try { await window._setDoc(window._doc(window._db, 'geuldap_settings', 'academy'), data); }
+      catch (e) { console.error(e); alert('⚠️ 저장 실패: ' + e.message); }
+    }
+    renderTimetable();
+  }
+  // 마감 구간 시간에 지금 수업이 겹치는 학생 명단(다른 시간으로 옮길 때 상담할 대상)
+  function ttBlockRoster(b) {
+    const bs = timeToMinutes(b.start), be = timeToMinutes(b.end), rows = [], tmp = getTimetableEntries();
+    tmp.withTimeEntries.forEach(function(e) {
+      if ((b.days || []).indexOf(e.day) < 0) return;
+      const st = timeToMinutes(e.time), en = st + e.duration;
+      if (st < be && en > bs) rows.push({ name: e.name, grade: e.grade, day: e.day, time: e.time + '~' + addMinutesToTime(e.time, e.duration) });
+    });
+    tmp.withoutTimeEntries.forEach(function(e) { if ((b.days || []).indexOf(e.day) >= 0) rows.push({ name: e.name, grade: '', day: e.day, time: '시각 미입력' }); });
+    const names = {}; rows.forEach(function(r) { names[r.name] = 1; });
+    return { rows: rows, n: Object.keys(names).length };
+  }
+  function ttBlockRosterText(b) {
+    const r = ttBlockRoster(b), line = [];
+    line.push('[' + (b.label || '마감 구간') + '] ' + (b.days || []).join('·') + ' ' + b.start + '~' + b.end + ' — 현재 수강생 ' + r.n + '명');
+    (b.days || []).forEach(function(d) {
+      const list = r.rows.filter(function(x) { return x.day === d; }).sort(function(a, c) { return a.time.localeCompare(c.time) || a.name.localeCompare(c.name, 'ko'); });
+      line.push(d + '요일 (' + list.length + '명): ' + (list.length ? list.map(function(x) { return x.name + (x.grade ? '(' + x.grade + ')' : '') + ' ' + x.time; }).join(', ') : '없음'));
+    });
+    return line.join('\n');
+  }
+  async function ttCopyRoster(i) {
+    const b = getTtBlocks()[i]; if (!b) return;
+    const t = ttBlockRosterText(b);
+    try { await navigator.clipboard.writeText(t); alert('명단을 복사했습니다.'); } catch (e) { prompt('아래 내용을 복사하세요.', t); }
+  }
+  function renderTtBlocks() {
+    const box = document.getElementById('ttBlocksBox'); if (!box) return;
+    const list = getTtBlocks();
+    box.innerHTML = '<div style="font-weight:700; font-size:13px; margin-bottom:6px;">🔒 마감 구간 <span style="font-weight:400; color:#888; font-size:12px;">(새 반 개설 예정 등 — 이 시간은 정원이 찬 것으로 보고 신규 등록 가능 시간에서 뺍니다)</span></div>' +
+      (list.length ? list.map(function(b, i) { return '<div style="display:flex; align-items:center; gap:8px; font-size:13px; padding:3px 0;"><span style="background:#fde3c4; color:#8a5300; border-radius:6px; padding:2px 8px;">🔒 ' + escapeHtml((b.days || []).join('·')) + ' ' + escapeHtml(b.start) + '~' + escapeHtml(b.end) + '</span><span>' + escapeHtml(b.label || '') + '</span><button class="btn btn-secondary btn-sm" onclick="ttCopyRoster(' + i + ')">📋 명단 복사</button><button class="btn btn-secondary btn-sm" onclick="ttRemoveBlock(' + i + ')" style="color:#c0392b;">삭제</button></div>' + ttBlockRosterHtml(b); }).join('') : '<div style="font-size:12px; color:#888;">설정된 마감 구간이 없습니다.</div>') +
+      '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; font-size:13px;">' +
+      TIMETABLE_DAYS.filter(function(d) { return TT_OPEN_HOURS[d]; }).map(function(d) { return '<label style="cursor:pointer;"><input type="checkbox" class="ttBlkDay" value="' + d + '" style="width:auto;"> ' + d + '</label>'; }).join(' ') +
+      ' <input type="time" id="ttBlkStart" value="17:00" style="padding:3px;"> ~ <input type="time" id="ttBlkEnd" value="19:00" style="padding:3px;"> <input type="text" id="ttBlkLabel" placeholder="사유(예: 예비중1 개설 예정)" style="padding:4px 6px; width:190px;"> <button class="btn btn-secondary btn-sm" onclick="ttAddBlock()">+ 마감 추가</button></div>';
+  }
+  function ttBlockRosterHtml(b) {
+    const r = ttBlockRoster(b);
+    const per = (b.days || []).map(function(d) {
+      const list = r.rows.filter(function(x) { return x.day === d; }).sort(function(a, c) { return a.time.localeCompare(c.time) || a.name.localeCompare(c.name, 'ko'); });
+      return '<div style="font-size:12.5px; color:#555; padding:1px 0 1px 12px;"><b>' + d + '요일 ' + list.length + '명</b> — ' + (list.length ? list.map(function(x) { return escapeHtml(x.name) + (x.grade ? '<span style="color:#999;">(' + escapeHtml(x.grade) + ')</span>' : '') + ' <span style="color:#999; font-size:11.5px;">' + escapeHtml(x.time) + '</span>'; }).join(' · ') : '<span style="color:#888;">현재 수강생 없음</span>') + '</div>';
+    }).join('');
+    return '<div style="margin:0 0 8px 0; padding-left:2px;"><div style="font-size:12.5px; color:#8a5300; padding:2px 0 2px 12px;">현재 이 시간에 수업하는 학생: <b>' + r.n + '명</b> <span style="color:#888;">(다른 시간으로 옮길 때 상담)</span></div>' + per + '</div>';
+  }
+  function ttAddBlock() {
+    const days = Array.from(document.querySelectorAll('.ttBlkDay')).filter(function(c) { return c.checked; }).map(function(c) { return c.value; });
+    const st = document.getElementById('ttBlkStart').value, en = document.getElementById('ttBlkEnd').value, label = document.getElementById('ttBlkLabel').value.trim();
+    if (!days.length || !st || !en || timeToMinutes(en) <= timeToMinutes(st)) { alert('요일을 고르고, 시작·종료 시각을 맞게 입력해 주세요.'); return; }
+    saveTtBlocks(getTtBlocks().concat([{ id: 'b' + Date.now(), days: days, start: st, end: en, label: label }]));
+  }
+  function ttRemoveBlock(i) {
+    const list = getTtBlocks().slice(), b = list[i]; if (!b) return;
+    if (!confirm('"' + (b.label || '마감 구간') + '" 마감을 해제할까요? (다시 신규 등록 가능 시간으로 계산됩니다)')) return;
+    list.splice(i, 1); saveTtBlocks(list);
+  }
+
   function getTimetableEntries() {
     const todayStr = todayLocalDateStr();
     const active = _students.filter(s => !studentPausedOn(s, todayStr) && (s.schedule||[]).length);
@@ -3762,8 +3848,9 @@
 
   // 전체 시간표 A4 인쇄 — 시각 × 요일 표, 학생 이름을 칩으로 보여 줌(요일에 수업이 없는 열은 자동으로 뺌)
   function printTimetable() {
-    const { withTimeEntries, withoutTimeEntries } = getTimetableEntries();
-    if (!withTimeEntries.length) { alert('수업 시각이 입력된 학생이 없어요. 학생 관리에서 수업 시각을 먼저 입력해 주세요.'); return; }
+    const { withoutTimeEntries } = getTimetableEntries();
+    const withTimeEntries = getTimetableEntries().withTimeEntries.concat(getTimetableBlockEntries());
+    if (!getTimetableEntries().withTimeEntries.length) { alert('수업 시각이 입력된 학생이 없어요. 학생 관리에서 수업 시각을 먼저 입력해 주세요.'); return; }
     const orient = (document.getElementById('ttPrintOrient') || {}).value === 'portrait' ? 'portrait' : 'landscape';
     const showGrade = !document.getElementById('ttPrintGrade') || document.getElementById('ttPrintGrade').checked;
     const days = TIMETABLE_DAYS.filter(function(d) { return withTimeEntries.some(function(e) { return e.day === d; }); });
@@ -3782,6 +3869,7 @@
       const cells = days.map(function(d) {
         const list = withTimeEntries.filter(function(e) { return e.time === t && e.day === d; }).sort(function(a, b) { return a.name.localeCompare(b.name, 'ko'); });
         const chips = list.map(function(e) {
+          if (e.block) return '<span style="display:inline-block; background:#fde3c4; color:#8a5300; border:1px solid #f0c48a; border-radius:12px; padding:2px 9px; margin:2px 2px; font-size:' + fs + 'px; font-weight:700; white-space:nowrap;">' + escapeHtml(e.name) + ' ~' + addMinutesToTime(e.time, e.duration) + '</span>';
           const sg = shortGrade(e.grade), c = tone(sg);
           return '<span style="display:inline-block; background:' + c.bg + '; color:' + c.fg + '; border:1px solid ' + c.bd + '; border-radius:12px; padding:2px 9px; margin:2px 2px; font-size:' + fs + 'px; font-weight:600; white-space:nowrap;">' + escapeHtml(e.name) + (showGrade && sg ? ' <span style="font-size:' + Math.max(fs - 3, 8) + 'px; font-weight:400; opacity:0.8;">' + sg + '</span>' : '') + '</span>';
         }).join('');
@@ -3909,18 +3997,20 @@
 
   function renderTimetable() {
     renderWaitlist();
+    renderTtBlocks();
     renderTimetableCapacityInput();
     const slotOn = !!(document.getElementById('ttSlotView') && document.getElementById('ttSlotView').checked);
     document.getElementById('ttGridWrap').style.display = slotOn ? 'none' : '';
     const slotBox = document.getElementById('ttSlotBox'); slotBox.style.display = slotOn ? '' : 'none';
     if (slotOn) {
-      slotBox.innerHTML = ttSlotTableHtml(true, getTimetableEntries().withTimeEntries, getTimetableCapacity(), true) +
+      slotBox.innerHTML = ttSlotTableHtml(true, getTimetableCapEntries(), getTimetableCapacity(), true) +
         '<div style="margin-top:8px; font-size:12px; color:#777; line-height:1.7;"><span style="background:#e6f4ea; padding:1px 8px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 8px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 8px;">정원 마감</span> <span style="background:#f8d7d3; padding:1px 8px;">초과</span> <span style="background:#f0f0f0; padding:1px 8px;">수업 없는 시간</span><br>한 학생이 여러 30분 칸에 걸쳐 수업하면 그 칸마다 이름이 나옵니다. 칸 아래 "시작 1.5h · 2h"는 그 칸 시각에 1시간30분/2시간 수업을 새로 시작할 수 있는지입니다 — ○ 가능 · △ 30분 이하만 7명째 · ✕ 수업 중 정원이 찬 시간과 겹쳐 불가 · – 운영 시간을 넘겨 불가. ("여유"는 그 30분만의 빈자리입니다.)</div>';
     }
     setTimeout(findTimetableFreeSlots, 0);
     const { withTimeEntries, withoutTimeEntries } = getTimetableEntries();
+    const capEntries = getTimetableCapEntries();
 
-    const times = Array.from(new Set(withTimeEntries.map(e=>e.time).concat((window._waitlist||[]).filter(function(w){return w.status!=='done';}).reduce(function(a,w){(w.wishes||[]).forEach(function(x){ if (x.time) a.push(x.time); }); return a;}, [])))).sort();
+    const times = Array.from(new Set(capEntries.map(e=>e.time).concat((window._waitlist||[]).filter(function(w){return w.status!=='done';}).reduce(function(a,w){(w.wishes||[]).forEach(function(x){ if (x.time) a.push(x.time); }); return a;}, [])))).sort();
 
     const grid = document.getElementById('timetableGrid');
     if (!times.length) {
@@ -3931,8 +4021,8 @@
         let row = `<tr><td style="border:1px solid #eee; padding:8px; font-weight:600; white-space:nowrap;">${t}</td>`;
         const tMin = timeToMinutes(t);
         TIMETABLE_DAYS.forEach(d => {
-          const matched = withTimeEntries.filter(e => e.time===t && e.day===d);
-          const count = concurrentCountAt(withTimeEntries, d, tMin);
+          const matched = capEntries.filter(e => e.time===t && e.day===d);
+          const count = concurrentCountAt(capEntries, d, tMin);
           let capacityBadge = '';
           if (count > 0) {
             const over = count > getTimetableCapacity();
@@ -3943,7 +4033,7 @@
           }
           row += `<td style="border:1px solid #eee; padding:6px; vertical-align:top;">${capacityBadge}${waitlistBadge(d, t, 11)}${matched.map(e=>{
             const endTime = addMinutesToTime(e.time, e.duration);
-            return `<div style="background:#eaf3ec; color:#3a5f45; border-radius:6px; padding:2px 6px; margin-bottom:3px;">${e.name} <span style="font-size:11px; opacity:0.75;">(${e.time}~${endTime})</span></div>`;
+            return `<div style="background:${e.block ? '#fde3c4' : '#eaf3ec'}; color:${e.block ? '#8a5300' : '#3a5f45'}; border-radius:6px; padding:2px 6px; margin-bottom:3px;">${e.name} <span style="font-size:11px; opacity:0.75;">(${e.time}~${endTime})</span></div>`;
           }).join('')}</td>`;
         });
         row += '</tr>';
@@ -4023,7 +4113,7 @@
     return n;
   }
   function ttMoreSummary() {
-    const { withTimeEntries } = getTimetableEntries(); const cap = getTimetableCapacity();
+    const withTimeEntries = getTimetableCapEntries(); const cap = getTimetableCapacity();
     return { n90: ttHowManyMore(90, 2, withTimeEntries, cap), n120: ttHowManyMore(120, 1, withTimeEntries, cap) };
   }
   // 이 칸의 시각에 D분 수업을 새로 시작하면? 'ok' 가능 / 'tight' 정원 초과가 30분 이하(7명째 잠깐) / 'full' 수업 시간 중 정원이 찬 시간과 길게 겹침 / 'end' 운영 시간 안에 못 끝남
@@ -4078,7 +4168,7 @@
   }
   // 30분 단위 시간표(학생 이름 포함) 한 장 인쇄 — 내부 확인용
   function printSlotTimetable() {
-    const { withTimeEntries } = getTimetableEntries(); const cap = getTimetableCapacity();
+    const withTimeEntries = getTimetableCapEntries(); const cap = getTimetableCapacity();
     const dateText = ttPrintStamp();
     const html = '<html><head><meta charset="utf-8"><title>30분 단위 시간표</title><style>@page { size: A4 portrait; margin: 0; } *{ box-sizing:border-box; } html,body{ margin:0; } body{ padding:10mm; width:210mm; font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; margin:0; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } td,th{ line-height:1.25; } @media screen { body{ padding:16px; } }</style></head><body><div id="sheet">' +
       '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:5px; margin-bottom:8px;"><div><div style="font-size:10px; letter-spacing:3px; color:#999;">' + escapeHtml(vocabAcademyName()) + '</div><div style="font-size:20px; font-weight:800; color:#0d6b6b;">30분 단위 시간표 <span style="font-size:12px; font-weight:400; color:#888;">(그 시간에 수업 중인 학생 전체)</span></div></div><div style="font-size:11px; color:#888;">' + dateText + '</div></div>' +
@@ -4104,7 +4194,7 @@
   }
   // 상담용 2장 출력: 1장=등록 가능 시간 안내(주2회 1시간30분 · 주1회 2시간), 2장=시간표(기본은 학생 이름 없이 인원수만)
   function printConsultSheet() {
-    const { withTimeEntries } = getTimetableEntries();
+    const withTimeEntries = getTimetableCapEntries();
     const cap = getTimetableCapacity();
     const nameChk = document.getElementById('ttConsultNames');
     const showNames = !!(nameChk && nameChk.checked);
@@ -4124,6 +4214,8 @@
       return '<div style="margin-bottom:14px;"><div style="font-size:16px; font-weight:800; color:' + accent + '; border-left:5px solid ' + accent + '; padding-left:10px;">' + title + '</div><div style="font-size:12.5px; color:#666; margin:3px 0 0 15px;">' + sub + '</div>' + summary + '<table style="width:100%; border-collapse:collapse; font-size:13px;">' + rows + '</table></div>';
     };
     function tightTxtDays(a) { return a.length; }
+    const blockNote = getTtBlocks().map(function(b) { return '🔒 ' + (b.days || []).join('·') + '요일 ' + b.start + '~' + b.end + '은 신규 등록을 받지 않습니다' + (b.label ? ' (' + escapeHtml(b.label) + ')' : '') + '.'; }).join('<br>');
+    const blockBox = blockNote ? '<div style="margin-bottom:12px; padding:7px 14px; background:#fde3c4; border:1px solid #f0c48a; border-radius:8px; font-size:12.5px; color:#8a5300;">' + blockNote + '</div>' : '';
     const dateText = ttPrintStamp();
     const head = function(t) { return '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:6px; margin-bottom:12px;"><div><div style="font-size:11px; letter-spacing:3px; color:#999;">' + escapeHtml(vocabAcademyName()) + '</div><div style="font-size:24px; font-weight:800; color:#0d6b6b;">' + t + '</div></div><div style="font-size:12px; color:#888;">' + dateText + '</div></div>'; };
     const more = ttMoreSummary();
@@ -4131,12 +4223,12 @@
     const wlNote = wlTotal ? '<div style="margin-bottom:12px; padding:7px 14px; background:#fff3d6; border:1px solid #f0d590; border-radius:8px; font-size:12.5px; color:#8a5300;">⏳ 현재 대기자 <b>' + wlTotal + '명</b>이 있어, 희망 시간대에 따라 등록 순서가 있을 수 있습니다. (시간표 칸의 ⏳ 표시 = 그 시작 시간대 대기 인원)</div>' : '';
     const page1 = '<div class="pg">' + head('수업 등록 가능 시간 안내') +
       '<div style="margin-bottom:14px; padding:9px 14px; background:#f3f8f8; border:1px solid #cfe5e5; border-radius:8px; font-size:13px;">앞으로 받을 수 있는 인원 <span style="color:#666;">(대략)</span> &nbsp; 주2회 1시간30분 <b style="color:#0d6b6b; font-size:16px;">약 ' + more.n90 + '명</b> &nbsp;·&nbsp; 주1회 2시간 <b style="color:#2c4f80; font-size:16px;">약 ' + more.n120 + '명</b> <span style="font-size:11px; color:#999;">(같은 빈자리를 나눠 쓰므로 합산하지 않음)</span></div>' +
-      wlNote +
+      wlNote + blockBox +
       block(90, '① 1시간30분 수업 · 주 2회', '서로 다른 두 요일을 골라 주세요. 아래는 요일별로 시작할 수 있는 시간입니다.', '#0d6b6b') +
       block(120, '② 2시간 수업 · 주 1회', '한 요일을 골라 주세요. 아래는 요일별로 시작할 수 있는 시간입니다.', '#2c4f80') +
       '<div style="font-size:11.5px; color:#888; line-height:1.7; border-top:1px dashed #ccc; padding-top:8px;">· 정원은 한 시간대 ' + cap + '명입니다. 시간표는 다음 장을 참고해 주세요.<br>· ⚠️ 표시는 정원을 넘는 시간이 30분 이하인 경우로, 상담 후 결정합니다. 수업 시작 시각은 반 상황에 따라 조정될 수 있습니다.</div></div>';
     // 2장: 시간표 (30분 칸, 칸 안 최대 인원)
-    const page2 = '<div class="pg" style="page-break-before:always; break-before:page;">' + head('시간표 (수업 현황)') +
+    const page2 = '<div class="pg" style="page-break-before:always; break-before:page;">' + head('시간표 (수업 현황)') + blockBox +
       ttSlotTableHtml(showNames, withTimeEntries, cap, false) +
       '<div style="margin-top:10px; font-size:11.5px; color:#777; line-height:1.7;"><span style="background:#e6f4ea; padding:1px 8px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 8px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 8px;">정원 마감</span> <span style="background:#f0f0f0; padding:1px 8px;">수업 없는 시간</span><br>· 숫자는 30분 칸 안에서 동시에 수업하는 가장 많은 인원입니다. "여유"는 그 30분의 빈자리일 뿐입니다. 새 수업은 수업 시간 내내 정원이 차지 않아야 하므로, 칸 아래의 "시작 1.5h(1시간30분) · 2h(2시간)" 표시로 판단해 주세요. ○ 가능 · △ 30분 이하만 7명째 · ✕ 정원 찬 시간과 겹쳐 불가 · – 운영 시간을 넘겨 불가.' + (showNames ? '' : ' 학생 개인정보 보호를 위해 이름은 표시하지 않았습니다.') + '</div></div>';
     const html = '<html><head><meta charset="utf-8"><title>수업 등록 가능 시간 안내</title><style>@page { size: A4 portrait; margin: 0; } *{ box-sizing:border-box; } body{ font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; margin:0; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .pg{ max-width:760px; margin:0 auto; padding:12mm; } @media print { .pg{ max-width:none; width:210mm; min-height:297mm; } } @media screen { body{ padding:16px; } .pg{ margin-bottom:30px; } }</style></head><body>' + page1 + page2 + '</body></html>';
@@ -4146,7 +4238,7 @@
     setTimeout(function() { try { w.print(); } catch (e) {} }, 400);
   }
   function findTimetableFreeSlots() {
-    const { withTimeEntries } = getTimetableEntries();
+    const withTimeEntries = getTimetableCapEntries();
     const box = document.getElementById('ttFreeResult');
     const mode = document.getElementById('ttFreeMode').value, cap = getTimetableCapacity();
     const HOURS = TT_OPEN_HOURS;
@@ -4204,7 +4296,7 @@
     const resultBox = document.getElementById('ttCheckResult');
     if (!time) { resultBox.innerHTML = '<div style="color:#c0392b;">시작 시각을 입력해주세요.</div>'; return; }
 
-    const { withTimeEntries } = getTimetableEntries();
+    const withTimeEntries = getTimetableCapEntries();
     const startMin = timeToMinutes(time);
     const endMin = startMin + duration;
 
