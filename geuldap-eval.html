@@ -924,7 +924,7 @@
   <div class="page" id="page-timetable">
     <div class="card">
       <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <span>전체 시간표 <button class="btn btn-secondary btn-sm" onclick="printTimetable()" style="margin-left:8px;">🖨️ A4 인쇄</button> <button class="btn btn-primary btn-sm" onclick="printConsultSheet()" style="margin-left:4px;">🖨️ 상담용 2장 (가능 시간 + 시간표)</button> <label style="font-size:12px; font-weight:400; white-space:nowrap;"><input type="checkbox" id="ttConsultNames"> 이름 표시</label> <select id="ttPrintOrient" style="width:auto; font-size:12px;"><option value="landscape">가로</option><option value="portrait">세로</option></select> <label style="font-size:12px; font-weight:400;"><input type="checkbox" id="ttPrintGrade" checked> 학년 표시</label></span>
+        <span>전체 시간표 <button class="btn btn-secondary btn-sm" onclick="printTimetable()" style="margin-left:8px;">🖨️ A4 인쇄</button> <button class="btn btn-primary btn-sm" onclick="printConsultSheet()" style="margin-left:4px;">🖨️ 상담용 2장 (가능 시간 + 시간표)</button> <button class="btn btn-primary btn-sm" onclick="printParentTimetable()" style="margin-left:4px;">🖨️ 학부모용 시간표 1장</button> <label style="font-size:12px; font-weight:400; white-space:nowrap;"><input type="checkbox" id="ttConsultNames"> 이름 표시</label> <select id="ttPrintOrient" style="width:auto; font-size:12px;"><option value="landscape">가로</option><option value="portrait">세로</option></select> <label style="font-size:12px; font-weight:400;"><input type="checkbox" id="ttPrintGrade" checked> 학년 표시</label></span>
         <span style="font-size:13px; font-weight:400; display:flex; align-items:center; gap:6px;">
           한 시간대 정원
           <input type="number" id="ttCapacityInput" min="1" max="99" style="width:56px; padding:4px 6px; text-align:center;" onchange="saveTimetableCapacity()">
@@ -2517,7 +2517,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.54';
+  const APP_VERSION = 'v9.55';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2817,7 +2817,8 @@
     'v9.51 — 예비중1 마감 구간을 화·수 동일하게 수정: 17:30 독서 30분 후 18:00~20:00 수업',
     'v9.52 — 시간표(표·30분 칸·인쇄)에 예비중1 독서(17:30~18:00, 보라색)와 본 수업(18:00~20:00, 주황색 🔒)을 따로 표시(독서는 표시만, 정원 계산 제외)',
     'v9.53 — 시간표: 예비중1은 (계획)으로만 표시, 토요일은 중학교 수업으로 표시(표·30분 칸·인쇄·상담 안내)',
-    'v9.54 — 시간표 마감 구간 칸에 학생 수업 요일 삭제 기능 추가(명단의 수업 삭제 버튼, 학생+요일 선택 삭제): 학생 정보의 수업 요일에서 빼며 수납·기록은 그대로'
+    'v9.54 — 시간표 마감 구간 칸에 학생 수업 요일 삭제 기능 추가(명단의 수업 삭제 버튼, 학생+요일 선택 삭제): 학생 정보의 수업 요일에서 빼며 수납·기록은 그대로',
+    'v9.55 — 시간표에 학부모용 1장 출력 추가: 인원수 대신 가능/상담/마감만 크게 표시, 예비중1 계획 마감 구간과 토요일 중학교 수업 표시'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4268,6 +4269,54 @@
     if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
     w.document.write(html); w.document.close();
     setTimeout(function() { try { w.print(); } catch (e) {} }, 400);
+  }
+  // v9.55: 학부모용 시간표 1장 — 인원수·정원 숫자 없이 "가능/상담/마감"만 크게, 예비중 계획 구간과 토요일 중학교 수업을 눈에 띄게 표시
+  function printParentTimetable() {
+    const entries = getTimetableCapEntries(); const cap = getTimetableCapacity();
+    const blocks = getTimetableBlockEntries().filter(function(e) { return e.block; });
+    const days = TIMETABLE_DAYS.filter(function(d) { return TT_OPEN_HOURS[d]; });
+    const isOpen = function(d, t) { return TT_OPEN_HOURS[d].some(function(w) { return t >= w[0] && t < w[1]; }); };
+    const blockAt = function(d, t) { return blocks.filter(function(e) { return e.day === d && timeToMinutes(e.time) < t + 30 && t < timeToMinutes(e.time) + e.duration; })[0]; };
+    const rowsT = [];
+    for (let t = 9 * 60 + 30; t < 20 * 60; t += 30) { if (days.some(function(d) { return isOpen(d, t) || blockAt(d, t); })) rowsT.push(t); }
+    const word = { ok: ['가능', '#1e6b3a'], tight: ['상담', '#b35c00'], full: ['마감', '#b0392b'], end: ['', '#aaa'] };
+    const body = rowsT.map(function(t) {
+      const cells = days.map(function(d) {
+        const b = blockAt(d, t);
+        if (b) return '<td style="border:1px solid #f0c48a; background:#fde3c4; color:#8a5300; text-align:center; font-weight:800; font-size:12px; padding:5px 3px;">' + escapeHtml(String(b.name).replace('🔒 ', '').replace(/\s*\(계획\)/, '')) + '<div style="font-size:10.5px; font-weight:600;">(계획) · 신규 마감</div></td>';
+        if (!isOpen(d, t)) return '<td style="border:1px solid #e0e0e0; background:#f0f0f0;"></td>';
+        const a = ttStartStatus(entries, d, t, 90, cap), c = ttStartStatus(entries, d, t, 120, cap);
+        const rank = { ok: 0, tight: 1, full: 2, end: 3 };
+        const best = rank[a] <= rank[c] ? a : c;
+        const bg = best === 'ok' ? '#e6f4ea' : (best === 'tight' ? '#fff0d4' : (best === 'full' ? '#f1e3e1' : '#f4f4f4'));
+        const line = function(lbl, st) { const w = word[st]; return '<div style="font-size:11.5px; line-height:1.45; white-space:nowrap;"><span style="color:#666;">' + lbl + '</span> <b style="color:' + w[1] + ';">' + (w[0] || '–') + '</b></div>'; };
+        return '<td style="border:1px solid #cfd8d8; background:' + bg + '; text-align:center; padding:4px 3px;">' + line('1시간30분', a) + line('2시간', c) + '</td>';
+      }).join('');
+      return '<tr><td style="border:1px solid #cfd8d8; background:#f3f8f8; text-align:center; font-weight:' + (t % 60 === 0 ? 800 : 400) + '; font-size:12.5px; width:52px; color:#0d6b6b;">' + minToHHMM(t) + '</td>' + cells + '</tr>';
+    }).join('');
+    const hdr = '<tr><th style="background:#0d6b6b; color:#fff; border:1px solid #0d6b6b; padding:7px; font-size:13px;">시작<br>시간</th>' + days.map(function(d) { return '<th style="background:#0d6b6b; color:#fff; border:1px solid #0d6b6b; padding:7px; font-size:14px;">' + d + '요일' + (d === '토' ? '<div style="font-size:11.5px; font-weight:700; color:#ffe9a8;">중학교 수업</div>' : '') + '</th>'; }).join('') + '</tr>';
+    const noteBlocks = getTtBlocks().map(function(b) { return '🔒 ' + (b.days || []).join('·') + '요일 ' + b.start + '~' + b.end + '은 신규 등록을 받지 않습니다' + (b.label ? ' (' + escapeHtml(b.label) + ')' : '') + '.'; }).join('<br>');
+    const noteBox = noteBlocks ? '<div style="margin-bottom:10px; padding:7px 14px; background:#fde3c4; border:1px solid #f0c48a; border-radius:8px; font-size:12.5px; color:#8a5300;">' + noteBlocks + '</div>' : '';
+    const legend = '<div style="margin-top:10px; font-size:12px; color:#555; line-height:1.8;"><span style="background:#e6f4ea; padding:2px 8px;"><b style="color:#1e6b3a;">가능</b> 그 시간에 시작해서 등록할 수 있어요</span> <span style="background:#fff0d4; padding:2px 8px;"><b style="color:#b35c00;">상담</b> 잠깐 정원이 차서 상담 후 결정해요</span> <span style="background:#f1e3e1; padding:2px 8px;"><b style="color:#b0392b;">마감</b> 그 시간에는 등록이 어려워요</span> <b style="color:#999;">–</b> 운영 시간 안에 수업이 끝나지 않아 시작할 수 없어요<br>· 칸의 "1시간30분"은 주 2회(서로 다른 두 요일), "2시간"은 주 1회 수업입니다. 표의 시간은 <b>수업을 시작하는 시간</b>입니다.<br>· 실제 등록 시간은 상담 후 확정되며, 반 상황에 따라 조정될 수 있습니다.</div>';
+    const html = '<html><head><meta charset="utf-8"><title>수업 등록 안내 시간표</title><style>@page { size: A4 portrait; margin: 0; } *{ box-sizing:border-box; } html,body{ margin:0; } body{ padding:12mm; font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } td,th{ line-height:1.25; } @media screen { body{ padding:16px; max-width:760px; margin:0 auto; } }</style></head><body><div id="sheet">' +
+      '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:6px; margin-bottom:12px;"><div><div style="font-size:11px; letter-spacing:3px; color:#999;">' + escapeHtml(vocabAcademyName()) + '</div><div style="font-size:24px; font-weight:800; color:#0d6b6b;">수업 등록 안내 시간표</div></div><div style="font-size:12px; color:#888;">' + ttPrintStamp() + '</div></div>' +
+      noteBox + '<table style="width:100%; border-collapse:collapse;">' + hdr + body + '</table>' + legend + '</div></body></html>';
+    const w = window.open('', '_blank');
+    if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
+    w.document.write(html); w.document.close();
+    setTimeout(function() {
+      try {
+        const sh = w.document.getElementById('sheet'), pageW = Math.floor(186 / 25.4 * 96), avail = Math.floor(273 / 25.4 * 96) - 4;
+        let z = 1;
+        for (let i = 0; i < 6; i++) {
+          sh.style.zoom = String(z); sh.style.width = Math.floor(pageW / z) + 'px';
+          const hh = sh.getBoundingClientRect().height;
+          if (hh <= avail) { if (i === 0 || hh >= avail * 0.93) break; z = Math.min(1, z * avail / hh); continue; }
+          z = Math.max(0.5, z * avail / hh * 0.995);
+        }
+        w.print();
+      } catch (e) { try { w.print(); } catch (e2) {} }
+    }, 400);
   }
   function findTimetableFreeSlots() {
     const withTimeEntries = getTimetableCapEntries();
