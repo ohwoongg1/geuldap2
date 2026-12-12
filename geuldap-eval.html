@@ -2517,7 +2517,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.49';
+  const APP_VERSION = 'v9.51';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2812,7 +2812,9 @@
     'v9.46 — 학부모 보고: 날짜 중복 문구 정리, 전체 복사에서 총평 제외, 복사 버튼을 칸 아래로 이동·총평 버튼 단순화(초안·저장·복사·지우기)',
     'v9.47 — 붙여넣기로 등록한 글에 AI 평가 추가: 등록 때 체크하면 함께 평가, 평가 기록의 평가 안 된 글 일괄 평가 버튼(글 본문·학부모 코멘트는 그대로 유지)',
     'v9.48 — 시간표에 마감 구간 기능 추가: 화·수 17:00~19:00을 예비중1 개설 예정으로 마감 처리(정원 마감 표시, 신규 등록 가능 시간 계산에서 제외), 시간표 화면에서 추가·삭제 가능',
-    'v9.49 — 마감 구간에 현재 수강생 수·명단 표시(상담 대상, 명단 복사 버튼), 상담용 등록 가능 시간 안내(학부모용)와 전체 시간표 인쇄에 마감 구간 표시'
+    'v9.49 — 마감 구간에 현재 수강생 수·명단 표시(상담 대상, 명단 복사 버튼), 상담용 등록 가능 시간 안내(학부모용)와 전체 시간표 인쇄에 마감 구간 표시',
+    'v9.50 — 예비중1 마감 구간을 실제 운영 시간으로 수정: 화 17:30~19:30(17:00 독서 30분 후 수업), 수 18:00~20:00(17:30 독서 30분 후 수업), 독서 30분은 기존 학생과 겹치지 않는 것으로 계산',
+    'v9.51 — 예비중1 마감 구간을 화·수 동일하게 수정: 17:30 독서 30분 후 18:00~20:00 수업'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3753,9 +3755,13 @@
 
   // 학생 하나가 요일마다 다른 시각을 가질 수 있으므로, (학생, 요일, 시각, 시간) 낱개 항목으로 펼쳐서 반환
   // ===== v9.48: 시간표 마감 구간 (새 반 개설 예정 등으로 신규 등록을 받지 않는 요일·시간) =====
-  const TT_BLOCKS_DEFAULT = [{ id: 'b1', days: ['화', '수'], start: '17:00', end: '19:00', label: '예비중1 개설 예정' }];
+  // 예비중1: 독서 30분(기존 학생과 겹치는 것으로 보지 않음) 뒤에 2시간 수업 — 마감은 수업 시간만 계산한다.
+  const TT_BLOCKS_DEFAULT = [
+    { id: 'b4', days: ['화', '수'], start: '18:00', end: '20:00', label: '예비중1 개설 예정', note: '17:30 독서 30분 후 수업' }
+  ];
   function getTtBlocks() {
     const v = window._academySettings && window._academySettings.ttBlocks;
+    if (Array.isArray(v) && ((v.length === 1 && v[0].id === 'b1' && v[0].start === '17:00' && v[0].end === '19:00') || (v.length === 2 && v[0].id === 'b2' && v[1].id === 'b3'))) return TT_BLOCKS_DEFAULT; // 이전 임시 기본값(v9.48~50)은 새 기본값으로 교체
     return Array.isArray(v) ? v : TT_BLOCKS_DEFAULT;
   }
   function getTimetableBlockEntries() {
@@ -3807,7 +3813,7 @@
     const box = document.getElementById('ttBlocksBox'); if (!box) return;
     const list = getTtBlocks();
     box.innerHTML = '<div style="font-weight:700; font-size:13px; margin-bottom:6px;">🔒 마감 구간 <span style="font-weight:400; color:#888; font-size:12px;">(새 반 개설 예정 등 — 이 시간은 정원이 찬 것으로 보고 신규 등록 가능 시간에서 뺍니다)</span></div>' +
-      (list.length ? list.map(function(b, i) { return '<div style="display:flex; align-items:center; gap:8px; font-size:13px; padding:3px 0;"><span style="background:#fde3c4; color:#8a5300; border-radius:6px; padding:2px 8px;">🔒 ' + escapeHtml((b.days || []).join('·')) + ' ' + escapeHtml(b.start) + '~' + escapeHtml(b.end) + '</span><span>' + escapeHtml(b.label || '') + '</span><button class="btn btn-secondary btn-sm" onclick="ttCopyRoster(' + i + ')">📋 명단 복사</button><button class="btn btn-secondary btn-sm" onclick="ttRemoveBlock(' + i + ')" style="color:#c0392b;">삭제</button></div>' + ttBlockRosterHtml(b); }).join('') : '<div style="font-size:12px; color:#888;">설정된 마감 구간이 없습니다.</div>') +
+      (list.length ? list.map(function(b, i) { return '<div style="display:flex; align-items:center; gap:8px; font-size:13px; padding:3px 0;"><span style="background:#fde3c4; color:#8a5300; border-radius:6px; padding:2px 8px;">🔒 ' + escapeHtml((b.days || []).join('·')) + ' ' + escapeHtml(b.start) + '~' + escapeHtml(b.end) + '</span><span>' + escapeHtml(b.label || '') + (b.note ? ' <span style="color:#888; font-size:12px;">(' + escapeHtml(b.note) + ')</span>' : '') + '</span><button class="btn btn-secondary btn-sm" onclick="ttCopyRoster(' + i + ')">📋 명단 복사</button><button class="btn btn-secondary btn-sm" onclick="ttRemoveBlock(' + i + ')" style="color:#c0392b;">삭제</button></div>' + ttBlockRosterHtml(b); }).join('') : '<div style="font-size:12px; color:#888;">설정된 마감 구간이 없습니다.</div>') +
       '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; font-size:13px;">' +
       TIMETABLE_DAYS.filter(function(d) { return TT_OPEN_HOURS[d]; }).map(function(d) { return '<label style="cursor:pointer;"><input type="checkbox" class="ttBlkDay" value="' + d + '" style="width:auto;"> ' + d + '</label>'; }).join(' ') +
       ' <input type="time" id="ttBlkStart" value="17:00" style="padding:3px;"> ~ <input type="time" id="ttBlkEnd" value="19:00" style="padding:3px;"> <input type="text" id="ttBlkLabel" placeholder="사유(예: 예비중1 개설 예정)" style="padding:4px 6px; width:190px;"> <button class="btn btn-secondary btn-sm" onclick="ttAddBlock()">+ 마감 추가</button></div>';
