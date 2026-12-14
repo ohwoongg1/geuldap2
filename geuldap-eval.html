@@ -959,7 +959,7 @@
       <div style="margin-top:24px; padding-top:16px; border-top:1px solid #eee;">
         <div style="font-size:13px; font-weight:600; margin-bottom:8px;">🕐 1시간30분 · 2시간 수업이 가능한 요일·시간 찾기</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:13px;">
-          <span style="color:#666;">운영: 월·화·목·금 14:00~19:00 / 수 16:00~19:00 / 토 9:30~12:00·14:30~17:00(중학교 수업)</span>
+          <span style="color:#666;">운영: 월~금 14:00~19:00 / 토 10:00~12:00·15:00~17:00(중학교 수업)</span>
           <select id="ttFreeMode" style="width:auto;" onchange="findTimetableFreeSlots()"><option value="cap">정원 여유 기준 (자리가 있는 시간)</option><option value="empty">아무도 수업 없는 시간만</option></select>
         </div>
         <div id="ttFreeResult" style="margin-top:10px; font-size:14px;"></div>
@@ -2518,7 +2518,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.65';
+  const APP_VERSION = 'v9.66';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2829,7 +2829,8 @@
     'v9.62 — 새 학생 추가 가능 여부 확인 결과 아래에 그 시간대와 겹쳐 수업하는 학생 명단(이름·학년·수업 시간)과 예비중(계획) 구간 표시',
     'v9.63 — 상담용·학부모용 출력 하단에 카카오톡 채널 친구 추가 링크와 QR 추가, 상담용 시간표를 12/14 형식으로 변경(월요일 현재 인원은 그대로 보이되 시작은 모두 불가 표시, 정원 7명째 30분 겹침은 파란 느낌표)',
     'v9.64 — 시간표·수납관리에 카톡용 안내 복사 버튼 추가: 요일별 등록 가능 시작 시간과 받을 수 있는 인원을 이름 없이 문구로 만들어 고친 뒤 복사(모바일은 공유)',
-    'v9.65 — 카톡용 안내 문구를 상담 후 발송용으로 다듬음(상담 때 말씀드린 안내 문장, 카카오 채널 친구 추가 링크 포함 체크 — 기본 켜짐)'
+    'v9.65 — 카톡용 안내 문구를 상담 후 발송용으로 다듬음(상담 때 말씀드린 안내 문장, 카카오 채널 친구 추가 링크 포함 체크 — 기본 켜짐)',
+    'v9.66 — 수요일도 14:00부터 운영으로 변경(월~금 14:00~19:00): 시간표 칸, 가능 시간·인원 계산, 안내 문구에 반영'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4114,7 +4115,7 @@
   // 10분 단위로 훑어서, 수업 구간 내내 동시 인원이 정원 미만(또는 0명)인 연속 구간을 찾는다.
 
   // v8.82: 운영 시간(요일별 수업 가능 구간) — 시간표 "가능 시간 찾기"와 상담용 2장 출력이 함께 쓴다
-  const TT_OPEN_HOURS = { '월': [[14 * 60, 19 * 60]], '화': [[14 * 60, 19 * 60]], '수': [[16 * 60, 19 * 60]], '목': [[14 * 60, 19 * 60]], '금': [[14 * 60, 19 * 60]], '토': [[10 * 60, 12 * 60], [15 * 60, 17 * 60]] };
+  const TT_OPEN_HOURS = { '월': [[14 * 60, 19 * 60]], '화': [[14 * 60, 19 * 60]], '수': [[14 * 60, 19 * 60]], '목': [[14 * 60, 19 * 60]], '금': [[14 * 60, 19 * 60]], '토': [[10 * 60, 12 * 60], [15 * 60, 17 * 60]] };
   const TT_FIXED_START_DAYS = ['토']; // v9.60: 토요일은 중학교 본수업(10~12시, 15~17시)이라 수업 시작 시각이 정해져 있음(구간 시작 시각만 등록 가능)
   const ttStartAllowed = function(d, st, win) { return TT_FIXED_START_DAYS.indexOf(d) < 0 || st === win[0]; };
   const TT_NO_NEW_DAYS = ['월']; // v9.57: 신규 등록을 받지 않는 요일(월요일 휴무 예정) — 기존 학생은 시간표에 그대로 보임
