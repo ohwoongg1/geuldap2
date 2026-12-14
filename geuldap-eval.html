@@ -2518,7 +2518,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.68';
+  const APP_VERSION = 'v9.69';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2832,7 +2832,8 @@
     'v9.65 — 카톡용 안내 문구를 상담 후 발송용으로 다듬음(상담 때 말씀드린 안내 문장, 카카오 채널 친구 추가 링크 포함 체크 — 기본 켜짐)',
     'v9.66 — 수요일도 14:00부터 운영으로 변경(월~금 14:00~19:00): 시간표 칸, 가능 시간·인원 계산, 안내 문구에 반영',
     'v9.67 — 카톡용 안내에서 받을 수 있는 인원 문구 삭제, 화·수 18~20시는 예비중만 상담·월요일은 신규 상담 안 받음으로 학부모 안내 문구 변경, 마감 구간 화면에 월요일(휴무 예정) 이동 대상 명단·복사 추가',
-    'v9.68 — 시간표 기본 화면에 운영 시간 안의 빈 칸도 표시(0/정원 · 자리 여유, 수요일 14:00~ 포함), 운영 시간 밖은 회색, 월요일 머리글에 신규 안 받음 표시'
+    'v9.68 — 시간표 기본 화면에 운영 시간 안의 빈 칸도 표시(0/정원 · 자리 여유, 수요일 14:00~ 포함), 운영 시간 밖은 회색, 월요일 머리글에 신규 안 받음 표시',
+    'v9.69 — 학부모 안내 문구 수정: 월요일 마감 구간이 예비중만 상담으로 잘못 표시되던 것 수정(월요일은 신규 상담 안 받음 한 줄, 예비중 구간만 예비중만 상담)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3843,7 +3844,13 @@
   }
   // v9.67: 학부모에게 보이는 안내 — 예비중 시간은 "예비중만 상담", 월요일은 "신규 상담 안 받음"
   function ttParentNoticeLines() {
-    const out = getTtBlocks().map(function(b) { return (b.days || []).join('·') + '요일 ' + b.start + '~' + b.end + '은 예비중만 상담받습니다.'; });
+    const out = [];
+    getTtBlocks().forEach(function(b) {
+      const ds = b.days || [];
+      if (ds.length && ds.every(function(d) { return TT_NO_NEW_DAYS.indexOf(d) >= 0; })) return; // 월요일처럼 신규를 안 받는 요일은 아래 요일 문구 하나로 안내
+      const txt = ds.join('·') + '요일 ' + b.start + '~' + b.end + '은 ';
+      out.push(/예비중/.test((b.label || '') + (b.main || '')) ? txt + '예비중만 상담받습니다.' : txt + '신규 상담을 받지 않습니다.');
+    });
     TT_NO_NEW_DAYS.forEach(function(d) { out.push(d + '요일은 신규 상담을 받지 않습니다.'); });
     return out;
   }
