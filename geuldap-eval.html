@@ -2518,7 +2518,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.67';
+  const APP_VERSION = 'v9.68';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2831,7 +2831,8 @@
     'v9.64 — 시간표·수납관리에 카톡용 안내 복사 버튼 추가: 요일별 등록 가능 시작 시간과 받을 수 있는 인원을 이름 없이 문구로 만들어 고친 뒤 복사(모바일은 공유)',
     'v9.65 — 카톡용 안내 문구를 상담 후 발송용으로 다듬음(상담 때 말씀드린 안내 문장, 카카오 채널 친구 추가 링크 포함 체크 — 기본 켜짐)',
     'v9.66 — 수요일도 14:00부터 운영으로 변경(월~금 14:00~19:00): 시간표 칸, 가능 시간·인원 계산, 안내 문구에 반영',
-    'v9.67 — 카톡용 안내에서 받을 수 있는 인원 문구 삭제, 화·수 18~20시는 예비중만 상담·월요일은 신규 상담 안 받음으로 학부모 안내 문구 변경, 마감 구간 화면에 월요일(휴무 예정) 이동 대상 명단·복사 추가'
+    'v9.67 — 카톡용 안내에서 받을 수 있는 인원 문구 삭제, 화·수 18~20시는 예비중만 상담·월요일은 신규 상담 안 받음으로 학부모 안내 문구 변경, 마감 구간 화면에 월요일(휴무 예정) 이동 대상 명단·복사 추가',
+    'v9.68 — 시간표 기본 화면에 운영 시간 안의 빈 칸도 표시(0/정원 · 자리 여유, 수요일 14:00~ 포함), 운영 시간 밖은 회색, 월요일 머리글에 신규 안 받음 표시'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4090,13 +4091,15 @@
     const { withTimeEntries, withoutTimeEntries } = getTimetableEntries();
     const capEntries = getTimetableCapEntries();
 
-    const times = Array.from(new Set(capEntries.map(e=>e.time).concat((window._waitlist||[]).filter(function(w){return w.status!=='done';}).reduce(function(a,w){(w.wishes||[]).forEach(function(x){ if (x.time) a.push(x.time); }); return a;}, [])))).sort();
+    const openSlotTimes = []; // v9.68: 운영 시간 안의 30분 칸은 학생이 없어도 보이게(빈 칸 = 받을 수 있는 시간)
+    TIMETABLE_DAYS.forEach(function(d) { (TT_OPEN_HOURS[d] || []).forEach(function(w) { for (let m = w[0]; m < w[1]; m += 30) openSlotTimes.push(minToHHMM(m)); }); });
+    const times = Array.from(new Set(openSlotTimes.concat(capEntries.map(e=>e.time)).concat((window._waitlist||[]).filter(function(w){return w.status!=='done';}).reduce(function(a,w){(w.wishes||[]).forEach(function(x){ if (x.time) a.push(x.time); }); return a;}, [])))).sort();
 
     const grid = document.getElementById('timetableGrid');
     if (!times.length) {
       grid.innerHTML = '<tr><td style="padding:16px; color:#888;">수업 시각이 입력된 학생이 없습니다. 학생 관리에서 수업 시각을 입력해주세요.</td></tr>';
     } else {
-      let thead = '<tr><th style="border:1px solid #eee; padding:8px; background:#faf8f3;">시각</th>' + TIMETABLE_DAYS.map(d=>`<th style="border:1px solid #eee; padding:8px; background:#faf8f3;">${d}${d==='토'?'<div style="font-size:11px; font-weight:400; color:#0d6b6b;">중학교 수업</div>':''}${ttNextDates(d, 4, 11).replace('opacity:.9','color:#888')}</th>`).join('') + '</tr>';
+      let thead = '<tr><th style="border:1px solid #eee; padding:8px; background:#faf8f3;">시각</th>' + TIMETABLE_DAYS.map(d=>`<th style="border:1px solid #eee; padding:8px; background:#faf8f3;">${d}${d==='토'?'<div style="font-size:11px; font-weight:400; color:#0d6b6b;">중학교 수업</div>':''}${TT_NO_NEW_DAYS.indexOf(d)>=0?'<div style="font-size:11px; font-weight:400; color:#c0392b;">신규 안 받음</div>':''}${ttNextDates(d, 4, 11).replace('opacity:.9','color:#888')}</th>`).join('') + '</tr>';
       let tbody = times.map(t => {
         let row = `<tr><td style="border:1px solid #eee; padding:8px; font-weight:600; white-space:nowrap;">${t}</td>`;
         const tMin = timeToMinutes(t);
@@ -4104,6 +4107,11 @@
           const matched = capEntries.filter(e => e.time===t && e.day===d);
           const count = concurrentCountAt(capEntries, d, tMin);
           let capacityBadge = '';
+          const openHere = (TT_OPEN_HOURS[d] || []).some(function(w) { return tMin >= w[0] && tMin < w[1]; });
+          if (count === 0 && openHere && !matched.length && TT_NO_NEW_DAYS.indexOf(d) < 0) {
+            const capE = ttCapAt(d, tMin);
+            capacityBadge = `<div style="font-size:11px; color:#9bb; margin-bottom:4px;">0/${capE} · ${capE}자리 여유</div>`;
+          }
           if (count > 0) {
             const capH = ttCapAt(d, tMin);
             const over = count > capH;
@@ -4112,7 +4120,7 @@
             const label = over ? `초과 ${count}/${capH}` : (full ? `정원 마감 ${count}/${capH}` : `${count}/${capH} · ${capH-count}자리 여유`);
             capacityBadge = `<div style="font-size:11px; color:${color}; font-weight:600; margin-bottom:4px;">${label}</div>`;
           }
-          row += `<td style="border:1px solid #eee; padding:6px; vertical-align:top;">${capacityBadge}${waitlistBadge(d, t, 11)}${matched.map(e=>{
+          row += `<td style="border:1px solid #eee; padding:6px; vertical-align:top;${(!openHere && !matched.length && count === 0) ? ' background:#f4f4f4;' : ''}">${capacityBadge}${waitlistBadge(d, t, 11)}${matched.map(e=>{
             const endTime = addMinutesToTime(e.time, e.duration);
             return `<div style="background:${e.info ? '#ece6f9' : (e.block ? '#fde3c4' : '#eaf3ec')}; color:${e.info ? '#58398a' : (e.block ? '#8a5300' : '#3a5f45')}; border-radius:6px; padding:2px 6px; margin-bottom:3px;">${e.name} <span style="font-size:11px; opacity:0.75;">(${e.time}~${endTime})</span></div>`;
           }).join('')}</td>`;
