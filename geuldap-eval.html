@@ -924,7 +924,7 @@
   <div class="page" id="page-timetable">
     <div class="card">
       <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <span>전체 시간표 <button class="btn btn-secondary btn-sm" onclick="printTimetable()" style="margin-left:8px;">🖨️ A4 인쇄</button> <button class="btn btn-primary btn-sm" onclick="printConsultSheet()" style="margin-left:4px;">🖨️ 상담용 2장 (가능 시간 + 시간표)</button> <button class="btn btn-primary btn-sm" onclick="printParentTimetable()" style="margin-left:4px;">🖨️ 학부모용 시간표 1장</button> <label style="font-size:12px; font-weight:400; white-space:nowrap;"><input type="checkbox" id="ttConsultNames"> 이름 표시</label> <select id="ttPrintOrient" style="width:auto; font-size:12px;"><option value="landscape">가로</option><option value="portrait">세로</option></select> <label style="font-size:12px; font-weight:400;"><input type="checkbox" id="ttPrintGrade" checked> 학년 표시</label></span>
+        <span>전체 시간표 <button class="btn btn-secondary btn-sm" onclick="printTimetable()" style="margin-left:8px;">🖨️ A4 인쇄</button> <button class="btn btn-primary btn-sm" onclick="printConsultSheet()" style="margin-left:4px;">🖨️ 상담용 2장 (가능 시간 + 시간표)</button> <button class="btn btn-primary btn-sm" onclick="printParentTimetable()" style="margin-left:4px;">🖨️ 학부모용 시간표 1장</button> <button class="btn btn-secondary btn-sm" onclick="ttOpenKakaoSend()" style="margin-left:4px;">💬 카톡용 안내 복사</button> <label style="font-size:12px; font-weight:400; white-space:nowrap;"><input type="checkbox" id="ttConsultNames"> 이름 표시</label> <select id="ttPrintOrient" style="width:auto; font-size:12px;"><option value="landscape">가로</option><option value="portrait">세로</option></select> <label style="font-size:12px; font-weight:400;"><input type="checkbox" id="ttPrintGrade" checked> 학년 표시</label></span>
         <span style="font-size:13px; font-weight:400; display:flex; align-items:center; gap:6px;">
           한 시간대 정원
           <input type="number" id="ttCapacityInput" min="1" max="99" style="width:56px; padding:4px 6px; text-align:center;" onchange="saveTimetableCapacity()">
@@ -998,6 +998,7 @@
           <input type="month" id="payMonth" style="width:auto;" onchange="loadPayments(this.value)">
           <button class="btn btn-secondary btn-sm" onclick="toggleSpecialPanel()" id="spBtn">🎓 특강 수납</button>
           <button class="btn btn-secondary btn-sm" onclick="printConsultSheet()">🖨️ 상담용 등록 가능 시간(2장)</button>
+          <button class="btn btn-secondary btn-sm" onclick="ttOpenKakaoSend()">💬 카톡용 안내 복사</button>
           <button class="btn btn-secondary btn-sm" onclick="togglePaymentCalendar()">📅 캘린더 보기</button>
           <button class="btn btn-secondary btn-sm" onclick="printPaymentCalendar()">🖨️ 캘린더 인쇄</button>
           <button class="btn btn-secondary btn-sm" onclick="openAcademySettings()">🏫 학원 정보 설정</button>
@@ -2517,7 +2518,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.62';
+  const APP_VERSION = 'v9.65';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2825,7 +2826,10 @@
     'v9.59 — 더 받을 수 있는 인원 아래에 받는 순서 영향 코멘트 추가(어느 시간에 받으면 겹치는 다른 시작 시간을 못 받게 되는지 요일별 표시), 학부모용 안내에 겹침 문구 추가',
     'v9.60 — 토요일 중학교 본수업 시간 반영(10~12시, 15~17시): 운영 구간 수정, 토요일은 본수업 시작 시각에만 등록 가능으로 계산',
     'v9.61 — 빈 시간 찾기에 예비중(계획) 자리 요약 추가: 요일별 정원 7명, 현재 인원, 총 자리(마감 구간이라 일반 인원에는 포함하지 않음)',
-    'v9.62 — 새 학생 추가 가능 여부 확인 결과 아래에 그 시간대와 겹쳐 수업하는 학생 명단(이름·학년·수업 시간)과 예비중(계획) 구간 표시'
+    'v9.62 — 새 학생 추가 가능 여부 확인 결과 아래에 그 시간대와 겹쳐 수업하는 학생 명단(이름·학년·수업 시간)과 예비중(계획) 구간 표시',
+    'v9.63 — 상담용·학부모용 출력 하단에 카카오톡 채널 친구 추가 링크와 QR 추가, 상담용 시간표를 12/14 형식으로 변경(월요일 현재 인원은 그대로 보이되 시작은 모두 불가 표시, 정원 7명째 30분 겹침은 파란 느낌표)',
+    'v9.64 — 시간표·수납관리에 카톡용 안내 복사 버튼 추가: 요일별 등록 가능 시작 시간과 받을 수 있는 인원을 이름 없이 문구로 만들어 고친 뒤 복사(모바일은 공유)',
+    'v9.65 — 카톡용 안내 문구를 상담 후 발송용으로 다듬음(상담 때 말씀드린 안내 문장, 카카오 채널 친구 추가 링크 포함 체크 — 기본 켜짐)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4054,7 +4058,7 @@
     const slotBox = document.getElementById('ttSlotBox'); slotBox.style.display = slotOn ? '' : 'none';
     if (slotOn) {
       slotBox.innerHTML = ttSlotTableHtml(true, getTimetableCapEntries(), getTimetableCapacity(), true) +
-        '<div style="margin-top:8px; font-size:12px; color:#777; line-height:1.7;"><span style="background:#e6f4ea; padding:1px 8px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 8px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 8px;">정원 마감</span> <span style="background:#f8d7d3; padding:1px 8px;">초과</span> <span style="background:#f0f0f0; padding:1px 8px;">수업 없는 시간</span><br>한 학생이 여러 30분 칸에 걸쳐 수업하면 그 칸마다 이름이 나옵니다. 칸 아래 "시작 1.5h · 2h"는 그 칸 시각에 1시간30분/2시간 수업을 새로 시작할 수 있는지입니다 — ○ 가능 · △ 30분 이하만 7명째 · ✕ 수업 중 정원이 찬 시간과 겹쳐 불가 · – 운영 시간을 넘겨 불가. ("여유"는 그 30분만의 빈자리입니다.)</div>';
+        '<div style="margin-top:8px; font-size:12px; color:#777; line-height:1.7;"><span style="background:#e6f4ea; padding:1px 8px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 8px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 8px;">정원 마감</span> <span style="background:#f8d7d3; padding:1px 8px;">초과</span> <span style="background:#f0f0f0; padding:1px 8px;">수업 없는 시간</span><br>한 학생이 여러 30분 칸에 걸쳐 수업하면 그 칸마다 이름이 나옵니다. 칸 아래 "시작 1.5h · 2h"는 그 칸 시각에 1시간30분/2시간 수업을 새로 시작할 수 있는지입니다 — ○ 가능 · <b style="color:#1a5bd8;">!</b> 30분 이하만 7명째 · ✕ 수업 중 정원이 찬 시간과 겹쳐 불가(월요일은 신규 등록을 받지 않아 모두 ✕) · – 운영 시간을 넘겨 불가. ("여유"는 그 30분만의 빈자리입니다.)</div>';
     }
     setTimeout(findTimetableFreeSlots, 0);
     const { withTimeEntries, withoutTimeEntries } = getTimetableEntries();
@@ -4244,7 +4248,7 @@
   }
   // 30분 칸 시간표(요일 × 30분): 칸마다 그 시간에 수업 중인 인원·여유, showNames면 그 시간에 있는 모든 학생 이름(여러 칸에 중복 표시)
   function ttSlotTableHtml(showNames, withTimeEntries, cap, big) {
-    const days = TIMETABLE_DAYS.filter(function(d) { return TT_OPEN_HOURS[d] && (showNames || TT_NO_NEW_DAYS.indexOf(d) < 0); });
+    const days = TIMETABLE_DAYS.filter(function(d) { return TT_OPEN_HOURS[d]; });
     const isOpen = function(d, t) { return TT_OPEN_HOURS[d].some(function(w) { return t >= w[0] && t < w[1]; }); };
     const rowsT = [];
     for (let t = 9 * 60 + 30; t < 19 * 60; t += 30) { if (days.some(function(d) { return isOpen(d, t); })) rowsT.push(t); } // 모든 요일이 쉬는 시간 줄은 뺀다
@@ -4258,8 +4262,9 @@
         const bg = left < 0 ? '#f8d7d3' : (left === 0 ? '#fde3c4' : (left <= 2 ? '#fff6d6' : '#e6f4ea'));
         const label = mx === 0 ? '<span style="color:#aaa;">비어 있음</span>' : ('<b>' + mx + '</b>/' + capC + '명' + (left > 0 ? ' <span style="color:#666;">(여유 ' + left + ')</span>' : (left === 0 ? ' <b style="color:#b35c00;">마감</b>' : ' <b style="color:#c0392b;">초과</b>')));
         // 이 칸 시각에 새 수업을 시작할 수 있는지(수업 시간 내내 정원 기준): ○ 가능 · △ 30분 이하 7명째 · ✕ 정원 찬 시간과 겹침 · – 운영 시간 넘김
-        const sym = { ok: ['○', '#1e6b3a'], tight: ['△', '#b35c00'], full: ['✕', '#c0392b'], end: ['–', '#aaa'] };
-        const st90 = sym[ttStartStatus(withTimeEntries, d, t, 90, cap)], st120 = sym[ttStartStatus(withTimeEntries, d, t, 120, cap)];
+        const sym = { ok: ['○', '#1e6b3a'], tight: ['!', '#1a5bd8'], full: ['✕', '#c0392b'], end: ['–', '#aaa'] };
+        const noNew = TT_NO_NEW_DAYS.indexOf(d) >= 0; // 신규 등록을 받지 않는 요일(월요일): 현재 인원은 그대로 보여 주되 시작은 모두 ✕
+        const st90 = sym[noNew ? 'full' : ttStartStatus(withTimeEntries, d, t, 90, cap)], st120 = sym[noNew ? 'full' : ttStartStatus(withTimeEntries, d, t, 120, cap)];
         const startNote = '<div style="font-size:' + (big ? 11 : 9.5) + 'px; margin-top:2px; color:#777; white-space:nowrap;">시작 1.5h <b style="color:' + st90[1] + ';">' + st90[0] + '</b> · 2h <b style="color:' + st120[1] + ';">' + st120[0] + '</b></div>';
         const wlb = waitlistBadge(d, minToHHMM(t), big ? 11 : 9.5, !showNames);
         const nm = startNote + wlb + (showNames && Object.keys(names).length ? '<div style="font-size:' + (big ? 12.5 : 10) + 'px; color:#444; line-height:1.4;">' + Object.keys(names).sort(function(x, y) { return x.localeCompare(y, 'ko'); }).map(escapeHtml).join(big ? ' · ' : ' ') + '</div>' : '');
@@ -4331,11 +4336,11 @@
       wlNote + blockBox +
       block(90, '① 1시간30분 수업 · 주 2회', '서로 다른 두 요일을 골라 주세요. 아래는 요일별로 시작할 수 있는 시간입니다.', '#0d6b6b') +
       block(120, '② 2시간 수업 · 주 1회', '한 요일을 골라 주세요. 아래는 요일별로 시작할 수 있는 시간입니다.', '#2c4f80') +
-      '<div style="font-size:11.5px; color:#888; line-height:1.7; border-top:1px dashed #ccc; padding-top:8px;">· 정원은 한 시간대 ' + cap + '명(예비중·토요일 중학교 수업은 ' + getTimetableMidCapacity() + '명)입니다. 시간표는 다음 장을 참고해 주세요.<br>· ⚠️ 표시는 정원을 넘는 시간이 30분 이하인 경우로, 상담 후 결정합니다. 수업 시작 시각은 반 상황에 따라 조정될 수 있습니다. 한 시간대에 등록이 확정되면 겹치는 앞뒤 시간의 자리가 줄어들 수 있습니다.</div></div>';
+      '<div style="font-size:11.5px; color:#888; line-height:1.7; border-top:1px dashed #ccc; padding-top:8px;">· 정원은 한 시간대 ' + cap + '명(예비중·토요일 중학교 수업은 ' + getTimetableMidCapacity() + '명)입니다. 시간표는 다음 장을 참고해 주세요.<br>· ⚠️ 표시는 정원을 넘는 시간이 30분 이하인 경우(시간표의 파란 !)로, 상담 후 결정합니다. 수업 시작 시각은 반 상황에 따라 조정될 수 있습니다. 한 시간대에 등록이 확정되면 겹치는 앞뒤 시간의 자리가 줄어들 수 있습니다.</div>' + kakaoChannelBoxHtml() + '</div>';
     // 2장: 시간표 (30분 칸, 칸 안 최대 인원)
     const page2 = '<div class="pg" style="page-break-before:always; break-before:page;">' + head('시간표 (수업 현황)') + blockBox +
       ttSlotTableHtml(showNames, withTimeEntries, cap, false) +
-      '<div style="margin-top:10px; font-size:11.5px; color:#777; line-height:1.7;"><span style="background:#e6f4ea; padding:1px 8px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 8px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 8px;">정원 마감</span> <span style="background:#f0f0f0; padding:1px 8px;">수업 없는 시간</span><br>· 숫자는 30분 칸 안에서 동시에 수업하는 가장 많은 인원입니다. "여유"는 그 30분의 빈자리일 뿐입니다. 새 수업은 수업 시간 내내 정원이 차지 않아야 하므로, 칸 아래의 "시작 1.5h(1시간30분) · 2h(2시간)" 표시로 판단해 주세요. ○ 가능 · △ 30분 이하만 7명째 · ✕ 정원 찬 시간과 겹쳐 불가 · – 운영 시간을 넘겨 불가.' + (showNames ? '' : ' 학생 개인정보 보호를 위해 이름은 표시하지 않았습니다.') + '</div></div>';
+      '<div style="margin-top:10px; font-size:11.5px; color:#777; line-height:1.7;"><span style="background:#e6f4ea; padding:1px 8px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 8px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 8px;">정원 마감</span> <span style="background:#f0f0f0; padding:1px 8px;">수업 없는 시간</span><br>· 숫자는 30분 칸 안에서 동시에 수업하는 가장 많은 인원입니다. "여유"는 그 30분의 빈자리일 뿐입니다. 새 수업은 수업 시간 내내 정원이 차지 않아야 하므로, 칸 아래의 "시작 1.5h(1시간30분) · 2h(2시간)" 표시로 판단해 주세요. ○ 가능 · <b style="color:#1a5bd8;">!</b> 30분 이하만 겹쳐 7명째(상담 후 결정) · ✕ 정원 찬 시간과 겹쳐 불가(월요일은 신규 등록을 받지 않아 모두 ✕) · – 운영 시간을 넘겨 불가.' + (showNames ? '' : ' 학생 개인정보 보호를 위해 이름은 표시하지 않았습니다.') + '</div>' + (showNames ? '' : kakaoChannelBoxHtml()) + '</div>';
     const html = '<html><head><meta charset="utf-8"><title>수업 등록 가능 시간 안내</title><style>@page { size: A4 portrait; margin: 0; } *{ box-sizing:border-box; } body{ font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; margin:0; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .pg{ max-width:760px; margin:0 auto; padding:12mm; } @media print { .pg{ max-width:none; width:210mm; min-height:297mm; } } @media screen { body{ padding:16px; } .pg{ margin-bottom:30px; } }</style></head><body>' + page1 + page2 + '</body></html>';
     const w = window.open('', '_blank');
     if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
@@ -4374,7 +4379,7 @@
     const more = ttMoreSummary();
     const html = '<html><head><meta charset="utf-8"><title>수업 등록 안내 시간표</title><style>@page { size: A4 portrait; margin: 0; } *{ box-sizing:border-box; } html,body{ margin:0; } body{ padding:12mm; font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } td,th{ line-height:1.25; } @media screen { body{ padding:16px; max-width:760px; margin:0 auto; } }</style></head><body><div id="sheet">' +
       '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:6px; margin-bottom:12px;"><div><div style="font-size:11px; letter-spacing:3px; color:#999;">' + escapeHtml(vocabAcademyName()) + '</div><div style="font-size:24px; font-weight:800; color:#0d6b6b;">수업 등록 안내 시간표</div></div><div style="font-size:12px; color:#888;">' + ttPrintStamp() + '</div></div>' +
-      noteBox + '<div style="margin-bottom:10px; padding:8px 14px; background:#f3f8f8; border:1px solid #cfe5e5; border-radius:8px; font-size:13px;">앞으로 더 받을 수 있는 인원 <span style="color:#666;">(대략)</span> &nbsp; 주2회 1시간30분 <b style="color:#0d6b6b; font-size:16px;">약 ' + more.n90 + '명</b><span style="font-size:11px; color:#a65a00;"> (상담 후 결정 포함 시 약 ' + more.t90 + '명)</span> &nbsp;·&nbsp; 주1회 2시간 <b style="color:#2c4f80; font-size:16px;">약 ' + more.n120 + '명</b><span style="font-size:11px; color:#a65a00;"> (상담 후 결정 포함 시 약 ' + more.t120 + '명)</span></div>' + '<table style="width:100%; border-collapse:collapse; table-layout:fixed;">' + hdr + body + '</table>' + legend + '</div></body></html>';
+      noteBox + '<div style="margin-bottom:10px; padding:8px 14px; background:#f3f8f8; border:1px solid #cfe5e5; border-radius:8px; font-size:13px;">앞으로 더 받을 수 있는 인원 <span style="color:#666;">(대략)</span> &nbsp; 주2회 1시간30분 <b style="color:#0d6b6b; font-size:16px;">약 ' + more.n90 + '명</b><span style="font-size:11px; color:#a65a00;"> (상담 후 결정 포함 시 약 ' + more.t90 + '명)</span> &nbsp;·&nbsp; 주1회 2시간 <b style="color:#2c4f80; font-size:16px;">약 ' + more.n120 + '명</b><span style="font-size:11px; color:#a65a00;"> (상담 후 결정 포함 시 약 ' + more.t120 + '명)</span></div>' + '<table style="width:100%; border-collapse:collapse; table-layout:fixed;">' + hdr + body + '</table>' + legend + kakaoChannelBoxHtml() + '</div></body></html>';
     const w = window.open('', '_blank');
     if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
     w.document.write(html); w.document.close();
@@ -4445,6 +4450,58 @@
   // 새 학생을 특정 요일·시각·수업시간으로 추가할 수 있는지 확인.
   // 시작 순간뿐 아니라 수업이 진행되는 전체 구간 동안 정원(6명)을 넘는 순간이 있는지까지 검사한다.
   // v9.62: 확인한 요일·시간대와 겹치는 시간에 수업하는 학생 명단(시작 시각 순) + 예비중(계획) 구간
+  // v9.63: 카카오톡 채널 친구 추가 링크(설정 kakaoChannelUrl 로 바꿀 수 있음, 기본값은 학원 채널) — 상담용·학부모용 출력 하단에 링크와 QR 표시
+  const KAKAO_CHANNEL_URL_DEFAULT = 'http://pf.kakao.com/_UxithX/friend';
+  const KAKAO_CHANNEL_NAME = '글답국어독서논술보습학원';
+  const KAKAO_QR_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 33 33" width="86" height="86" shape-rendering="crispEdges"><rect x="-2" y="-2" width="33" height="33" fill="#fff"/><path d="M0 0h7v1h-7zM8 0h1v1h-1zM10 0h2v1h-2zM17 0h1v1h-1zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h2v1h-2zM16 1h1v1h-1zM18 1h2v1h-2zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM11 2h3v1h-3zM15 2h3v1h-3zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h3v1h-3zM12 3h1v1h-1zM14 3h3v1h-3zM18 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h2v1h-2zM11 4h1v1h-1zM13 4h2v1h-2zM16 4h4v1h-4zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM11 5h5v1h-5zM18 5h2v1h-2zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM17 7h4v1h-4zM0 8h1v1h-1zM4 8h1v1h-1zM6 8h5v1h-5zM12 8h4v1h-4zM17 8h1v1h-1zM21 8h5v1h-5zM28 8h1v1h-1zM0 9h1v1h-1zM3 9h1v1h-1zM7 9h1v1h-1zM9 9h4v1h-4zM19 9h1v1h-1zM22 9h7v1h-7zM0 10h3v1h-3zM4 10h3v1h-3zM8 10h2v1h-2zM12 10h7v1h-7zM20 10h2v1h-2zM28 10h1v1h-1zM0 11h1v1h-1zM2 11h1v1h-1zM4 11h1v1h-1zM8 11h1v1h-1zM10 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM19 11h2v1h-2zM23 11h1v1h-1zM27 11h2v1h-2zM0 12h2v1h-2zM3 12h2v1h-2zM6 12h3v1h-3zM10 12h1v1h-1zM12 12h2v1h-2zM17 12h1v1h-1zM20 12h2v1h-2zM27 12h1v1h-1zM5 13h1v1h-1zM8 13h2v1h-2zM12 13h7v1h-7zM20 13h1v1h-1zM22 13h4v1h-4zM27 13h2v1h-2zM0 14h9v1h-9zM10 14h2v1h-2zM15 14h3v1h-3zM20 14h3v1h-3zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM2 15h1v1h-1zM4 15h2v1h-2zM7 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM14 15h1v1h-1zM17 15h1v1h-1zM20 15h1v1h-1zM22 15h3v1h-3zM27 15h2v1h-2zM2 16h1v1h-1zM4 16h3v1h-3zM10 16h1v1h-1zM13 16h3v1h-3zM20 16h2v1h-2zM25 16h1v1h-1zM27 16h1v1h-1zM0 17h2v1h-2zM4 17h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM15 17h3v1h-3zM22 17h3v1h-3zM27 17h2v1h-2zM2 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM12 18h4v1h-4zM17 18h1v1h-1zM20 18h1v1h-1zM23 18h4v1h-4zM28 18h1v1h-1zM3 19h2v1h-2zM8 19h1v1h-1zM10 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM17 19h1v1h-1zM19 19h2v1h-2zM24 19h1v1h-1zM27 19h2v1h-2zM0 20h2v1h-2zM4 20h1v1h-1zM6 20h4v1h-4zM11 20h1v1h-1zM13 20h1v1h-1zM17 20h2v1h-2zM20 20h6v1h-6zM28 20h1v1h-1zM8 21h2v1h-2zM12 21h9v1h-9zM24 21h1v1h-1zM28 21h1v1h-1zM0 22h7v1h-7zM8 22h2v1h-2zM12 22h1v1h-1zM15 22h1v1h-1zM18 22h3v1h-3zM22 22h1v1h-1zM24 22h3v1h-3zM28 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h4v1h-4zM14 23h7v1h-7zM24 23h2v1h-2zM27 23h1v1h-1zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM8 24h1v1h-1zM11 24h5v1h-5zM17 24h1v1h-1zM19 24h6v1h-6zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM13 25h1v1h-1zM15 25h2v1h-2zM18 25h1v1h-1zM25 25h2v1h-2zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM9 26h1v1h-1zM14 26h3v1h-3zM18 26h1v1h-1zM21 26h1v1h-1zM23 26h1v1h-1zM27 26h2v1h-2zM0 27h1v1h-1zM6 27h1v1h-1zM13 27h1v1h-1zM16 27h2v1h-2zM20 27h1v1h-1zM23 27h3v1h-3zM27 27h2v1h-2zM0 28h7v1h-7zM8 28h1v1h-1zM10 28h1v1h-1zM12 28h2v1h-2zM16 28h2v1h-2zM20 28h1v1h-1zM22 28h4v1h-4zM27 28h1v1h-1z" fill="#000"/></svg>';
+  function kakaoChannelUrl() { const v = window._academySettings && window._academySettings.kakaoChannelUrl; return (typeof v === 'string' && v.indexOf('http') === 0) ? v : KAKAO_CHANNEL_URL_DEFAULT; }
+  function kakaoChannelBoxHtml() {
+    const url = kakaoChannelUrl();
+    const qr = url === KAKAO_CHANNEL_URL_DEFAULT ? '<div style="flex:none; line-height:0; border:1px solid #e3d27a; background:#fff;">' + KAKAO_QR_SVG + '</div>' : '';
+    return '<div style="margin-top:12px; padding:8px 14px; background:#fff9d6; border:1px solid #efdc7a; border-radius:8px; display:flex; align-items:center; gap:14px; font-size:12.5px; color:#5a4a00; line-height:1.6;">' + qr + '<div><b style="font-size:13.5px;">💬 카카오톡 채널 친구 추가</b><br>학생 결과물과 학습 소식을 카카오톡 채널로 보내 드립니다. 아래 링크나 QR로 "' + KAKAO_CHANNEL_NAME + '"을 추가해 주세요.<br><span style="font-weight:700; color:#222; word-break:break-all;">' + escapeHtml(url) + '</span></div></div>';
+  }
+  // v9.64: 카톡으로 보낼 "등록 가능 시간·인원" 안내 문구 — 이름 없이 요일별 시작 가능 시간과 받을 수 있는 인원만 담아 복사(원장이 카톡 채널에 붙여넣어 발송)
+  function ttKakaoText(withLink) {
+    const entries = getTimetableCapEntries(); const cap = getTimetableCapacity();
+    const hhmm = function(m) { return minToHHMM(m); };
+    const rng = function(r) { return hhmm(r.a) + (r.b > r.a ? '~' + hhmm(r.b) : ''); };
+    const sec = function(D, title) {
+      const sl = ttSlotsFor(D, entries, cap); const lines = [];
+      Object.keys(sl).forEach(function(d) {
+        const x = sl[d]; const parts = [];
+        if (x.free.length) parts.push(x.free.map(rng).join(', ') + ' 시작');
+        if (x.tight.length) parts.push('(상담 후 결정) ' + x.tight.map(rng).join(', ') + ' 시작');
+        lines.push('· ' + d + '요일' + (d === '토' ? '(중학교 수업)' : '') + ': ' + (parts.length ? parts.join(' / ') : '마감'));
+      });
+      return title + '\n' + lines.join('\n');
+    };
+    const more = ttMoreSummary();
+    const now = new Date();
+    const blockTxt = getTtBlocks().map(function(b) { return '※ ' + (b.days || []).join('·') + '요일 ' + b.start + '~' + b.end + '은 신규 등록을 받지 않습니다.'; }).join('\n');
+    return '[' + vocabAcademyName() + '] 수업 등록 가능 시간 안내\n상담 때 말씀드린 수업 등록 가능 시간입니다. (' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 기준)\n\n' +
+      '앞으로 받을 수 있는 인원: 주2회 1시간30분 약 ' + more.n90 + '명 / 주1회 2시간 약 ' + more.n120 + '명\n(상담 후 결정까지 포함하면 약 ' + more.t90 + '명 / 약 ' + more.t120 + '명)\n\n' +
+      sec(90, '■ 1시간30분 수업 · 주 2회 (서로 다른 두 요일)') + '\n\n' + sec(120, '■ 2시간 수업 · 주 1회') + '\n\n' +
+      (blockTxt ? blockTxt + '\n' : '') + '※ 정원은 한 시간대 ' + cap + '명입니다. "상담 후 결정"은 수업 중 30분 이하로 정원을 넘는 시간입니다.\n※ 한 시간대에 등록이 확정되면 겹치는 앞뒤 시간의 자리가 줄어들 수 있고, 실제 시작 시각은 상담 후 정해집니다.' +
+      (withLink ? '\n\n💬 카카오톡 채널 "' + KAKAO_CHANNEL_NAME + '" 친구 추가: ' + kakaoChannelUrl() + '\n친구 추가 후 학생 이름·학교·학년을 톡으로 남겨 주세요.' : '');
+  }
+  function ttOpenKakaoSend() {
+    const old = document.getElementById('ttKakaoModal'); if (old) old.remove();
+    const wrap = document.createElement('div'); wrap.id = 'ttKakaoModal';
+    wrap.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:9999; display:flex; align-items:center; justify-content:center; padding:14px;';
+    wrap.innerHTML = '<div style="background:#fff; border-radius:12px; padding:16px; width:min(560px,100%); max-height:92vh; display:flex; flex-direction:column; gap:8px;"><div style="font-weight:800; font-size:16px;">💬 카톡으로 보낼 등록 가능 시간 안내</div><div style="font-size:12.5px; color:#666;">내용을 고친 뒤 복사해서 카카오톡 채널 채팅에 붙여넣어 보내세요. (학생 이름은 들어 있지 않습니다)</div><label style="font-size:13px; display:flex; align-items:center; gap:6px;"><input type="checkbox" id="ttKakaoLink" checked onchange="document.getElementById(\'ttKakaoText\').value = ttKakaoText(this.checked)"> 카카오 채널 친구 추가 링크 포함 (아직 채널 친구가 아닌 학부모에게 보낼 때)</label><textarea id="ttKakaoText" style="width:100%; flex:1; min-height:320px; font-size:13px; line-height:1.55; padding:10px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"></textarea><div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;"><button class="btn btn-primary" id="ttKakaoCopyBtn" onclick="ttCopyKakaoText()">📋 복사</button>' + (navigator.share ? '<button class="btn btn-secondary" onclick="ttShareKakaoText()">📤 공유(카톡 선택)</button>' : '') + '<button class="btn btn-secondary" onclick="document.getElementById(\'ttKakaoModal\').remove()">닫기</button></div></div>';
+    document.body.appendChild(wrap);
+    document.getElementById('ttKakaoText').value = ttKakaoText(true);
+  }
+  function ttCopyKakaoText() {
+    const ta = document.getElementById('ttKakaoText'); const btn = document.getElementById('ttKakaoCopyBtn');
+    const done = function() { if (btn) { btn.textContent = '✅ 복사되었습니다'; setTimeout(function() { if (btn) btn.textContent = '📋 복사'; }, 1800); } };
+    const fallback = function() { ta.select(); try { document.execCommand('copy'); done(); } catch (e) { alert('복사에 실패했어요. 내용을 직접 선택해서 복사해 주세요.'); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done).catch(fallback); else fallback();
+  }
+  function ttShareKakaoText() {
+    const ta = document.getElementById('ttKakaoText');
+    navigator.share({ text: ta.value }).catch(function() {});
+  }
   function ttOverlapRosterHtml(day, startMin, endMin) {
     const hh = function(m) { return minToHHMM(m); };
     const rows = getTimetableEntries().withTimeEntries.filter(function(e) {
