@@ -2517,7 +2517,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.61';
+  const APP_VERSION = 'v9.62';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2824,7 +2824,8 @@
     'v9.58 — 예비중 수업(마감 구간)과 토요일 중학교 수업은 정원 7명으로 계산(기본 정원 6명은 그대로), 시간표·가능 시간·인원 계산에 시간대별 정원 적용',
     'v9.59 — 더 받을 수 있는 인원 아래에 받는 순서 영향 코멘트 추가(어느 시간에 받으면 겹치는 다른 시작 시간을 못 받게 되는지 요일별 표시), 학부모용 안내에 겹침 문구 추가',
     'v9.60 — 토요일 중학교 본수업 시간 반영(10~12시, 15~17시): 운영 구간 수정, 토요일은 본수업 시작 시각에만 등록 가능으로 계산',
-    'v9.61 — 빈 시간 찾기에 예비중(계획) 자리 요약 추가: 요일별 정원 7명, 현재 인원, 총 자리(마감 구간이라 일반 인원에는 포함하지 않음)'
+    'v9.61 — 빈 시간 찾기에 예비중(계획) 자리 요약 추가: 요일별 정원 7명, 현재 인원, 총 자리(마감 구간이라 일반 인원에는 포함하지 않음)',
+    'v9.62 — 새 학생 추가 가능 여부 확인 결과 아래에 그 시간대와 겹쳐 수업하는 학생 명단(이름·학년·수업 시간)과 예비중(계획) 구간 표시'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4443,6 +4444,29 @@
 
   // 새 학생을 특정 요일·시각·수업시간으로 추가할 수 있는지 확인.
   // 시작 순간뿐 아니라 수업이 진행되는 전체 구간 동안 정원(6명)을 넘는 순간이 있는지까지 검사한다.
+  // v9.62: 확인한 요일·시간대와 겹치는 시간에 수업하는 학생 명단(시작 시각 순) + 예비중(계획) 구간
+  function ttOverlapRosterHtml(day, startMin, endMin) {
+    const hh = function(m) { return minToHHMM(m); };
+    const rows = getTimetableEntries().withTimeEntries.filter(function(e) {
+      const a = timeToMinutes(e.time), b = a + e.duration;
+      return e.day === day && a < endMin && startMin < b;
+    }).sort(function(x, y) { return timeToMinutes(x.time) - timeToMinutes(y.time) || String(x.name).localeCompare(String(y.name), 'ko'); });
+    const blocks = getTimetableBlockEntries().filter(function(e) {
+      const a = timeToMinutes(e.time), b = a + e.duration;
+      return e.block && e.day === day && a < endMin && startMin < b;
+    });
+    let h = '<div style="margin-top:10px; padding:10px 12px; background:#f7fafa; border:1px solid #d5e5e5; border-radius:8px; font-size:13px; line-height:1.7;"><b>👥 ' + day + '요일 ' + hh(startMin) + '~' + hh(endMin) + '에 겹쳐 수업하는 학생 ' + rows.length + '명</b>';
+    if (!rows.length) h += '<div style="color:#888;">겹치는 학생이 없습니다.</div>';
+    rows.forEach(function(e) {
+      const a = timeToMinutes(e.time);
+      h += '<div>· <b>' + escapeHtml(e.name) + '</b>' + (e.grade ? ' <span style="color:#888;">(' + escapeHtml(e.grade) + ')</span>' : '') + ' <span style="color:#0d6b6b;">' + hh(a) + '~' + hh(a + e.duration) + '</span></div>';
+    });
+    blocks.forEach(function(b) {
+      const a = timeToMinutes(b.time);
+      h += '<div style="color:#8a5300;">· 🔒 ' + escapeHtml(String(b.name).replace('🔒 ', '')) + ' <span>' + hh(a) + '~' + hh(a + b.duration) + '</span> (신규 마감 구간)</div>';
+    });
+    return h + '</div>';
+  }
   function checkTimetableAvailability() {
     const day = document.getElementById('ttCheckDay').value;
     const time = document.getElementById('ttCheckTime').value;
@@ -4473,10 +4497,10 @@
     const remaining = ttCapAt(day, maxAt) - maxCount;
     const endTimeStr = addMinutesToTime(time, duration);
     if (remaining > 0) {
-      resultBox.innerHTML = `<div style="color:#2e7d32; font-weight:600;">✅ 가능합니다. ${day}요일 ${time}~${endTimeStr} 구간 중 가장 붐빌 때가 ${maxCount}명이라, ${remaining}자리 더 받을 수 있어요.</div>`;
+      resultBox.innerHTML = `<div style="color:#2e7d32; font-weight:600;">✅ 가능합니다. ${day}요일 ${time}~${endTimeStr} 구간 중 가장 붐빌 때가 ${maxCount}명이라, ${remaining}자리 더 받을 수 있어요.</div>` + ttOverlapRosterHtml(day, startMin, endMin);
     } else {
       const maxAtStr = String(Math.floor(maxAt/60)).padStart(2,'0')+':'+String(maxAt%60).padStart(2,'0');
-      resultBox.innerHTML = `<div style="color:#c0392b; font-weight:600;">❌ 어렵습니다. ${day}요일 ${maxAtStr}에 이미 ${maxCount}명이라 정원(${ttCapAt(day, maxAt)}명)이 꽉 차요. 시작 시각이나 수업 시간을 조정해보세요.</div>`;
+      resultBox.innerHTML = `<div style="color:#c0392b; font-weight:600;">❌ 어렵습니다. ${day}요일 ${maxAtStr}에 이미 ${maxCount}명이라 정원(${ttCapAt(day, maxAt)}명)이 꽉 차요. 시작 시각이나 수업 시간을 조정해보세요.</div>` + ttOverlapRosterHtml(day, startMin, endMin);
     }
   }
 
