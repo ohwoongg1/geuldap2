@@ -2518,7 +2518,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.69';
+  const APP_VERSION = 'v9.70';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2833,7 +2833,8 @@
     'v9.66 — 수요일도 14:00부터 운영으로 변경(월~금 14:00~19:00): 시간표 칸, 가능 시간·인원 계산, 안내 문구에 반영',
     'v9.67 — 카톡용 안내에서 받을 수 있는 인원 문구 삭제, 화·수 18~20시는 예비중만 상담·월요일은 신규 상담 안 받음으로 학부모 안내 문구 변경, 마감 구간 화면에 월요일(휴무 예정) 이동 대상 명단·복사 추가',
     'v9.68 — 시간표 기본 화면에 운영 시간 안의 빈 칸도 표시(0/정원 · 자리 여유, 수요일 14:00~ 포함), 운영 시간 밖은 회색, 월요일 머리글에 신규 안 받음 표시',
-    'v9.69 — 학부모 안내 문구 수정: 월요일 마감 구간이 예비중만 상담으로 잘못 표시되던 것 수정(월요일은 신규 상담 안 받음 한 줄, 예비중 구간만 예비중만 상담)'
+    'v9.69 — 학부모 안내 문구 수정: 월요일 마감 구간이 예비중만 상담으로 잘못 표시되던 것 수정(월요일은 신규 상담 안 받음 한 줄, 예비중 구간만 예비중만 상담)',
+    'v9.70 — 카톡용 안내를 요일별 총 자리 방식으로 개편: 수업 유형 선택(기본 2시간), 요일별 총 N자리·시작 가능 시각·상담 후 결정, 토요일은 시작별 자리, 겹침 설명 문구, 채널 링크는 선택'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4502,34 +4503,84 @@
     return '<div style="margin-top:12px; padding:8px 14px; background:#fff9d6; border:1px solid #efdc7a; border-radius:8px; display:flex; align-items:center; gap:14px; font-size:12.5px; color:#5a4a00; line-height:1.6;">' + qr + '<div><b style="font-size:13.5px;">💬 카카오톡 채널 친구 추가</b><br>학생 결과물과 학습 소식을 카카오톡 채널로 보내 드립니다. 아래 링크나 QR로 "' + KAKAO_CHANNEL_NAME + '"을 추가해 주세요.<br><span style="font-weight:700; color:#222; word-break:break-all;">' + escapeHtml(url) + '</span></div></div>';
   }
   // v9.64: 카톡으로 보낼 "등록 가능 시간·인원" 안내 문구 — 이름 없이 요일별 시작 가능 시간과 받을 수 있는 인원만 담아 복사(원장이 카톡 채널에 붙여넣어 발송)
-  function ttKakaoText(withLink) {
-    const entries = getTimetableCapEntries(); const cap = getTimetableCapacity();
+  function ttKakaoText(withLink, use90, use120) {
+    if (use90 === undefined) use90 = false; if (use120 === undefined) use120 = true;
+    const entries = getTimetableCapEntries(); const cap = getTimetableCapacity(); const mid = getTimetableMidCapacity();
     const hhmm = function(m) { return minToHHMM(m); };
-    const rng = function(r) { return hhmm(r.a) + (r.b > r.a ? '~' + hhmm(r.b) : ''); };
+    const days = TIMETABLE_DAYS.filter(function(d) { return TT_OPEN_HOURS[d] && TT_NO_NEW_DAYS.indexOf(d) < 0; });
+    const okInfo = function(virt, d, st, D) { // {over:30분 칸 수, seat:남은 자리} 또는 null(불가)
+      let over = 0, seat = 99;
+      for (let t = st; t < st + D; t += 10) { const c = concurrentCountAt(virt, d, t), ct = ttCapAt(d, t); if (c > ct) return null; if (c === ct) over += 10; seat = Math.min(seat, ct - c); }
+      return over <= TT_TIGHT_LIMIT ? { over: over, seat: seat } : null;
+    };
+    const starts = function(virt, d, D) {
+      const out = [];
+      TT_OPEN_HOURS[d].forEach(function(w) { for (let st = w[0]; st + D <= w[1]; st += 10) { if (st % 30 === 0 && ttStartAllowed(d, st, w)) { const r = okInfo(virt, d, st, D); if (r) out.push({ st: st, over: r.over, seat: r.seat }); } } });
+      return out;
+    };
+    const dayTotal = function(d, D) { // 그 요일에서 정원 이내로 받을 수 있는 최대 인원(여러 순서를 시도)
+      let best = 0;
+      for (let k = 0; k < 120; k++) {
+        let virt = entries.slice(), n = 0;
+        for (;;) {
+          const opts = starts(virt, d, D).filter(function(x) { return x.over === 0; });
+          if (!opts.length) break;
+          const pick = opts[k === 0 ? opts.length - 1 : Math.floor(Math.random() * opts.length)];
+          virt = virt.concat([{ name: '_', day: d, time: hhmm(pick.st), duration: D }]); n++;
+        }
+        if (n > best) best = n;
+      }
+      return best;
+    };
     const sec = function(D, title) {
-      const sl = ttSlotsFor(D, entries, cap); const lines = [];
-      Object.keys(sl).forEach(function(d) {
-        const x = sl[d]; const parts = [];
-        if (x.free.length) parts.push(x.free.map(rng).join(', ') + ' 시작');
-        if (x.tight.length) parts.push('(상담 후 결정) ' + x.tight.map(rng).join(', ') + ' 시작');
-        lines.push('· ' + d + '요일' + (d === '토' ? '(중학교 수업)' : '') + ': ' + (parts.length ? parts.join(' / ') : '마감'));
+      const lines = [];
+      days.forEach(function(d) {
+        const all = starts(entries, d, D);
+        const free = all.filter(function(x) { return x.over === 0; }), tight = all.filter(function(x) { return x.over > 0; });
+        if (!free.length && !tight.length) return;
+        const fixed = TT_FIXED_START_DAYS.indexOf(d) >= 0;
+        const head = '· ' + d + '요일' + (d === '토' ? ' (중학교 수업)' : '');
+        const body = [];
+        if (fixed) {
+          free.forEach(function(x) { body.push('  ' + hhmm(x.st) + ' 시작 — ' + x.seat + '자리'); });
+          if (tight.length) body.push('  (상담 후 결정) ' + tight.map(function(x) { return hhmm(x.st); }).join(', ') + ' 시작');
+          lines.push(head + '\n' + body.join('\n'));
+          return;
+        }
+        let h = head;
+        if (free.length) {
+          h += ' — 총 ' + dayTotal(d, D) + '자리';
+          body.push('  시작 가능: ' + free.map(function(x) { return hhmm(x.st); }).join(' / '));
+          const mn = Math.min.apply(null, free.map(function(x) { return x.seat; })), mx = Math.max.apply(null, free.map(function(x) { return x.seat; }));
+          if (mn < mx) { const low = free.filter(function(x) { return x.seat === mn; }).map(function(x) { return hhmm(x.st); }); body.push('  (시작 시각에 따라 남는 자리가 다릅니다. ' + low.join(', ') + ' 시작은 ' + mn + '자리)'); }
+        }
+        if (tight.length) body.push('  (상담 후 결정) ' + tight.map(function(x) { return hhmm(x.st); }).join(', ') + ' 시작');
+        lines.push(h + '\n' + body.join('\n'));
       });
-      return title + '\n' + lines.join('\n');
+      return title + '\n\n' + (lines.length ? lines.join('\n\n') : '· 현재 받을 수 있는 시간이 없습니다.');
     };
     const now = new Date();
-    const blockTxt = ttParentNoticeLines().map(function(t) { return '※ ' + t; }).join('\n');
-    return '[' + vocabAcademyName() + '] 수업 등록 가능 시간 안내\n상담 때 말씀드린 수업 등록 가능 시간입니다. (' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 기준)\n\n' +
-      sec(90, '■ 1시간30분 수업 · 주 2회 (서로 다른 두 요일)') + '\n\n' + sec(120, '■ 2시간 수업 · 주 1회') + '\n\n' +
-      (blockTxt ? blockTxt + '\n' : '') + '※ 정원은 한 시간대 ' + cap + '명입니다. "상담 후 결정"은 수업 중 30분 이하로 정원을 넘는 시간입니다.\n※ 한 시간대에 등록이 확정되면 겹치는 앞뒤 시간의 자리가 줄어들 수 있고, 실제 시작 시각은 상담 후 정해집니다.' +
+    const noticeTxt = ttParentNoticeLines().map(function(t) { return '※ ' + t; }).join('\n');
+    const parts = [];
+    if (use90) parts.push(sec(90, '■ 1시간30분 수업 · 주 2회 (서로 다른 두 요일)'));
+    if (use120) parts.push(sec(120, '■ 2시간 수업 · 주 1회'));
+    return '[' + vocabAcademyName() + '] 수업 등록 가능 시간 안내\n상담 때 말씀드린 수업 등록 가능 시간입니다. (' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 기준)\n\n' + parts.join('\n\n') + '\n\n' +
+      '※ 한 요일 안에서는 시작 시각이 달라도 수업 시간이 서로 겹치기 때문에, 자리 수는 요일 전체로 위 인원까지만 받을 수 있습니다. 한 시간대에 등록이 확정되면 겹치는 다른 시간의 자리는 줄어듭니다.\n' +
+      '※ "상담 후 결정"은 수업 중 30분 이하로 정원을 넘는 시간입니다.\n' + (noticeTxt ? noticeTxt + '\n' : '') +
+      '※ 정원은 한 시간대 ' + cap + '명(토요일 중학교 수업 ' + mid + '명)이고, 실제 시작 시각은 상담 후 정해집니다.' +
       (withLink ? '\n\n💬 카카오톡 채널 "' + KAKAO_CHANNEL_NAME + '" 친구 추가: ' + kakaoChannelUrl() + '\n친구 추가 후 학생 이름·학교·학년을 톡으로 남겨 주세요.' : '');
+  }
+  function ttKakaoRefresh() {
+    const g = function(id) { const e = document.getElementById(id); return !!(e && e.checked); };
+    document.getElementById('ttKakaoText').value = ttKakaoText(g('ttKakaoLink'), g('ttKakao90'), g('ttKakao120'));
   }
   function ttOpenKakaoSend() {
     const old = document.getElementById('ttKakaoModal'); if (old) old.remove();
     const wrap = document.createElement('div'); wrap.id = 'ttKakaoModal';
     wrap.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:9999; display:flex; align-items:center; justify-content:center; padding:14px;';
-    wrap.innerHTML = '<div style="background:#fff; border-radius:12px; padding:16px; width:min(560px,100%); max-height:92vh; display:flex; flex-direction:column; gap:8px;"><div style="font-weight:800; font-size:16px;">💬 카톡으로 보낼 등록 가능 시간 안내</div><div style="font-size:12.5px; color:#666;">내용을 고친 뒤 복사해서 카카오톡 채널 채팅에 붙여넣어 보내세요. (학생 이름은 들어 있지 않습니다)</div><label style="font-size:13px; display:flex; align-items:center; gap:6px;"><input type="checkbox" id="ttKakaoLink" checked onchange="document.getElementById(\'ttKakaoText\').value = ttKakaoText(this.checked)"> 카카오 채널 친구 추가 링크 포함 (아직 채널 친구가 아닌 학부모에게 보낼 때)</label><textarea id="ttKakaoText" style="width:100%; flex:1; min-height:320px; font-size:13px; line-height:1.55; padding:10px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"></textarea><div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;"><button class="btn btn-primary" id="ttKakaoCopyBtn" onclick="ttCopyKakaoText()">📋 복사</button>' + (navigator.share ? '<button class="btn btn-secondary" onclick="ttShareKakaoText()">📤 공유(카톡 선택)</button>' : '') + '<button class="btn btn-secondary" onclick="document.getElementById(\'ttKakaoModal\').remove()">닫기</button></div></div>';
+    wrap.innerHTML = '<div style="background:#fff; border-radius:12px; padding:16px; width:min(560px,100%); max-height:92vh; display:flex; flex-direction:column; gap:8px;"><div style="font-weight:800; font-size:16px;">💬 카톡으로 보낼 등록 가능 시간 안내</div><div style="font-size:12.5px; color:#666;">내용을 고친 뒤 복사해서 카카오톡 채널 채팅에 붙여넣어 보내세요. (학생 이름은 들어 있지 않습니다)</div><div style="display:flex; gap:14px; flex-wrap:wrap; font-size:13px;"><label><input type="checkbox" id="ttKakao120" checked onchange="ttKakaoRefresh()"> 2시간 수업(주1회)</label><label><input type="checkbox" id="ttKakao90" onchange="ttKakaoRefresh()"> 1시간30분 수업(주2회)</label></div><label style="font-size:13px; display:flex; align-items:center; gap:6px;"><input type="checkbox" id="ttKakaoLink" onchange="ttKakaoRefresh()"> 카카오 채널 친구 추가 링크 포함 (아직 채널 친구가 아닌 학부모에게 보낼 때만)</label><textarea id="ttKakaoText" style="width:100%; flex:1; min-height:320px; font-size:13px; line-height:1.55; padding:10px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"></textarea><div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;"><button class="btn btn-primary" id="ttKakaoCopyBtn" onclick="ttCopyKakaoText()">📋 복사</button>' + (navigator.share ? '<button class="btn btn-secondary" onclick="ttShareKakaoText()">📤 공유(카톡 선택)</button>' : '') + '<button class="btn btn-secondary" onclick="document.getElementById(\'ttKakaoModal\').remove()">닫기</button></div></div>';
     document.body.appendChild(wrap);
-    document.getElementById('ttKakaoText').value = ttKakaoText(true);
+    document.getElementById('ttKakaoText').value = ttKakaoText(false, false, true);
   }
   function ttCopyKakaoText() {
     const ta = document.getElementById('ttKakaoText'); const btn = document.getElementById('ttKakaoCopyBtn');
