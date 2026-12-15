@@ -2518,7 +2518,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.74';
+  const APP_VERSION = 'v9.75';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2838,7 +2838,8 @@
     'v9.71 — 예비중 본수업 시간(화·수 18:00~20:00)에는 초등 수업이 조금도 겹치지 않도록 수정: 상담 후 결정 대상에서도 제외',
     'v9.72 — 카톡용 안내의 토요일 표기를 중학교 2학년 수업으로 변경',
     'v9.73 — 시간표 화면·인쇄·학부모용 출력의 토요일 표기를 중학교 2학년 수업으로 변경',
-    'v9.74 — 새 학생 추가 가능 여부 확인에 상담 후 결정(정원 7번째, 30분 이하) 판정 추가, 예비중 본수업 시간 겹침은 불가로 안내'
+    'v9.74 — 새 학생 추가 가능 여부 확인에 상담 후 결정(정원 7번째, 30분 이하) 판정 추가, 예비중 본수업 시간 겹침은 불가로 안내',
+    'v9.75 — 수납 목록에 없는 학생과 그 이유를 표시(청구 제외·청구 시작월·휴원 상태), 휴원 학생 복귀 시 이번 달 청구 제외도 함께 해제'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4882,8 +4883,18 @@
   function renderPayments() {
     const exBox = document.getElementById('payExcludedNote');
     if (exBox) {
-      const ex = _students.filter(s => (s.billingExcludedMonths || []).indexOf(payCurrentMonth) > -1);
-      exBox.innerHTML = ex.length ? ('이 달 청구에서 뺀 학생: ' + ex.map(s => escapeHtml(s.name) + ' <a href="#" onclick="restoreToThisMonth(\'' + s.id + '\'); return false;" style="color:#0d6b6b;">[다시 넣기]</a>').join(' · ')) : '';
+      // v9.75: 이 달 수납 목록에 없는 학생과 그 이유를 보여준다(청구에서 뺀 경우는 [다시 넣기])
+      const shown = {}; payRows.forEach(function(r) { shown[r.studentId] = 1; });
+      const parts = [];
+      _students.forEach(function(st) {
+        if (shown[st.id]) return;
+        const nm = escapeHtml(st.name);
+        if ((st.billingExcludedMonths || []).indexOf(payCurrentMonth) > -1) { parts.push(nm + ' (이 달 청구에서 뺌) <a href="#" onclick="restoreToThisMonth(\'' + st.id + '\'); return false;" style="color:#0d6b6b;">[다시 넣기]</a>'); return; }
+        const em = st.billingStartMonth || (st.date ? st.date.slice(0, 7) : null);
+        if (em && em > payCurrentMonth) { parts.push(nm + ' (청구 시작월 ' + em + ' — 그 전 달에는 안 나옴) <a href="#" onclick="editStudent(\'' + st.id + '\'); return false;" style="color:#0d6b6b;">[수정]</a>'); return; }
+        if (st.active === false) parts.push(nm + ' (휴원·퇴원 상태 — 학생 관리에서 복귀 필요)');
+      });
+      exBox.innerHTML = parts.length ? ('이 달 수납 목록에 없는 학생: ' + parts.join(' · ')) : '';
     }
     document.getElementById('payFilterAllBtn').classList.toggle('btn-primary', payFilter==='all');
     document.getElementById('payFilterAllBtn').classList.toggle('btn-secondary', payFilter!=='all');
@@ -7326,6 +7337,8 @@ ${a.name}`;
       // 복귀: 휴원 기간은 어제까지로 남겨둬서 수납·출석 기록에서 휴원 기간이 그대로 보이게 한다(예정 휴원이면 취소)
       if (s.pauseFrom && s.pauseFrom > today) patch = { active: true, pauseFrom: null, pauseTo: null, withdrawDate: null };
       else patch = { active: true, pauseTo: s.pauseFrom ? addDaysToDateStr(today, -1) : null, withdrawDate: null };
+      const exm = (s.billingExcludedMonths || []).filter(function(m) { return m !== today.slice(0, 7); }); // v9.75: 복귀하면 이번 달 청구 제외도 풀어 수납 목록에 다시 나오게
+      if (exm.length !== (s.billingExcludedMonths || []).length) patch.billingExcludedMonths = exm;
     } else {
       const from = prompt(s.name + ' 학생 휴원 시작일을 입력하세요 (예: 2026-10-21)\n오늘부터면 그대로 확인을 누르세요.', today);
       if (from === null) return;
