@@ -2518,7 +2518,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.73';
+  const APP_VERSION = 'v9.74';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2837,7 +2837,8 @@
     'v9.70 — 카톡용 안내를 요일별 총 자리 방식으로 개편: 수업 유형 선택(기본 2시간), 요일별 총 N자리·시작 가능 시각·상담 후 결정, 토요일은 시작별 자리, 겹침 설명 문구, 채널 링크는 선택',
     'v9.71 — 예비중 본수업 시간(화·수 18:00~20:00)에는 초등 수업이 조금도 겹치지 않도록 수정: 상담 후 결정 대상에서도 제외',
     'v9.72 — 카톡용 안내의 토요일 표기를 중학교 2학년 수업으로 변경',
-    'v9.73 — 시간표 화면·인쇄·학부모용 출력의 토요일 표기를 중학교 2학년 수업으로 변경'
+    'v9.73 — 시간표 화면·인쇄·학부모용 출력의 토요일 표기를 중학교 2학년 수업으로 변경',
+    'v9.74 — 새 학생 추가 가능 여부 확인에 상담 후 결정(정원 7번째, 30분 이하) 판정 추가, 예비중 본수업 시간 겹침은 불가로 안내'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4644,19 +4645,27 @@
       if (eStart > startMin && eStart < endMin) checkPoints.add(eStart);
     });
 
-    let maxCount = 0, maxAt = startMin;
-    checkPoints.forEach(pt => {
-      const count = concurrentCountAt(withTimeEntries, day, pt);
-      if (count > maxCount) { maxCount = count; maxAt = pt; }
-    });
-
-    const remaining = ttCapAt(day, maxAt) - maxCount;
+    // v9.74: 가능 / 상담 후 결정(정원 찬 시간이 30분 이하, 정원+1명인 7번째만) / 어려움 — 카톡용 안내·시간표와 같은 기준
     const endTimeStr = addMinutesToTime(time, duration);
-    if (remaining > 0) {
-      resultBox.innerHTML = `<div style="color:#2e7d32; font-weight:600;">✅ 가능합니다. ${day}요일 ${time}~${endTimeStr} 구간 중 가장 붐빌 때가 ${maxCount}명이라, ${remaining}자리 더 받을 수 있어요.</div>` + ttOverlapRosterHtml(day, startMin, endMin);
+    const hm = function(m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+    let over = 0, seat = 99, bad = null, fullFrom = null, fullTo = null, maxCount = 0, blockHit = false;
+    for (let m = startMin; m < endMin; m += 10) {
+      const c = concurrentCountAt(withTimeEntries, day, m), ct = ttCapAt(day, m), cp = ttPlaceCount(withTimeEntries, day, m);
+      if (c > maxCount) maxCount = c;
+      if (cp > ct) { if (!bad) bad = { m: m, c: c, ct: ct }; if (cp > c) blockHit = true; }
+      else if (c === ct) { over += 10; if (fullFrom === null) fullFrom = m; fullTo = m + 10; }
+      seat = Math.min(seat, ct - c);
+    }
+    const roster = ttOverlapRosterHtml(day, startMin, endMin);
+    if (bad) {
+      const why = blockHit ? day + '요일 ' + hm(bad.m) + '부터는 예비중 본수업 시간이라 초등 수업이 겹칠 수 없어요.' : day + '요일 ' + hm(bad.m) + '에 이미 ' + bad.c + '명이라 정원(' + bad.ct + '명)이 꽉 차요.';
+      resultBox.innerHTML = '<div style="color:#c0392b; font-weight:600;">❌ 어렵습니다. ' + why + ' 시작 시각이나 수업 시간을 조정해보세요.</div>' + roster;
+    } else if (over > TT_TIGHT_LIMIT) {
+      resultBox.innerHTML = '<div style="color:#c0392b; font-weight:600;">❌ 어렵습니다. ' + day + '요일 ' + hm(fullFrom) + '~' + hm(fullTo) + '에 정원이 찬 시간이 ' + over + '분이에요. (30분 이하일 때만 7번째로 상담 가능) 시작 시각이나 수업 시간을 조정해보세요.</div>' + roster;
+    } else if (over > 0) {
+      resultBox.innerHTML = '<div style="color:#b26a00; font-weight:600;">🟡 상담 후 결정입니다. ' + day + '요일 ' + hm(fullFrom) + '~' + hm(fullTo) + '(' + over + '분)에 이미 정원이 차 있어서, 이 학생이 정원을 1명만 넘는 7번째가 돼요. 정원을 넘는 시간이 30분 이하일 때만 상담이 가능합니다.</div>' + roster;
     } else {
-      const maxAtStr = String(Math.floor(maxAt/60)).padStart(2,'0')+':'+String(maxAt%60).padStart(2,'0');
-      resultBox.innerHTML = `<div style="color:#c0392b; font-weight:600;">❌ 어렵습니다. ${day}요일 ${maxAtStr}에 이미 ${maxCount}명이라 정원(${ttCapAt(day, maxAt)}명)이 꽉 차요. 시작 시각이나 수업 시간을 조정해보세요.</div>` + ttOverlapRosterHtml(day, startMin, endMin);
+      resultBox.innerHTML = '<div style="color:#2e7d32; font-weight:600;">✅ 가능합니다. ' + day + '요일 ' + time + '~' + endTimeStr + ' 구간 중 가장 붐빌 때가 ' + maxCount + '명이라, ' + seat + '자리 더 받을 수 있어요.</div>' + roster;
     }
   }
 
