@@ -2518,7 +2518,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.70';
+  const APP_VERSION = 'v9.71';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2834,7 +2834,8 @@
     'v9.67 — 카톡용 안내에서 받을 수 있는 인원 문구 삭제, 화·수 18~20시는 예비중만 상담·월요일은 신규 상담 안 받음으로 학부모 안내 문구 변경, 마감 구간 화면에 월요일(휴무 예정) 이동 대상 명단·복사 추가',
     'v9.68 — 시간표 기본 화면에 운영 시간 안의 빈 칸도 표시(0/정원 · 자리 여유, 수요일 14:00~ 포함), 운영 시간 밖은 회색, 월요일 머리글에 신규 안 받음 표시',
     'v9.69 — 학부모 안내 문구 수정: 월요일 마감 구간이 예비중만 상담으로 잘못 표시되던 것 수정(월요일은 신규 상담 안 받음 한 줄, 예비중 구간만 예비중만 상담)',
-    'v9.70 — 카톡용 안내를 요일별 총 자리 방식으로 개편: 수업 유형 선택(기본 2시간), 요일별 총 N자리·시작 가능 시각·상담 후 결정, 토요일은 시작별 자리, 겹침 설명 문구, 채널 링크는 선택'
+    'v9.70 — 카톡용 안내를 요일별 총 자리 방식으로 개편: 수업 유형 선택(기본 2시간), 요일별 총 N자리·시작 가능 시각·상담 후 결정, 토요일은 시작별 자리, 겹침 설명 문구, 채널 링크는 선택',
+    'v9.71 — 예비중 본수업 시간(화·수 18:00~20:00)에는 초등 수업이 조금도 겹치지 않도록 수정: 상담 후 결정 대상에서도 제외'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3772,6 +3773,12 @@
     const hit = getTtBlocks().some(function(b) { return (b.days || []).indexOf(day) >= 0 && timeToMinutes(b.start) <= minutes && minutes < timeToMinutes(b.end); });
     return hit ? getTimetableMidCapacity() : getTimetableCapacity();
   }
+  // v9.71: 마감 구간(예비중 본수업)에는 신규 학생 수업이 1분도 걸치면 안 된다 -> 정원 초과(불가)로 처리
+  function ttPlaceCount(allEntries, day, minutes) {
+    const c = concurrentCountAt(allEntries, day, minutes);
+    const inBlock = allEntries.some(function(e) { return e.block && e.day === day && timeToMinutes(e.time) <= minutes && minutes < timeToMinutes(e.time) + e.duration; });
+    return inBlock ? Math.max(c, ttCapAt(day, minutes)) + 1 : c;
+  }
   function concurrentCountAt(allEntries, day, minutes) {
     let n = 0, blocked = false;
     allEntries.forEach(e => {
@@ -4171,7 +4178,7 @@
         for (let st = win[0]; st + D <= win[1]; st += 10) {
           let over = 0, bad = !ttStartAllowed(d, st, win), seat = 99;
           let capHit = cap;
-          for (let t = st; t < st + D; t += 10) { const c = concurrentCountAt(entries, d, t), ct = ttCapAt(d, t); if (c > ct) bad = true; else if (c === ct) { over += 10; capHit = ct; } seat = Math.min(seat, ct - c); }
+          for (let t = st; t < st + D; t += 10) { const c = ttPlaceCount(entries, d, t), ct = ttCapAt(d, t); if (c > ct) bad = true; else if (c === ct) { over += 10; capHit = ct; } seat = Math.min(seat, ct - c); }
           const isFree = !bad && over === 0, isTight = !bad && over > 0 && over <= TT_TIGHT_LIMIT;
           if (isFree) { if (fa === null) { fa = st; fseat = 99; } fl = st; fseat = Math.min(fseat, seat); }
           else if (fa !== null) { free.push({ a: fa, b: fl, seat: fseat }); fa = null; }
@@ -4199,7 +4206,7 @@
         TT_OPEN_HOURS[d].forEach(function(win) {
           for (let st = win[0]; st + D <= win[1]; st += 10) {
             let mx = 0, sum = 0, over = 0, bad = !ttStartAllowed(d, st, win);
-            for (let t = st; t < st + D; t += 10) { const c = concurrentCountAt(virt, d, t), ct = ttCapAt(d, t); mx = Math.max(mx, c); sum += c; if (c > ct) bad = true; if (c === ct) over += 10; }
+            for (let t = st; t < st + D; t += 10) { const c = ttPlaceCount(virt, d, t), ct = ttCapAt(d, t); mx = Math.max(mx, c); sum += c; if (c > ct) bad = true; if (c === ct) over += 10; }
             if (bad) continue;
             if (tight) { if (over > TT_TIGHT_LIMIT) continue; } else if (over > 0) continue; // tight=true: 정원 시간과 30분 이하로 겹치는 7명째까지 허용
             if (!pick || sum > pick.sum) pick = { d: d, st: st, sum: sum };
@@ -4220,7 +4227,7 @@
     const days = TIMETABLE_DAYS.filter(function(d) { return TT_OPEN_HOURS[d] && TT_NO_NEW_DAYS.indexOf(d) < 0; });
     const okStart = function(virt, d, st, D) {
       let over = 0;
-      for (let t = st; t < st + D; t += 10) { const c = concurrentCountAt(virt, d, t), ct = ttCapAt(d, t); if (c > ct) return false; if (c === ct) over += 10; }
+      for (let t = st; t < st + D; t += 10) { const c = ttPlaceCount(virt, d, t), ct = ttCapAt(d, t); if (c > ct) return false; if (c === ct) over += 10; }
       return over <= TT_TIGHT_LIMIT;
     };
     const list = function(virt, d, D) {
@@ -4285,7 +4292,7 @@
     const win = TT_OPEN_HOURS[d].filter(function(w) { return t >= w[0] && t < w[1]; })[0];
     if (!win || t + D > win[1] || !ttStartAllowed(d, t, win)) return 'end';
     let over = 0;
-    for (let m = t; m < t + D; m += 10) { const c = concurrentCountAt(entries, d, m), ct = ttCapAt(d, m); if (c > ct) return 'full'; if (c === ct) over += 10; }
+    for (let m = t; m < t + D; m += 10) { const c = ttPlaceCount(entries, d, m), ct = ttCapAt(d, m); if (c > ct) return 'full'; if (c === ct) over += 10; }
     return over === 0 ? 'ok' : (over <= TT_TIGHT_LIMIT ? 'tight' : 'full');
   }
   // 30분 칸 시간표(요일 × 30분): 칸마다 그 시간에 수업 중인 인원·여유, showNames면 그 시간에 있는 모든 학생 이름(여러 칸에 중복 표시)
@@ -4469,7 +4476,7 @@
             let a = null, lo = 0, hi = 0, last = null;
             for (let st = win[0]; st + D <= win[1]; st += 10) {
               let over = 0, bad = false;
-              for (let t = st; t < st + D; t += 10) { const c = concurrentCountAt(withTimeEntries, d, t), ct = ttCapAt(d, t); if (c > ct) bad = true; else if (c === ct) over += 10; }
+              for (let t = st; t < st + D; t += 10) { const c = ttPlaceCount(withTimeEntries, d, t), ct = ttCapAt(d, t); if (c > ct) bad = true; else if (c === ct) over += 10; }
               const good = !bad && over > 0 && over <= LIMIT_OVER;
               if (good) { if (a === null) { a = st; lo = over; hi = over; } lo = Math.min(lo, over); hi = Math.max(hi, over); last = st; }
               else if (a !== null) { tight.push({ a: a, b: last, lo: lo, hi: hi }); a = null; }
@@ -4510,7 +4517,7 @@
     const days = TIMETABLE_DAYS.filter(function(d) { return TT_OPEN_HOURS[d] && TT_NO_NEW_DAYS.indexOf(d) < 0; });
     const okInfo = function(virt, d, st, D) { // {over:30분 칸 수, seat:남은 자리} 또는 null(불가)
       let over = 0, seat = 99;
-      for (let t = st; t < st + D; t += 10) { const c = concurrentCountAt(virt, d, t), ct = ttCapAt(d, t); if (c > ct) return null; if (c === ct) over += 10; seat = Math.min(seat, ct - c); }
+      for (let t = st; t < st + D; t += 10) { const c = ttPlaceCount(virt, d, t), ct = ttCapAt(d, t); if (c > ct) return null; if (c === ct) over += 10; seat = Math.min(seat, ct - c); }
       return over <= TT_TIGHT_LIMIT ? { over: over, seat: seat } : null;
     };
     const starts = function(virt, d, D) {
