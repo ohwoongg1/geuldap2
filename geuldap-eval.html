@@ -2530,7 +2530,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.77';
+  const APP_VERSION = 'v9.78';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2853,7 +2853,8 @@
     'v9.74 — 새 학생 추가 가능 여부 확인에 상담 후 결정(정원 7번째, 30분 이하) 판정 추가, 예비중 본수업 시간 겹침은 불가로 안내',
     'v9.75 — 수납 목록에 없는 학생과 그 이유를 표시(청구 제외·청구 시작월·휴원 상태), 휴원 학생 복귀 시 이번 달 청구 제외도 함께 해제',
     'v9.76 — 친구 소개·친구 할인: 학생 수정 화면에서 소개받음/소개함과 할인 적용월(한 달만 20%)을 기록, 수납에 자동 반영, 학생 카드·친구 소개 현황 화면에 계속 표시, 지난 소개 건도 직접 입력 가능',
-    'v9.77 — 친구 소개 화면에서 이름이 같은 학생은 이름 앞에 학년을 붙여 구분(학년까지 같으면 등록일 추가)'
+    'v9.77 — 친구 소개 화면에서 이름이 같은 학생은 이름 앞에 학년을 붙여 구분(학년까지 같으면 등록일 추가)',
+    'v9.78 — 학생 목록 검색창의 인원 표시에서 휴원 학생 제외: 재원 N명 · 휴원 M명 별도 표시'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -17699,22 +17700,24 @@ type은 항상 "choice"여야 합니다. 단답형(short)은 절대 만들지 �
   function applyFilter(grid, input, countEl) {
     var q = (input.value || '').replace(/\s+/g, '').toLowerCase();
     var cards = grid.querySelectorAll('.student-card');
-    var shown = 0, total = 0, lastShown = null;
+    var shown = 0, total = 0, lastShown = null, pTotal = 0, pShown = 0; // v9.78: 휴원 카드는 재원 인원에 넣지 않고 따로 센다
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
       var isAction = (card.getAttribute('style') || '').indexOf('dashed') > -1; // "상담 방문자" 같은 기능 카드는 항상 표시
       if (isAction) { card.style.display = ''; continue; }
-      total++;
+      var isPaused = /opacity:\s*0\.55/.test(card.getAttribute('style') || '');
+      if (isPaused) pTotal++; else total++;
       var nameEl = card.querySelector('.student-name');
       var name = (nameEl ? nameEl.textContent : card.textContent).replace(/\s+/g, '');
       var all = card.textContent.replace(/\s+/g, '').toLowerCase();
       var match = !q || (isChosungOnly(q) ? toChosung(name).indexOf(q) > -1 : all.indexOf(q) > -1);
       card.style.display = match ? '' : 'none';
-      if (match) { shown++; lastShown = card; }
+      if (match) { if (isPaused) pShown++; else shown++; lastShown = card; }
     }
     grid._searchLast = lastShown;
-    grid._searchShown = shown;
-    countEl.textContent = q ? (shown + '명 / 전체 ' + total + '명') : (total ? ('전체 ' + total + '명') : '');
+    grid._searchShown = shown + pShown;
+    var pTxt = pTotal ? (q ? (' · 휴원 ' + pShown + '/' + pTotal + '명') : (' · 휴원 ' + pTotal + '명 별도')) : '';
+    countEl.textContent = q ? (shown + '명 / 재원 ' + total + '명' + pTxt) : (total ? ('재원 ' + total + '명' + pTxt) : '');
   }
 
   function setup(grid) {
