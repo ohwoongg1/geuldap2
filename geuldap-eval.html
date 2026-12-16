@@ -2530,7 +2530,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.78';
+  const APP_VERSION = 'v9.79';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2854,7 +2854,8 @@
     'v9.75 — 수납 목록에 없는 학생과 그 이유를 표시(청구 제외·청구 시작월·휴원 상태), 휴원 학생 복귀 시 이번 달 청구 제외도 함께 해제',
     'v9.76 — 친구 소개·친구 할인: 학생 수정 화면에서 소개받음/소개함과 할인 적용월(한 달만 20%)을 기록, 수납에 자동 반영, 학생 카드·친구 소개 현황 화면에 계속 표시, 지난 소개 건도 직접 입력 가능',
     'v9.77 — 친구 소개 화면에서 이름이 같은 학생은 이름 앞에 학년을 붙여 구분(학년까지 같으면 등록일 추가)',
-    'v9.78 — 학생 목록 검색창의 인원 표시에서 휴원 학생 제외: 재원 N명 · 휴원 M명 별도 표시'
+    'v9.78 — 학생 목록 검색창의 인원 표시에서 휴원 학생 제외: 재원 N명 · 휴원 M명 별도 표시',
+    'v9.79 — 특강 수납의 수납방법에 결제선생·현금영수증·현금(증빙없음) 추가(월 수납과 같은 항목), 기존 값(현금)은 그대로 보존'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7217,7 +7218,7 @@ ${a.name}`;
       return '<tr style="' + (e.paid ? 'background:#f1faf4;' : '') + '"><td style="padding:6px; text-align:center;"><input type="checkbox" ' + (e.paid ? 'checked' : '') + ' onchange="spPay(\'' + L.id + '\',\'' + e.id + '\',this.checked)" style="width:18px; height:18px;"></td>' +
         '<td style="padding:6px;"><b>' + escapeHtml(e.name) + '</b> <span style="font-size:11px; color:#888;">' + (e.type === 'in' ? '재원생' : '재원생 외') + (e.phone ? ' · ' + escapeHtml(e.phone) : '') + '</span></td>' +
         '<td style="padding:6px; text-align:right;"><input type="number" value="' + (Number(e.fee) || 0) + '" style="width:92px; text-align:right;" onchange="spFee(\'' + L.id + '\',\'' + e.id + '\',this.value)"></td>' +
-        '<td style="padding:6px; font-size:12px;">' + (e.paid ? escapeHtml(e.paidDate || '') + ' <select onchange="spMethod(\'' + L.id + '\',\'' + e.id + '\',this.value)" style="width:auto; font-size:12px;">' + ['현금', '계좌이체', '카드'].map(function(m) { return '<option' + (e.method === m ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>' : '<span style="color:#c0392b;">미납</span>') + '</td>' +
+        '<td style="padding:6px; font-size:12px;">' + (e.paid ? escapeHtml(e.paidDate || '') + ' <select onchange="spMethod(\'' + L.id + '\',\'' + e.id + '\',this.value)" style="width:auto; font-size:12px;">' + ['카드', '현금영수증', '결제선생', '계좌이체', '현금(증빙없음)'].concat(['카드', '현금영수증', '결제선생', '계좌이체', '현금(증빙없음)'].indexOf(e.method) < 0 && e.method ? [e.method] : []).map(function(m) { return '<option' + (e.method === m ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>' : '<span style="color:#c0392b;">미납</span>') + '</td>' +
         '<td style="padding:6px; white-space:nowrap;">' + (e.paid ? '<button class="btn btn-primary btn-sm" style="padding:1px 8px; margin-right:4px;" onclick="spReceipt(\'' + L.id + '\',\'' + e.id + '\')">🧾 영수증' + (e.receiptNo ? ' #' + e.receiptNo : '') + '</button>' : '') + '<button class="btn btn-secondary btn-sm" style="padding:1px 7px;" onclick="spRemove(\'' + L.id + '\',\'' + e.id + '\')">🗑️</button></td></tr>';
     }).join('');
     return '<div style="padding:12px; margin-bottom:10px; background:#fff; border:2px solid #b794e0; border-radius:8px;">' + head +
