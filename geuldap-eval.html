@@ -2530,7 +2530,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.76';
+  const APP_VERSION = 'v9.77';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2852,7 +2852,8 @@
     'v9.73 — 시간표 화면·인쇄·학부모용 출력의 토요일 표기를 중학교 2학년 수업으로 변경',
     'v9.74 — 새 학생 추가 가능 여부 확인에 상담 후 결정(정원 7번째, 30분 이하) 판정 추가, 예비중 본수업 시간 겹침은 불가로 안내',
     'v9.75 — 수납 목록에 없는 학생과 그 이유를 표시(청구 제외·청구 시작월·휴원 상태), 휴원 학생 복귀 시 이번 달 청구 제외도 함께 해제',
-    'v9.76 — 친구 소개·친구 할인: 학생 수정 화면에서 소개받음/소개함과 할인 적용월(한 달만 20%)을 기록, 수납에 자동 반영, 학생 카드·친구 소개 현황 화면에 계속 표시, 지난 소개 건도 직접 입력 가능'
+    'v9.76 — 친구 소개·친구 할인: 학생 수정 화면에서 소개받음/소개함과 할인 적용월(한 달만 20%)을 기록, 수납에 자동 반영, 학생 카드·친구 소개 현황 화면에 계속 표시, 지난 소개 건도 직접 입력 가능',
+    'v9.77 — 친구 소개 화면에서 이름이 같은 학생은 이름 앞에 학년을 붙여 구분(학년까지 같으면 등록일 추가)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7292,7 +7293,7 @@ ${a.name}`;
         <div class="student-info">${s.grade} · ${s.date}</div>
         ${(paused || s.pauseFrom) ? `<div style="font-size:12px; color:#8a6d00; margin-top:2px;">🏖️ ${escapeHtml(pauseLabel(s))}</div>` : ''}
         ${s.courseName ? `<div style="font-size:12px; color:#c5a149; margin-top:2px;">${s.courseName}</div>` : ''}
-        ${(s.friendLinks || []).filter(function(l){return l.kind==='referredBy';}).length ? `<div style="font-size:11.5px; color:#0d6b6b; margin-top:2px;">🙋 ${escapeHtml((s.friendLinks || []).filter(function(l){return l.kind==='referredBy';}).map(function(l){return l.name;}).join(', '))} 소개</div>` : ''}
+        ${(s.friendLinks || []).filter(function(l){return l.kind==='referredBy';}).length ? `<div style="font-size:11.5px; color:#0d6b6b; margin-top:2px;">🙋 ${escapeHtml((s.friendLinks || []).filter(function(l){return l.kind==='referredBy';}).map(function(l){return frDisp(l);}).join(', '))} 소개</div>` : ''}
         ${(s.friendLinks || []).filter(function(l){return l.kind==='introduced';}).length ? `<div style="font-size:11.5px; color:#0d6b6b; margin-top:2px;">🤝 소개한 친구 ${(s.friendLinks || []).filter(function(l){return l.kind==='introduced';}).length}명</div>` : ''}
         ${s.accessCode ? `<div style="font-size:11px; color:#aaa; margin-top:2px;">🔑 학습코드 ${s.accessCode}</div>` : ''}
         <div class="student-count">📝 ${cnt}편</div>
@@ -7660,16 +7661,26 @@ ${a.name}`;
   function frInit(list) {
     _frDraft = (list || []).map(function(l) { return { kind: l.kind, name: l.name, sid: l.sid || '', month: l.month || '' }; });
     const dl = document.getElementById('frNameList');
-    if (dl) dl.innerHTML = _students.filter(function(x) { return x.id !== editingStudentId; }).map(function(x) { return '<option value="' + escapeHtml(x.name) + '">'; }).join('');
+    if (dl) dl.innerHTML = _students.filter(function(x) { return x.id !== editingStudentId; }).map(function(x) { return '<option value="' + escapeHtml(frLabel(x)) + '">'; }).join('');
     document.getElementById('frName').value = ''; document.getElementById('frMonth').value = '';
     frRender();
   }
+  // 같은 이름의 학생이 둘 이상이면 이름 앞에 학년을 붙여 구분한다(학년까지 같으면 등록일도 덧붙임)
+  function frLabel(st) {
+    if (!st) return '';
+    const same = _students.filter(function(x) { return x.name === st.name; });
+    if (same.length < 2) return st.name;
+    let lb = (st.grade ? st.grade + ' ' : '') + st.name;
+    if (same.filter(function(x) { return x.grade === st.grade; }).length > 1) lb += ' (' + (st.date || '') + ' 등록)';
+    return lb;
+  }
+  function frDisp(l) { const st = l.sid ? _students.find(function(x) { return x.id === l.sid; }) : null; return st ? frLabel(st) : l.name; }
   function frMon(v) { return v ? (v.slice(0, 4) + '년 ' + Number(v.slice(5, 7)) + '월') : ''; }
   function frRender() {
     const box = document.getElementById('friendList');
     if (!box) return;
     box.innerHTML = _frDraft.length ? _frDraft.map(function(l, i) {
-      return '<div style="display:flex; gap:6px; align-items:center; padding:2px 0;"><span>' + (l.kind === 'referredBy' ? '🙋 <b>' + escapeHtml(l.name) + '</b> 소개로 옴' : '🤝 <b>' + escapeHtml(l.name) + '</b> 학생을 소개함') + '</span>' +
+      return '<div style="display:flex; gap:6px; align-items:center; padding:2px 0;"><span>' + (l.kind === 'referredBy' ? '🙋 <b>' + escapeHtml(frDisp(l)) + '</b> 소개로 옴' : '🤝 <b>' + escapeHtml(frDisp(l)) + '</b> 학생을 소개함') + '</span>' +
         '<span style="color:' + (l.month ? '#0d6b6b' : '#999') + ';">' + (l.month ? '· ' + frMon(l.month) + ' 친구 할인 20% (1회)' : '· 할인 없음(기록만)') + '</span>' +
         '<a href="#" onclick="removeFriendLink(' + i + '); return false;" style="color:#c0392b; font-size:12px;">삭제</a></div>';
     }).join('') : '<span style="color:#aaa;">아직 기록이 없어요.</span>';
@@ -7679,8 +7690,14 @@ ${a.name}`;
     const name = document.getElementById('frName').value.trim();
     const month = document.getElementById('frMonth').value || '';
     if (!name) { alert('소개한/소개받은 학생 이름을 입력해주세요.'); return; }
-    const hit = _students.filter(function(x) { return x.name === name && x.id !== editingStudentId; })[0];
-    _frDraft.push({ kind: kind, name: name, sid: hit ? hit.id : '', month: month });
+    const pool = _students.filter(function(x) { return x.id !== editingStudentId; });
+    let hit = pool.filter(function(x) { return frLabel(x) === name; })[0];
+    if (!hit) {
+      const byName = pool.filter(function(x) { return x.name === name; });
+      if (byName.length > 1) { alert('같은 이름의 학생이 ' + byName.length + '명 있어요. 이름 칸을 눌러 나오는 목록에서 학년이 붙은 이름으로 골라 주세요.'); return; }
+      hit = byName[0];
+    }
+    _frDraft.push({ kind: kind, name: hit ? hit.name : name, sid: hit ? hit.id : '', month: month });
     document.getElementById('frName').value = ''; document.getElementById('frMonth').value = '';
     frRender();
   }
@@ -7689,14 +7706,14 @@ ${a.name}`;
   function friendRate(base) { return Math.round(base * 0.8 / 1000) * 1000; }
   function friendLabelFor(s, monthStr) {
     const ls = (s.friendLinks || []).filter(function(l) { return l.month === monthStr; });
-    return ls.map(function(l) { return l.kind === 'referredBy' ? (l.name + ' 소개로 입학') : (l.name + ' 학생 소개'); }).join(', ');
+    return ls.map(function(l) { return l.kind === 'referredBy' ? (frDisp(l) + ' 소개로 입학') : (frDisp(l) + ' 학생 소개'); }).join(', ');
   }
   // 저장 뒤: 상대 학생 프로필에도 같은 소개 관계를 남기고(할인월은 비워 둠), 이미 만들어진 미납 청구에 할인 반영
   async function friendAfterSave(selfId) {
     const me = _students.find(function(x) { return x.id === selfId; });
     if (!me) return;
     (me.friendLinks || []).forEach(function(l) {
-      const other = _students.find(function(x) { return x.id !== selfId && (x.id === l.sid || (!l.sid && x.name === l.name)); });
+      const other = _students.find(function(x) { return x.id !== selfId && (x.id === l.sid || (!l.sid && x.name === l.name && _students.filter(function(y) { return y.name === l.name; }).length === 1)); });
       if (!other) return;
       const opp = l.kind === 'referredBy' ? 'introduced' : 'referredBy';
       const arr = (other.friendLinks || []).slice();
@@ -7731,7 +7748,7 @@ ${a.name}`;
     _students.forEach(function(st) {
       (st.friendLinks || []).forEach(function(l) {
         let a, b; // a=소개한 사람, b=소개받은 사람
-        if (l.kind === 'referredBy') { a = { sid: l.sid, name: l.name }; b = { sid: st.id, name: st.name }; } else { a = { sid: st.id, name: st.name }; b = { sid: l.sid, name: l.name }; }
+        if (l.kind === 'referredBy') { a = { sid: l.sid, name: frDisp(l) }; b = { sid: st.id, name: frLabel(st) }; } else { a = { sid: st.id, name: frLabel(st) }; b = { sid: l.sid, name: frDisp(l) }; }
         const k = key(a.sid, a.name) + '>' + key(b.sid, b.name);
         const row = pairs[k] || (pairs[k] = { a: a.name, b: b.name, am: '', bm: '' });
         if (l.kind === 'referredBy') row.bm = l.month || row.bm; else row.am = l.month || row.am;
