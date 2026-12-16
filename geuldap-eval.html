@@ -565,7 +565,7 @@
   <div class="page active" id="page-students">
     <div class="card">
       <div class="card-title">등록된 학생</div>
-      <div style="text-align:right; margin-bottom:8px;"><button class="btn btn-secondary btn-sm" onclick="openArchiveBox()">📦 퇴원생 보관함</button></div>
+      <div style="text-align:right; margin-bottom:8px;"><button class="btn btn-secondary btn-sm" onclick="openFriendBox()">👥 친구 소개 현황</button> <button class="btn btn-secondary btn-sm" onclick="openArchiveBox()">📦 퇴원생 보관함</button></div>
       <div class="student-grid" id="studentGrid"></div>
     </div>
   </div>
@@ -2168,6 +2168,18 @@
           적용 시작월 <input type="month" id="newSiblingFrom" style="width:auto;"> <span style="color:#888; font-size:12px;">이 달 청구부터 할인이 자동으로 들어갑니다</span>
         </div>
       </div>
+      <div class="form-group" style="background:#f7fafb; border:1px solid #dde8ea; border-radius:8px; padding:10px 12px;">
+        <label style="margin-bottom:4px;">👥 친구 소개 · 친구 할인 <span style="font-weight:400; color:#888; font-size:12px;">— 친구 할인(20%)은 형제 할인과 달리 <b>적용월 한 달에만</b> 들어가요</span></label>
+        <div id="friendList" style="font-size:13px; margin-bottom:6px;"></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:13px;">
+          <select id="frKind" style="width:auto;"><option value="referredBy">소개받음 (누구 소개로 왔나)</option><option value="introduced">소개함 (내가 소개한 친구)</option></select>
+          <input type="text" id="frName" list="frNameList" placeholder="학생 이름" style="width:120px;" autocomplete="off">
+          <datalist id="frNameList"></datalist>
+          <span style="color:#666;">할인 적용월</span> <input type="month" id="frMonth" style="width:auto;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="addFriendLink()">+ 추가</button>
+        </div>
+        <div style="font-size:11.5px; color:#999; margin-top:4px;">적용월을 비워 두면 소개 기록만 남고 할인은 들어가지 않아요. 지난 소개 건도 여기서 직접 넣을 수 있어요. 상대가 학생 목록에 있으면 상대 프로필에도 자동으로 기록돼요.</div>
+      </div>
       <div class="form-group">
         <label>월 수강료 (원) <span id="tuitionCalcNote" style="font-weight:400; color:#888; font-size:12px;"></span></label>
         <input type="number" id="newTuition" placeholder="220000" step="1000">
@@ -2518,7 +2530,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.75';
+  const APP_VERSION = 'v9.76';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2839,7 +2851,8 @@
     'v9.72 — 카톡용 안내의 토요일 표기를 중학교 2학년 수업으로 변경',
     'v9.73 — 시간표 화면·인쇄·학부모용 출력의 토요일 표기를 중학교 2학년 수업으로 변경',
     'v9.74 — 새 학생 추가 가능 여부 확인에 상담 후 결정(정원 7번째, 30분 이하) 판정 추가, 예비중 본수업 시간 겹침은 불가로 안내',
-    'v9.75 — 수납 목록에 없는 학생과 그 이유를 표시(청구 제외·청구 시작월·휴원 상태), 휴원 학생 복귀 시 이번 달 청구 제외도 함께 해제'
+    'v9.75 — 수납 목록에 없는 학생과 그 이유를 표시(청구 제외·청구 시작월·휴원 상태), 휴원 학생 복귀 시 이번 달 청구 제외도 함께 해제',
+    'v9.76 — 친구 소개·친구 할인: 학생 수정 화면에서 소개받음/소개함과 할인 적용월(한 달만 20%)을 기록, 수납에 자동 반영, 학생 카드·친구 소개 현황 화면에 계속 표시, 지난 소개 건도 직접 입력 가능'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4711,8 +4724,9 @@
         phone: s.phone || '',
         billingDay: s.billingDay || (s.date ? Number(s.date.split('-')[2]) : 1),
         baseTuition: tuitionForMonth(s, monthStr),
-        amount: ex ? ex.amount : ((pz && pz.full) ? 0 : (siblingDiscountOn(s, monthStr) ? applySiblingRate(computeNewMonthAmount(s, monthStr)) : computeNewMonthAmount(s, monthStr))),
-        discountApplied: ex ? (ex.discountApplied || '') : ((!(pz && pz.full) && siblingDiscountOn(s, monthStr)) ? 'sibling10' : ''),
+        amount: ex ? ex.amount : ((pz && pz.full) ? 0 : friendDiscountOn(s, monthStr) ? friendRate(computeNewMonthAmount(s, monthStr)) : (siblingDiscountOn(s, monthStr) ? applySiblingRate(computeNewMonthAmount(s, monthStr)) : computeNewMonthAmount(s, monthStr))),
+        discountApplied: ex ? (ex.discountApplied || '') : ((pz && pz.full) ? '' : friendDiscountOn(s, monthStr) ? 'friend20' : (siblingDiscountOn(s, monthStr) ? 'sibling10' : '')),
+        friendLabel: friendLabelFor(s, monthStr),
         paid: ex ? ex.paid : false,
         paidDate: ex ? (ex.paidDate || null) : null,
         method: ex ? (ex.method || '') : '',
@@ -4924,6 +4938,7 @@
               ${r.studentName}
             </label>
             ${r.pausedLabel ? `<div style="font-size:11px; color:#8a6d00; margin-left:22px;">🏖️ ${escapeHtml(r.pausedLabel)}</div>` : ''}
+            ${r.friendLabel ? `<div style="font-size:11px; color:#0d6b6b; margin-left:22px;">👥 친구 할인 1회 — ${escapeHtml(r.friendLabel)}</div>` : ''}
             ${(!r.paused && !r.baseTuition) ? `<div style="font-size:11px; color:#c0392b; margin-left:22px;">⚠ 수강료 미입력 — <a href="#" onclick="editStudent('${r.studentId}'); return false;" style="color:#c0392b; text-decoration:underline;">학생 정보에서 입력</a></div>` : ''}
           </td>
           <td style="padding:8px 6px; font-size:12px; color:#888; white-space:nowrap;">매월 ${r.billingDay}일</td>
@@ -7277,6 +7292,8 @@ ${a.name}`;
         <div class="student-info">${s.grade} · ${s.date}</div>
         ${(paused || s.pauseFrom) ? `<div style="font-size:12px; color:#8a6d00; margin-top:2px;">🏖️ ${escapeHtml(pauseLabel(s))}</div>` : ''}
         ${s.courseName ? `<div style="font-size:12px; color:#c5a149; margin-top:2px;">${s.courseName}</div>` : ''}
+        ${(s.friendLinks || []).filter(function(l){return l.kind==='referredBy';}).length ? `<div style="font-size:11.5px; color:#0d6b6b; margin-top:2px;">🙋 ${escapeHtml((s.friendLinks || []).filter(function(l){return l.kind==='referredBy';}).map(function(l){return l.name;}).join(', '))} 소개</div>` : ''}
+        ${(s.friendLinks || []).filter(function(l){return l.kind==='introduced';}).length ? `<div style="font-size:11.5px; color:#0d6b6b; margin-top:2px;">🤝 소개한 친구 ${(s.friendLinks || []).filter(function(l){return l.kind==='introduced';}).length}명</div>` : ''}
         ${s.accessCode ? `<div style="font-size:11px; color:#aaa; margin-top:2px;">🔑 학습코드 ${s.accessCode}</div>` : ''}
         <div class="student-count">📝 ${cnt}편</div>
         <div style="margin-top:10px; display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
@@ -7579,6 +7596,7 @@ ${a.name}`;
     document.getElementById('newCourse').value = '';
     document.getElementById('newBillingStartMonth').value = '';
     document.getElementById('newSiblingDiscount').checked = false; document.getElementById('newSiblingFrom').value = siblingDefaultFrom(); toggleSiblingFrom();
+    frInit([]);
     document.getElementById('newTuition').value = '';
     document.getElementById('tuitionCalcNote').textContent = '';
     document.getElementById('newBirthdate').value = '';
@@ -7606,6 +7624,7 @@ ${a.name}`;
     document.getElementById('newCourse').value = s.courseName || '';
     document.getElementById('newBillingStartMonth').value = s.billingStartMonth || '';
     document.getElementById('newSiblingDiscount').checked = !!s.siblingDiscount; document.getElementById('newSiblingFrom').value = s.siblingDiscountFrom || siblingDefaultFrom(); toggleSiblingFrom();
+    frInit(s.friendLinks || []);
     document.getElementById('newTuition').value = s.tuition || '';
     document.getElementById('tuitionCalcNote').textContent = '';
     document.getElementById('newBirthdate').value = s.birthdate || '';
@@ -7634,6 +7653,99 @@ ${a.name}`;
   }
   function applySiblingRate(base) { return Math.round(base * 0.9 / 1000) * 1000; }
 
+
+  // ===== v9.76: 친구 소개 · 친구 할인 (학생 프로필에 저장 → 지정한 달 한 번만 수납에 자동 반영) =====
+  // friendLinks: [{ kind:'referredBy'(소개받음)|'introduced'(소개함), name, sid, month('YYYY-MM' 할인 적용월, 비면 기록만) }]
+  let _frDraft = [];
+  function frInit(list) {
+    _frDraft = (list || []).map(function(l) { return { kind: l.kind, name: l.name, sid: l.sid || '', month: l.month || '' }; });
+    const dl = document.getElementById('frNameList');
+    if (dl) dl.innerHTML = _students.filter(function(x) { return x.id !== editingStudentId; }).map(function(x) { return '<option value="' + escapeHtml(x.name) + '">'; }).join('');
+    document.getElementById('frName').value = ''; document.getElementById('frMonth').value = '';
+    frRender();
+  }
+  function frMon(v) { return v ? (v.slice(0, 4) + '년 ' + Number(v.slice(5, 7)) + '월') : ''; }
+  function frRender() {
+    const box = document.getElementById('friendList');
+    if (!box) return;
+    box.innerHTML = _frDraft.length ? _frDraft.map(function(l, i) {
+      return '<div style="display:flex; gap:6px; align-items:center; padding:2px 0;"><span>' + (l.kind === 'referredBy' ? '🙋 <b>' + escapeHtml(l.name) + '</b> 소개로 옴' : '🤝 <b>' + escapeHtml(l.name) + '</b> 학생을 소개함') + '</span>' +
+        '<span style="color:' + (l.month ? '#0d6b6b' : '#999') + ';">' + (l.month ? '· ' + frMon(l.month) + ' 친구 할인 20% (1회)' : '· 할인 없음(기록만)') + '</span>' +
+        '<a href="#" onclick="removeFriendLink(' + i + '); return false;" style="color:#c0392b; font-size:12px;">삭제</a></div>';
+    }).join('') : '<span style="color:#aaa;">아직 기록이 없어요.</span>';
+  }
+  function addFriendLink() {
+    const kind = document.getElementById('frKind').value;
+    const name = document.getElementById('frName').value.trim();
+    const month = document.getElementById('frMonth').value || '';
+    if (!name) { alert('소개한/소개받은 학생 이름을 입력해주세요.'); return; }
+    const hit = _students.filter(function(x) { return x.name === name && x.id !== editingStudentId; })[0];
+    _frDraft.push({ kind: kind, name: name, sid: hit ? hit.id : '', month: month });
+    document.getElementById('frName').value = ''; document.getElementById('frMonth').value = '';
+    frRender();
+  }
+  function removeFriendLink(i) { _frDraft.splice(i, 1); frRender(); }
+  function friendDiscountOn(s, monthStr) { return !!(s && (s.friendLinks || []).some(function(l) { return l.month === monthStr; })); }
+  function friendRate(base) { return Math.round(base * 0.8 / 1000) * 1000; }
+  function friendLabelFor(s, monthStr) {
+    const ls = (s.friendLinks || []).filter(function(l) { return l.month === monthStr; });
+    return ls.map(function(l) { return l.kind === 'referredBy' ? (l.name + ' 소개로 입학') : (l.name + ' 학생 소개'); }).join(', ');
+  }
+  // 저장 뒤: 상대 학생 프로필에도 같은 소개 관계를 남기고(할인월은 비워 둠), 이미 만들어진 미납 청구에 할인 반영
+  async function friendAfterSave(selfId) {
+    const me = _students.find(function(x) { return x.id === selfId; });
+    if (!me) return;
+    (me.friendLinks || []).forEach(function(l) {
+      const other = _students.find(function(x) { return x.id !== selfId && (x.id === l.sid || (!l.sid && x.name === l.name)); });
+      if (!other) return;
+      const opp = l.kind === 'referredBy' ? 'introduced' : 'referredBy';
+      const arr = (other.friendLinks || []).slice();
+      if (arr.some(function(a) { return a.kind === opp && (a.sid === selfId || a.name === me.name); })) return;
+      arr.push({ kind: opp, name: me.name, sid: selfId, month: '' });
+      const i = _students.findIndex(function(x) { return x.id === other.id; });
+      _students[i] = Object.assign({}, other, { friendLinks: arr });
+      if (window._fbWriteReady && window._fbWriteReady()) window._updateByFieldId('geuldap_students', other.id, { friendLinks: arr }).catch(console.error);
+    });
+    localStorage.setItem('gs', JSON.stringify(_students));
+    const changed = [];
+    (window._payments || []).forEach(function(pm) {
+      if (pm.studentId === selfId && !pm.paid && !pm.paused && (!pm.discountApplied || pm.discountApplied === 'sibling10') && friendDiscountOn(me, pm.month)) {
+        pm.discountApplied = 'friend20'; pm.amount = friendRate(tuitionForMonth(me, pm.month)); changed.push(pm);
+      }
+    });
+    if (changed.length) {
+      localStorage.setItem('gp', JSON.stringify(window._payments));
+      if (window._fbWriteReady && window._fbWriteReady()) changed.forEach(function(pm) { window._updateByFieldId('geuldap_payments', pm.id, { amount: pm.amount, discountApplied: pm.discountApplied }).catch(console.error); });
+    }
+  }
+  // 친구 소개 현황: 누가 누구를 소개했는지, 할인 적용월
+  function openFriendBox() {
+    let host = document.getElementById('friendModal');
+    if (!host) {
+      host = document.createElement('div'); host.id = 'friendModal'; host.className = 'modal-bg';
+      host.innerHTML = '<div class="modal" style="max-width:680px; max-height:85vh; overflow-y:auto;"><div class="modal-title">👥 친구 소개 현황</div><div id="friendBody" style="font-size:13px;"></div><div style="text-align:right; margin-top:14px;"><button class="btn btn-secondary" onclick="document.getElementById(\'friendModal\').classList.remove(\'open\')">닫기</button></div></div>';
+      document.body.appendChild(host);
+    }
+    const key = function(sid, name) { return sid || ('n:' + name); };
+    const pairs = {};
+    _students.forEach(function(st) {
+      (st.friendLinks || []).forEach(function(l) {
+        let a, b; // a=소개한 사람, b=소개받은 사람
+        if (l.kind === 'referredBy') { a = { sid: l.sid, name: l.name }; b = { sid: st.id, name: st.name }; } else { a = { sid: st.id, name: st.name }; b = { sid: l.sid, name: l.name }; }
+        const k = key(a.sid, a.name) + '>' + key(b.sid, b.name);
+        const row = pairs[k] || (pairs[k] = { a: a.name, b: b.name, am: '', bm: '' });
+        if (l.kind === 'referredBy') row.bm = l.month || row.bm; else row.am = l.month || row.am;
+      });
+    });
+    const rows = Object.keys(pairs).map(function(k) { return pairs[k]; }).sort(function(x, y) { return x.a.localeCompare(y.a, 'ko'); });
+    const m = function(v) { return v ? frMon(v) + ' 할인' : '–'; };
+    document.getElementById('friendBody').innerHTML = rows.length
+      ? '<table style="width:100%; border-collapse:collapse;"><tr style="background:#f3f8f8;"><th style="padding:6px; text-align:left;">소개한 학생</th><th style="padding:6px; text-align:left;">소개받은 학생</th><th style="padding:6px;">소개한 학생 할인</th><th style="padding:6px;">소개받은 학생 할인</th></tr>' +
+        rows.map(function(r) { return '<tr style="border-top:1px solid #eee;"><td style="padding:6px;">' + escapeHtml(r.a) + '</td><td style="padding:6px;">' + escapeHtml(r.b) + '</td><td style="padding:6px; text-align:center; color:' + (r.am ? '#0d6b6b' : '#aaa') + ';">' + m(r.am) + '</td><td style="padding:6px; text-align:center; color:' + (r.bm ? '#0d6b6b' : '#aaa') + ';">' + m(r.bm) + '</td></tr>'; }).join('') + '</table>'
+      : '<div style="color:#888;">아직 기록이 없어요. 학생 수정 화면의 "친구 소개 · 친구 할인"에서 입력하세요.</div>';
+    host.classList.add('open');
+  }
+
   // ===== 학생 추가/수정 저장 =====
   async function saveStudent() {
     const name = document.getElementById('newName').value.trim();
@@ -7654,7 +7766,7 @@ ${a.name}`;
     // tuition은 항상 할인 없는 정가로 저장하고, 실제 청구액은 수납관리에서 결정된다.
     const siblingDiscount = document.getElementById('newSiblingDiscount').checked;
     const siblingDiscountFrom = siblingDiscount ? (document.getElementById('newSiblingFrom').value || siblingDefaultFrom()) : '';
-    const fields = { name, grade, date, schedule, phone, address, courseName, tuition, birthdate, billingDay, billingStartMonth, accessCode, siblingDiscount, siblingDiscountFrom };
+    const fields = { name, grade, date, schedule, phone, address, courseName, tuition, birthdate, billingDay, billingStartMonth, accessCode, siblingDiscount, siblingDiscountFrom, friendLinks: _frDraft.map(function(l) { return { kind: l.kind, name: l.name, sid: l.sid, month: l.month }; }) };
 
     // 수강료가 바뀌었으면 "몇 월분부터" 적용할지 물어서 이력으로 남긴다 — 이미 청구·납부된 지난달은 그대로 두고,
     // 그 달 이후의 청구만 새 수강료로 나오게 하기 위함(수업 과정 변경 등).
@@ -7675,6 +7787,7 @@ ${a.name}`;
       }
     }
 
+    let savedFriendId = editingStudentId;
     if (editingStudentId) {
       const idx = _students.findIndex(s=>s.id===editingStudentId);
       if (idx > -1) {
@@ -7686,6 +7799,7 @@ ${a.name}`;
       }
     } else {
       const s = { id: Date.now().toString(), ...fields };
+      savedFriendId = s.id;
       _students.push(s);
       localStorage.setItem('gs', JSON.stringify(_students));
       if (window._fbWriteReady && window._fbWriteReady()) window._add(window._col(window._db,'geuldap_students'), s).catch(console.error);
@@ -7708,6 +7822,7 @@ ${a.name}`;
         if (window._fbWriteReady && window._fbWriteReady()) changed.forEach(function(pm) { window._updateByFieldId('geuldap_payments', pm.id, { amount: pm.amount }).catch(console.error); });
       }
     }
+    if (savedFriendId) await friendAfterSave(savedFriendId);
     closeModal();
     renderStudents();
 
