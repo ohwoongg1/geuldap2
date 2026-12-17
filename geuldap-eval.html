@@ -2530,7 +2530,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.79';
+  const APP_VERSION = 'v9.80';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2855,7 +2855,8 @@
     'v9.76 — 친구 소개·친구 할인: 학생 수정 화면에서 소개받음/소개함과 할인 적용월(한 달만 20%)을 기록, 수납에 자동 반영, 학생 카드·친구 소개 현황 화면에 계속 표시, 지난 소개 건도 직접 입력 가능',
     'v9.77 — 친구 소개 화면에서 이름이 같은 학생은 이름 앞에 학년을 붙여 구분(학년까지 같으면 등록일 추가)',
     'v9.78 — 학생 목록 검색창의 인원 표시에서 휴원 학생 제외: 재원 N명 · 휴원 M명 별도 표시',
-    'v9.79 — 특강 수납의 수납방법에 결제선생·현금영수증·현금(증빙없음) 추가(월 수납과 같은 항목), 기존 값(현금)은 그대로 보존'
+    'v9.79 — 특강 수납의 수납방법에 결제선생·현금영수증·현금(증빙없음) 추가(월 수납과 같은 항목), 기존 값(현금)은 그대로 보존',
+    'v9.80 — 시간표 인쇄(상담용·학부모용)에서 카카오톡 친구 추가 안내와 QR 제거(카톡용 안내 문구 복사 기능은 그대로)'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4405,11 +4406,11 @@
       wlNote + blockBox +
       block(90, '① 1시간30분 수업 · 주 2회', '서로 다른 두 요일을 골라 주세요. 아래는 요일별로 시작할 수 있는 시간입니다.', '#0d6b6b') +
       block(120, '② 2시간 수업 · 주 1회', '한 요일을 골라 주세요. 아래는 요일별로 시작할 수 있는 시간입니다.', '#2c4f80') +
-      '<div style="font-size:11.5px; color:#888; line-height:1.7; border-top:1px dashed #ccc; padding-top:8px;">· 정원은 한 시간대 ' + cap + '명(예비중·토요일 중학교 2학년 수업은 ' + getTimetableMidCapacity() + '명)입니다. 시간표는 다음 장을 참고해 주세요.<br>· ⚠️ 표시는 정원을 넘는 시간이 30분 이하인 경우(시간표의 파란 !)로, 상담 후 결정합니다. 수업 시작 시각은 반 상황에 따라 조정될 수 있습니다. 한 시간대에 등록이 확정되면 겹치는 앞뒤 시간의 자리가 줄어들 수 있습니다.</div>' + kakaoChannelBoxHtml() + '</div>';
+      '<div style="font-size:11.5px; color:#888; line-height:1.7; border-top:1px dashed #ccc; padding-top:8px;">· 정원은 한 시간대 ' + cap + '명(예비중·토요일 중학교 2학년 수업은 ' + getTimetableMidCapacity() + '명)입니다. 시간표는 다음 장을 참고해 주세요.<br>· ⚠️ 표시는 정원을 넘는 시간이 30분 이하인 경우(시간표의 파란 !)로, 상담 후 결정합니다. 수업 시작 시각은 반 상황에 따라 조정될 수 있습니다. 한 시간대에 등록이 확정되면 겹치는 앞뒤 시간의 자리가 줄어들 수 있습니다.</div></div>';
     // 2장: 시간표 (30분 칸, 칸 안 최대 인원)
     const page2 = '<div class="pg" style="page-break-before:always; break-before:page;">' + head('시간표 (수업 현황)') + blockBox +
       ttSlotTableHtml(showNames, withTimeEntries, cap, false) +
-      '<div style="margin-top:10px; font-size:11.5px; color:#777; line-height:1.7;"><span style="background:#e6f4ea; padding:1px 8px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 8px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 8px;">정원 마감</span> <span style="background:#f0f0f0; padding:1px 8px;">수업 없는 시간</span><br>· 숫자는 30분 칸 안에서 동시에 수업하는 가장 많은 인원입니다. "여유"는 그 30분의 빈자리일 뿐입니다. 새 수업은 수업 시간 내내 정원이 차지 않아야 하므로, 칸 아래의 "시작 1.5h(1시간30분) · 2h(2시간)" 표시로 판단해 주세요. ○ 가능 · <b style="color:#1a5bd8;">!</b> 30분 이하만 겹쳐 7명째(상담 후 결정) · ✕ 정원 찬 시간과 겹쳐 불가(월요일은 신규 등록을 받지 않아 모두 ✕) · – 운영 시간을 넘겨 불가.' + (showNames ? '' : ' 학생 개인정보 보호를 위해 이름은 표시하지 않았습니다.') + '</div>' + (showNames ? '' : kakaoChannelBoxHtml()) + '</div>';
+      '<div style="margin-top:10px; font-size:11.5px; color:#777; line-height:1.7;"><span style="background:#e6f4ea; padding:1px 8px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 8px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 8px;">정원 마감</span> <span style="background:#f0f0f0; padding:1px 8px;">수업 없는 시간</span><br>· 숫자는 30분 칸 안에서 동시에 수업하는 가장 많은 인원입니다. "여유"는 그 30분의 빈자리일 뿐입니다. 새 수업은 수업 시간 내내 정원이 차지 않아야 하므로, 칸 아래의 "시작 1.5h(1시간30분) · 2h(2시간)" 표시로 판단해 주세요. ○ 가능 · <b style="color:#1a5bd8;">!</b> 30분 이하만 겹쳐 7명째(상담 후 결정) · ✕ 정원 찬 시간과 겹쳐 불가(월요일은 신규 등록을 받지 않아 모두 ✕) · – 운영 시간을 넘겨 불가.' + (showNames ? '' : ' 학생 개인정보 보호를 위해 이름은 표시하지 않았습니다.') + '</div></div>';
     const html = '<html><head><meta charset="utf-8"><title>수업 등록 가능 시간 안내</title><style>@page { size: A4 portrait; margin: 0; } *{ box-sizing:border-box; } body{ font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; margin:0; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .pg{ max-width:760px; margin:0 auto; padding:12mm; } @media print { .pg{ max-width:none; width:210mm; min-height:297mm; } } @media screen { body{ padding:16px; } .pg{ margin-bottom:30px; } }</style></head><body>' + page1 + page2 + '</body></html>';
     const w = window.open('', '_blank');
     if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
@@ -4448,7 +4449,7 @@
     const more = ttMoreSummary();
     const html = '<html><head><meta charset="utf-8"><title>수업 등록 안내 시간표</title><style>@page { size: A4 portrait; margin: 0; } *{ box-sizing:border-box; } html,body{ margin:0; } body{ padding:12mm; font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } td,th{ line-height:1.25; } @media screen { body{ padding:16px; max-width:760px; margin:0 auto; } }</style></head><body><div id="sheet">' +
       '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:6px; margin-bottom:12px;"><div><div style="font-size:11px; letter-spacing:3px; color:#999;">' + escapeHtml(vocabAcademyName()) + '</div><div style="font-size:24px; font-weight:800; color:#0d6b6b;">수업 등록 안내 시간표</div></div><div style="font-size:12px; color:#888;">' + ttPrintStamp() + '</div></div>' +
-      noteBox + '<div style="margin-bottom:10px; padding:8px 14px; background:#f3f8f8; border:1px solid #cfe5e5; border-radius:8px; font-size:13px;">앞으로 더 받을 수 있는 인원 <span style="color:#666;">(대략)</span> &nbsp; 주2회 1시간30분 <b style="color:#0d6b6b; font-size:16px;">약 ' + more.n90 + '명</b><span style="font-size:11px; color:#a65a00;"> (상담 후 결정 포함 시 약 ' + more.t90 + '명)</span> &nbsp;·&nbsp; 주1회 2시간 <b style="color:#2c4f80; font-size:16px;">약 ' + more.n120 + '명</b><span style="font-size:11px; color:#a65a00;"> (상담 후 결정 포함 시 약 ' + more.t120 + '명)</span></div>' + '<table style="width:100%; border-collapse:collapse; table-layout:fixed;">' + hdr + body + '</table>' + legend + kakaoChannelBoxHtml() + '</div></body></html>';
+      noteBox + '<div style="margin-bottom:10px; padding:8px 14px; background:#f3f8f8; border:1px solid #cfe5e5; border-radius:8px; font-size:13px;">앞으로 더 받을 수 있는 인원 <span style="color:#666;">(대략)</span> &nbsp; 주2회 1시간30분 <b style="color:#0d6b6b; font-size:16px;">약 ' + more.n90 + '명</b><span style="font-size:11px; color:#a65a00;"> (상담 후 결정 포함 시 약 ' + more.t90 + '명)</span> &nbsp;·&nbsp; 주1회 2시간 <b style="color:#2c4f80; font-size:16px;">약 ' + more.n120 + '명</b><span style="font-size:11px; color:#a65a00;"> (상담 후 결정 포함 시 약 ' + more.t120 + '명)</span></div>' + '<table style="width:100%; border-collapse:collapse; table-layout:fixed;">' + hdr + body + '</table>' + legend + '</div></body></html>';
     const w = window.open('', '_blank');
     if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
     w.document.write(html); w.document.close();
