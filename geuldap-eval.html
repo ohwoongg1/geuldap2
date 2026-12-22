@@ -2539,7 +2539,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.87';
+  const APP_VERSION = 'v9.88';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2872,7 +2872,8 @@
     'v9.84 — 상담용 출력이 3장으로 넘치던 문제 수정: 1장·2장 모두 A4 한 장에 맞게 자동으로 크기를 줄여 총 2장으로 출력',
     'v9.85 — 학부모용 시간표가 2장으로 넘치던 문제 수정: A4 한 장에 맞게 자동으로 크기를 줄여 1장으로 출력',
     'v9.86 — [신규] 글 기록에 ⭐ 문집 후보 체크 추가 — 글 등록 화면에서 체크와 한 줄 메모를 남기고 저장 후에도 상세 화면과 목록에서 켜고 끌 수 있음 글 목록에서 문집 후보만 보기 학생 카드에 후보 편수 표시 요약글과 독서기록은 제외',
-    'v9.87 — [추가] 문집 후보 별표를 붙여넣기 등록 미리보기 표(별 열 체크 또는 별표 줄 O)와 글 목록 각 줄(별 버튼으로 바로 켜고 끄기)에도 넣음'
+    'v9.87 — [추가] 문집 후보 별표를 붙여넣기 등록 미리보기 표(별 열 체크 또는 별표 줄 O)와 글 목록 각 줄(별 버튼으로 바로 켜고 끄기)에도 넣음',
+    'v9.88 — [신규] 특강 수납에 명단 붙여넣어 한 번에 추가 — 이름을 붙여 넣으면 재원생 명단과 맞춰 보고 이미 신청된 학생과 중복은 자동 제외 같은 이름은 학년으로 구분 재원생 명단에 없는 이름은 재원생 외로 추가'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7292,7 +7293,9 @@ ${a.name}`;
         '<select id="spPick_' + L.id + '" style="width:auto; min-width:140px;"><option value="">재원생 선택…</option>' + active.filter(function(x) { return !taken[x.id]; }).map(function(x) { return '<option value="' + x.id + '">' + escapeHtml(x.name) + ' (' + escapeHtml(x.grade || '') + ')</option>'; }).join('') + '</select>' +
         '<button class="btn btn-secondary btn-sm" onclick="spAddIn(\'' + L.id + '\')">+ 재원생 추가</button>' +
         '<input id="spOutName_' + L.id + '" placeholder="재원생 외 이름" style="width:110px;"><input id="spOutPhone_' + L.id + '" placeholder="연락처" style="width:120px;">' +
-        '<button class="btn btn-secondary btn-sm" onclick="spAddOut(\'' + L.id + '\')">+ 재원생 외 추가</button></div>' +
+        '<button class="btn btn-secondary btn-sm" onclick="spAddOut(\'' + L.id + '\')">+ 재원생 외 추가</button>' +
+        '<button class="btn btn-secondary btn-sm" onclick="spBulkToggle(\'' + L.id + '\')">📋 명단 붙여넣어 한 번에 추가</button></div>' +
+      (_spBulkOpen === L.id ? spBulkHtml(L) : '') +
       '<div style="margin-top:10px; text-align:right;"><button class="btn btn-secondary btn-sm" onclick="deleteSpecialLecture(\'' + L.id + '\')">🗑️ 이 특강 삭제</button></div></div>';
   }
   // 특강 영수증 — 정규 영수증(별지 제24호)과 같은 양식, 과정명=특강 이름·교습기간=특강 기간. 일련번호는 처음 발급할 때 한 번만 정하고 다시 인쇄해도 같은 번호.
@@ -7320,6 +7323,74 @@ ${a.name}`;
     w.document.write('<html><head><meta charset="utf-8"><title>교습비등영수증</title></head><body>' + html + '</body></html>');
     w.document.close();
     setTimeout(function() { w.print(); }, 300);
+  }
+  // ===== v9.88: 특강 신청 명단 붙여넣기 → 한 번에 추가(중복 제외) =====
+  var _spBulkOpen = null, _spBulkText = '', _spBulkItems = null;
+  function spBulkToggle(id) { _spBulkOpen = (_spBulkOpen === id) ? null : id; _spBulkItems = null; renderSpecialPanel(); }
+  function spBulkParse(L) {
+    var text = _spBulkText || '', seen = {}, out = [];
+    var re = /([가-힣]{2,5})\s*(?:[\(（]\s*([^\)）]*?)\s*[\)）])?/g, m;
+    var skip = { '요일': 1, '미정': 1, '확인': 1, '필요': 1, '희망': 1, '명단': 1, '신청': 1, '참가': 1, '특강': 1, '고전읽기': 1, '고전': 1, '읽기': 1, '학생': 1, '이름': 1, '합계': 1, '정원': 1 };
+    while ((m = re.exec(text)) !== null) {
+      var nm = m[1], hint = (m[2] || '').replace(/\s+/g, '');
+      if (skip[nm]) continue;
+      var key = nm + '|' + hint; if (seen[key]) continue; seen[key] = 1;
+      // 같은 이름이 학년 표시 없이도 나왔다면(앞/뒤 순서 무관) 학년 표시 있는 쪽으로 합친다
+      out.push({ name: nm, hint: hint });
+    }
+    // 학년 표시 없는 항목은, 같은 이름의 학년 표시 있는 항목이 있으면 중복으로 보고 제거
+    out = out.filter(function(a) { return a.hint || !out.some(function(b) { return b !== a && b.name === a.name && b.hint; }); });
+    var takenId = {}, takenName = {};
+    (L.enrolled || []).forEach(function(e) { if (e.studentId) takenId[e.studentId] = 1; takenName[(e.name || '').replace(/\s+/g, '')] = 1; });
+    return out.map(function(a) {
+      var cands = _students.filter(function(x) { return x.active !== false && String(x.name || '').replace(/\s+/g, '') === a.name; });
+      if (cands.length > 1 && a.hint) { var f = cands.filter(function(x) { return String(x.grade || '').replace(/\s+/g, '') === a.hint; }); if (f.length) cands = f; }
+      var it = { name: a.name, hint: a.hint, cands: cands, sid: cands.length === 1 ? cands[0].id : '', on: true, kind: '' };
+      if (cands.length === 1) { it.kind = takenId[cands[0].id] ? 'dup' : 'in'; }
+      else if (cands.length > 1) { it.kind = 'amb'; }
+      else { it.kind = takenName[a.name] ? 'dup' : 'out'; }
+      if (it.kind === 'dup') it.on = false;
+      return it;
+    });
+  }
+  function spBulkCheck(id) {
+    var L = spLecture(id); if (!L) return;
+    _spBulkItems = spBulkParse(L); renderSpecialPanel();
+  }
+  function spBulkHtml(L) {
+    var h = '<div style="margin-top:10px; padding:10px; background:#faf6ff; border:1px dashed #b794e0; border-radius:8px;">' +
+      '<div style="font-size:12px; color:#666; margin-bottom:6px;">이름을 붙여 넣으세요(줄바꿈·쉼표·표 모양 모두 가능, 이름 뒤 괄호의 학년은 같은 이름 구분에 쓰여요). 이미 신청된 학생과 중복된 이름은 자동으로 빼요.</div>' +
+      '<textarea id="spBulkBox" rows="5" style="width:100%; font-size:13px;" oninput="_spBulkText=this.value">' + escapeHtml(_spBulkText) + '</textarea>' +
+      '<div style="margin-top:6px;"><button class="btn btn-primary btn-sm" onclick="spBulkCheck(\'' + L.id + '\')">🔍 확인하기</button></div>';
+    if (_spBulkItems) {
+      if (!_spBulkItems.length) h += '<div style="margin-top:8px; color:#c0392b; font-size:13px;">읽을 수 있는 이름이 없어요.</div>';
+      else {
+        var n = 0;
+        var rows = _spBulkItems.map(function(it, i) {
+          if (it.on && (it.kind === 'in' || it.kind === 'out' || (it.kind === 'amb' && it.sid))) n++;
+          var st = it.kind === 'dup' ? '<span style="color:#888;">이미 신청됨 · 제외</span>' : it.kind === 'in' ? '<span style="color:#2f855a;">재원생</span> <span style="font-size:11px; color:#888;">' + escapeHtml(it.cands[0].grade || '') + '</span>' :
+        it.kind === 'amb' ? '<select onchange="_spBulkItems[' + i + '].sid=this.value; spBulkRedraw(\'' + L.id + '\')" style="width:auto; font-size:12px;"><option value="">같은 이름 — 선택</option>' + it.cands.map(function(x) { return '<option value="' + x.id + '"' + (x.id === it.sid ? ' selected' : '') + '>' + escapeHtml(x.grade || '') + '</option>'; }).join('') + '</select>' :
+        '<span style="color:#d98a00;">재원생 명단에 없음 → 재원생 외로 추가</span>';
+          return '<tr style="' + (it.kind === 'dup' ? 'color:#999;' : '') + '"><td style="padding:4px 6px; text-align:center;"><input type="checkbox" ' + (it.on ? 'checked ' : '') + (it.kind === 'dup' ? 'disabled ' : '') + 'onchange="_spBulkItems[' + i + '].on=this.checked; spBulkRedraw(\'' + L.id + '\')" style="width:auto;"></td><td style="padding:4px 6px;"><b>' + escapeHtml(it.name) + '</b>' + (it.hint ? ' <span style="font-size:11px; color:#888;">(' + escapeHtml(it.hint) + ')</span>' : '') + '</td><td style="padding:4px 6px;">' + st + '</td></tr>';
+        }).join('');
+        h += '<table style="width:100%; border-collapse:collapse; margin-top:8px; font-size:13px;"><tr style="background:#f3ecfb;"><th style="padding:4px;">추가</th><th style="padding:4px; text-align:left;">이름</th><th style="padding:4px; text-align:left;">상태</th></tr>' + rows + '</table>' +
+          '<div style="margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="spBulkAdd(\'' + L.id + '\')">✅ 선택한 ' + n + '명 추가</button></div>';
+      }
+    }
+    return h + '</div>';
+  }
+  function spBulkRedraw(id) { renderSpecialPanel(); }
+  function spBulkAdd(id) {
+    var L = spLecture(id); if (!L || !_spBulkItems) return; var added = 0;
+    _spBulkItems.forEach(function(it) {
+      if (!it.on || it.kind === 'dup') return;
+      if (it.kind === 'out') { spEnroll(L, { studentId: '', name: it.name, phone: '', type: 'out', fee: L.feeOut || 0 }); added++; return; }
+      var st = _students.find(function(x) { return x.id === it.sid; }); if (!st) return;
+      if ((L.enrolled || []).some(function(e) { return e.studentId === st.id; })) return;
+      spEnroll(L, { studentId: st.id, name: st.name, phone: '', type: 'in', fee: L.feeIn || 0 }); added++;
+    });
+    _spBulkItems = null; _spBulkText = ''; _spBulkOpen = null; saveSpecial(); renderSpecialPanel();
+    alert(added + '명을 추가했어요.');
   }
   function spToggle(id) { _spOpen = (_spOpen === id) ? null : id; renderSpecialPanel(); }
   function spEnroll(L, o) { L.enrolled = L.enrolled || []; L.enrolled.push(Object.assign({ id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), paid: false, paidDate: '', method: '계좌이체' }, o)); }
