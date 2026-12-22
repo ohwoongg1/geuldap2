@@ -2539,7 +2539,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.88';
+  const APP_VERSION = 'v9.89';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2873,7 +2873,8 @@
     'v9.85 — 학부모용 시간표가 2장으로 넘치던 문제 수정: A4 한 장에 맞게 자동으로 크기를 줄여 1장으로 출력',
     'v9.86 — [신규] 글 기록에 ⭐ 문집 후보 체크 추가 — 글 등록 화면에서 체크와 한 줄 메모를 남기고 저장 후에도 상세 화면과 목록에서 켜고 끌 수 있음 글 목록에서 문집 후보만 보기 학생 카드에 후보 편수 표시 요약글과 독서기록은 제외',
     'v9.87 — [추가] 문집 후보 별표를 붙여넣기 등록 미리보기 표(별 열 체크 또는 별표 줄 O)와 글 목록 각 줄(별 버튼으로 바로 켜고 끄기)에도 넣음',
-    'v9.88 — [신규] 특강 수납에 명단 붙여넣어 한 번에 추가 — 이름을 붙여 넣으면 재원생 명단과 맞춰 보고 이미 신청된 학생과 중복은 자동 제외 같은 이름은 학년으로 구분 재원생 명단에 없는 이름은 재원생 외로 추가'
+    'v9.88 — [신규] 특강 수납에 명단 붙여넣어 한 번에 추가 — 이름을 붙여 넣으면 재원생 명단과 맞춰 보고 이미 신청된 학생과 중복은 자동 제외 같은 이름은 학년으로 구분 재원생 명단에 없는 이름은 재원생 외로 추가',
+    'v9.89 — [수정] 수납에서 ✕로 뺀 학생이 다시 로그인하면 나타나는 문제 대비 — 그 달 그 학생의 저장 기록을 번호 형식과 무관하게 모두 지움 안 낸 기록이 남아 있어도 뺀 학생은 숨김 서버 저장 실패 시 알림 표시 휴원 복귀 처리도 서버 연결 확인 후 저장'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4774,7 +4775,7 @@
     const active = _students.filter(s => {
       const pz = studentPauseInMonth(s, monthStr);
       if (s.active === false && !pz && !existingMap[s.id]) return false; // 휴원(기간 없음)·퇴원 학생 중 이 달과 무관한 경우
-      if ((s.billingExcludedMonths || []).indexOf(monthStr) > -1 && !existingMap[s.id]) return false; // 원장님이 이 달 청구에서 뺀 학생
+      if ((s.billingExcludedMonths || []).indexOf(monthStr) > -1 && !(existingMap[s.id] && existingMap[s.id].paid)) return false; // 원장님이 이 달 청구에서 뺀 학생(이미 낸 기록이 있으면 예외)
       // 등록일(실무상 서류 작성일)과 실제 청구 시작월이 다를 수 있어(예: 등록은 미리 했지만 수업은 다음달부터),
       // billingStartMonth가 따로 지정돼 있으면 그걸 기준으로, 없으면 등록일 기준으로 판단한다.
       const enrollMonth = s.billingStartMonth || (s.date ? s.date.slice(0,7) : null);
@@ -4935,20 +4936,29 @@
     const r = payRows[i];
     if (!confirm(`${r.studentName} 학생을 ${monthLabel(payCurrentMonth)} 청구 목록에서 빼시겠어요?`)) return;
     payRows.splice(i, 1);
+    const failed = [];
     // 이 달 청구에서 뺀 학생을 기억해 둔다 — 안 그러면 목록이 학생 명단으로 다시 만들어질 때 매번 되살아난다.
     const stIdx = _students.findIndex(x => x.id === r.studentId);
     if (stIdx > -1) {
       const ex = (_students[stIdx].billingExcludedMonths || []).filter(m => m !== payCurrentMonth).concat([payCurrentMonth]);
       _students[stIdx] = Object.assign({}, _students[stIdx], { billingExcludedMonths: ex });
       localStorage.setItem('gs', JSON.stringify(_students));
-      if (window._fbWriteReady && window._fbWriteReady()) { try { await window._updateByFieldId('geuldap_students', r.studentId, { billingExcludedMonths: ex }); } catch(e) { console.error('청구 제외 저장 오류', e); } }
+      if (window._fbWriteReady && window._fbWriteReady()) { try { await window._updateByFieldId('geuldap_students', r.studentId, { billingExcludedMonths: ex }); } catch(e) { console.error('청구 제외 저장 오류', e); failed.push('청구 제외 표시'); } }
+      else failed.push('청구 제외 표시(서버 연결 전)');
     }
-    const docId = payCurrentMonth + '_' + r.studentId;
-    window._payments = window._payments.filter(p => p.id !== docId);
+    // 저장된 청구 기록은 번호 형식과 상관없이 "그 달 + 그 학생" 것을 모두 지운다(예전 형식으로 저장된 기록이 남아 되살아나는 것 방지)
+    const mm = payCurrentMonth;
+    window._payments = window._payments.filter(p => !(p.month === mm && p.studentId === r.studentId));
     localStorage.setItem('gp', JSON.stringify(window._payments));
-    if (window._fbReady) {
-      try { await window._deleteByFieldId('geuldap_payments', docId); } catch(e) { console.log('청구 기록 삭제(없었을 수 있음):', e); }
+    if (window._fbWriteReady && window._fbWriteReady()) {
+      try {
+        const q = window._q(window._col(window._db,'geuldap_payments'), window._where('month','==', mm));
+        const snap = await window._get(q); const jobs = [];
+        snap.forEach(d => { const v = d.data(); if (v && v.studentId === r.studentId) jobs.push(window._del(d.ref)); });
+        await Promise.all(jobs);
+      } catch(e) { console.log('청구 기록 삭제:', e); failed.push('저장된 청구 기록 삭제'); }
     }
+    if (failed.length) alert('⚠️ 서버에 반영되지 못한 항목이 있어요: ' + failed.join(', ') + '\n이 컴퓨터에서는 빠졌지만 다시 로그인하면 나타날 수 있어요. 인터넷 연결을 확인하고 한 번 더 ✕를 눌러 주세요.');
     renderPayments();
   }
 
@@ -7510,9 +7520,9 @@ ${a.name}`;
     }
     _students[idx] = Object.assign({}, s, patch);
     localStorage.setItem('gs', JSON.stringify(_students));
-    if (window._fbReady) {
-      window._updateByFieldId('geuldap_students', id, patch).catch(console.error);
-    }
+    if (window._fbWriteReady && window._fbWriteReady()) {
+      window._updateByFieldId('geuldap_students', id, patch).catch(function(e) { console.error(e); alert('⚠️ 휴원/복귀 처리를 서버에 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); });
+    } else { alert('⚠️ 서버 연결 전이라 이 컴퓨터에만 저장됐어요. 잠시 뒤 한 번 더 확인해 주세요.'); }
     // 휴원 기간(또는 복귀로 바뀐 기간)에 미리 자동으로 채워졌던 출석 기록은 바로 정리 — 휴원 전 출석은 그대로 남는다
     const updated = _students[idx];
     pruneAutoAttendance(id, function(d) { return studentPausedOn(updated, d); });
