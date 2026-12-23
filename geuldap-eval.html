@@ -2559,7 +2559,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.91';
+  const APP_VERSION = 'v9.92';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2896,7 +2896,8 @@
     'v9.88 — [신규] 특강 수납에 명단 붙여넣어 한 번에 추가 — 이름을 붙여 넣으면 재원생 명단과 맞춰 보고 이미 신청된 학생과 중복은 자동 제외 같은 이름은 학년으로 구분 재원생 명단에 없는 이름은 재원생 외로 추가',
     'v9.89 — [수정] 수납에서 ✕로 뺀 학생이 다시 로그인하면 나타나는 문제 대비 — 그 달 그 학생의 저장 기록을 번호 형식과 무관하게 모두 지움 안 낸 기록이 남아 있어도 뺀 학생은 숨김 서버 저장 실패 시 알림 표시 휴원 복귀 처리도 서버 연결 확인 후 저장',
     'v9.90 — [변경] 학부모용 시간표 인쇄에 월요일 열 추가 — 신규 등록 상담을 받지 않는 요일이라 칸 전체를 한 칸으로 합쳐 안내 문구로 표시',
-    'v9.91 — [신규] 할 일에 달력 보기 추가(투두메이트 스타일) — 월간 달력에 날짜별 할 일이 표시되고 날짜를 누르면 오른쪽에 그날 할 일 목록 날짜를 고른 채 입력하면 그 날짜로 들어감 기한 지남과 날짜 없음 목록도 함께 표시 달력과 목록 보기를 전환하며 기존 목록 보기는 그대로 유지'
+    'v9.91 — [신규] 할 일에 달력 보기 추가(투두메이트 스타일) — 월간 달력에 날짜별 할 일이 표시되고 날짜를 누르면 오른쪽에 그날 할 일 목록 날짜를 고른 채 입력하면 그 날짜로 들어감 기한 지남과 날짜 없음 목록도 함께 표시 달력과 목록 보기를 전환하며 기존 목록 보기는 그대로 유지',
+    'v9.92 — [추가] 할 일 달력에 공휴일 표시 — 빨간 날짜와 휴일 이름 2026 2027년은 설 추석 부처님오신날 노동절 제헌절 대체공휴일 포함 그 밖의 해는 날짜가 고정된 공휴일만 표시'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7246,6 +7247,15 @@ ${a.name}`;
   }
 
   // ===== v9.91: 할 일 달력 보기(투두메이트 스타일) =====
+  // 공휴일: 2026·2027년은 우주항공청 월력요항 기준(대체공휴일 포함). 그 밖의 해는 날짜가 고정된 공휴일만 표시(설·추석·부처님오신날·대체공휴일은 없음)
+  var KR_HOLIDAYS = {"2026-01-01": "새해 첫날", "2026-02-16": "설날 연휴", "2026-02-17": "설날", "2026-02-18": "설날 연휴", "2026-03-01": "삼일절", "2026-03-02": "대체공휴일(삼일절)", "2026-05-01": "노동절", "2026-05-05": "어린이날", "2026-05-24": "부처님오신날", "2026-05-25": "대체공휴일(부처님오신날)", "2026-06-03": "지방선거", "2026-06-06": "현충일", "2026-07-17": "제헌절", "2026-08-15": "광복절", "2026-08-17": "대체공휴일(광복절)", "2026-09-24": "추석 연휴", "2026-09-25": "추석", "2026-09-26": "추석 연휴", "2026-10-03": "개천절", "2026-10-05": "대체공휴일(개천절)", "2026-10-09": "한글날", "2026-12-25": "성탄절", "2027-01-01": "새해 첫날", "2027-02-06": "설날 연휴", "2027-02-07": "설날", "2027-02-08": "설날 연휴", "2027-02-09": "대체공휴일(설날)", "2027-03-01": "삼일절", "2027-05-01": "노동절", "2027-05-03": "대체공휴일(노동절)", "2027-05-05": "어린이날", "2027-05-13": "부처님오신날", "2027-06-06": "현충일", "2027-07-17": "제헌절", "2027-07-19": "대체공휴일(제헌절)", "2027-08-15": "광복절", "2027-08-16": "대체공휴일(광복절)", "2027-09-14": "추석 연휴", "2027-09-15": "추석", "2027-09-16": "추석 연휴", "2027-10-03": "개천절", "2027-10-04": "대체공휴일(개천절)", "2027-10-09": "한글날", "2027-10-11": "대체공휴일(한글날)", "2027-12-25": "성탄절", "2027-12-27": "대체공휴일(성탄절)"};
+  var KR_FIXED_HOLIDAYS = { '01-01': '새해 첫날', '03-01': '삼일절', '05-05': '어린이날', '06-06': '현충일', '08-15': '광복절', '10-03': '개천절', '10-09': '한글날', '12-25': '성탄절' };
+  function krHoliday(ds) {
+    if (KR_HOLIDAYS[ds]) return KR_HOLIDAYS[ds];
+    var y = Number(ds.slice(0, 4)); if (y === 2026 || y === 2027) return '';
+    var md = ds.slice(5); if (y >= 2026 && (md === '05-01' || md === '07-17')) return md === '05-01' ? '노동절' : '제헌절';
+    return KR_FIXED_HOLIDAYS[md] || '';
+  }
   var _todoView = 'cal'; try { _todoView = localStorage.getItem('gtodoview') || 'cal'; } catch (e) {}
   var _todoCalMonth = todayLocalDateStr().slice(0, 7), _todoSelDay = todayLocalDateStr();
   function setTodoView(v) { _todoView = v; try { localStorage.setItem('gtodoview', v); } catch (e) {} renderTodoCal(); }
@@ -7277,10 +7287,10 @@ ${a.name}`;
     for (var i = 0; i < first; i++) h += '<div></div>';
     for (var d = 1; d <= dim; d++) {
       var ds = _todoCalMonth + '-' + String(d).padStart(2, '0'), dow = (first + d - 1) % 7, list = (byDay[ds] || []).slice().sort(function(a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0) || (b.star ? 1 : 0) - (a.star ? 1 : 0); });
-      var isT = ds === today, isSel = ds === _todoSelDay;
-      var numStyle = isT ? 'background:#222; color:#fff; border-radius:50%; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center;' : 'color:' + (dow === 5 ? '#2b6cd4' : dow === 6 ? '#d33' : '#333') + ';';
+      var isT = ds === today, isSel = ds === _todoSelDay, hol = krHoliday(ds);
+      var numStyle = isT ? 'background:#222; color:#fff; border-radius:50%; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center;' : 'color:' + (hol || dow === 6 ? '#d33' : dow === 5 ? '#2b6cd4' : '#333') + ';';
       h += '<div onclick="todoSelectDay(\'' + ds + '\')" style="cursor:pointer; min-height:84px; padding:4px; border-radius:8px; border:2px solid ' + (isSel ? '#c5a149' : 'transparent') + '; background:' + (isSel ? '#fffaf0' : '#f8f8fa') + '; overflow:hidden;">' +
-        '<div style="font-size:12px; font-weight:700; margin-bottom:3px;"><span style="' + numStyle + '">' + d + '</span></div>';
+        '<div style="font-size:12px; font-weight:700; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><span style="' + numStyle + '">' + d + '</span>' + (hol ? '<span style="font-size:10px; font-weight:600; color:#d33; margin-left:3px;">' + escapeHtml(hol) + '</span>' : '') + '</div>';
       list.slice(0, 3).forEach(function(t) { h += '<div style="font-size:11px; line-height:1.35; padding:1px 5px; margin-bottom:2px; border-radius:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; ' + todoChipStyle(t, today) + '">' + (t.star ? '★ ' : '') + escapeHtml(t.text) + '</div>'; });
       if (list.length > 3) h += '<div style="font-size:11px; color:#888; padding-left:4px;">+' + (list.length - 3) + '개</div>';
       h += '</div>';
@@ -7291,7 +7301,7 @@ ${a.name}`;
     var dayList = (byDay[_todoSelDay] || []).slice().sort(function(a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
     var over = window._todos.filter(function(t) { return !t.done && t.due && t.due < today; }).sort(function(a, b) { return a.due.localeCompare(b.due); });
     var nodue = window._todos.filter(function(t) { return !t.due && !t.done; });
-    var p = '<div style="font-size:16px; font-weight:800; margin-bottom:6px;">' + (sd.getMonth() + 1) + '월 ' + sd.getDate() + '일 (' + wk[sd.getDay()] + ')' + (_todoSelDay === today ? ' <span style="font-size:12px; color:#b35c00;">오늘</span>' : '') + ' <span style="font-size:12px; color:#888; font-weight:400;">' + dayList.length + '개</span></div>' +
+    var p = '<div style="font-size:16px; font-weight:800; margin-bottom:6px;">' + (sd.getMonth() + 1) + '월 ' + sd.getDate() + '일 (' + wk[sd.getDay()] + ')' + (_todoSelDay === today ? ' <span style="font-size:12px; color:#b35c00;">오늘</span>' : '') + (krHoliday(_todoSelDay) ? ' <span style="font-size:12px; color:#d33;">🎌 ' + escapeHtml(krHoliday(_todoSelDay)) + '</span>' : '') + ' <span style="font-size:12px; color:#888; font-weight:400;">' + dayList.length + '개</span></div>' +
       '<div style="font-size:12px; color:#888; margin-bottom:6px;">위 입력칸에 적고 Enter · 이 날짜로 들어가요</div>' +
       (dayList.length ? dayList.map(todoRowHtml).join('') : '<div class="empty" style="padding:12px 0; font-size:13px;">이 날은 할 일이 없어요</div>');
     if (over.length) p += '<div style="margin-top:14px; font-size:13px; font-weight:700; color:#c0392b;">⚠️ 기한 지남 ' + over.length + '개</div>' + over.map(todoRowHtml).join('');
