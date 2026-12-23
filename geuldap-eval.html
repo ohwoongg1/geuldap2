@@ -1569,8 +1569,28 @@
       <label style="font-size:13px; display:flex; align-items:center; gap:4px; white-space:nowrap;"><input type="checkbox" id="todoStar"> ⭐ 중요</label>
       <button class="btn btn-primary btn-sm" onclick="addTodo()">+ 추가</button>
     </div>
-    <div id="todoList"></div>
-    <div id="todoDoneBox"></div>
+    <div style="display:flex; gap:6px; margin-bottom:10px;">
+      <button class="btn btn-sm" id="todoViewCalBtn" onclick="setTodoView('cal')">📅 달력</button>
+      <button class="btn btn-sm" id="todoViewListBtn" onclick="setTodoView('list')">☰ 목록</button>
+    </div>
+    <div id="todoCalView" style="display:none;">
+      <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start;">
+        <div style="flex:1 1 520px; min-width:300px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="todoCalMove(-1)">◀</button>
+            <div id="todoCalTitle" style="font-size:18px; font-weight:800; min-width:130px; text-align:center;"></div>
+            <button class="btn btn-secondary btn-sm" onclick="todoCalMove(1)">▶</button>
+            <button class="btn btn-secondary btn-sm" onclick="todoCalToday()" style="margin-left:6px;">오늘</button>
+          </div>
+          <div id="todoCalGrid"></div>
+        </div>
+        <div style="flex:1 1 300px; min-width:260px;" id="todoDayPanel"></div>
+      </div>
+    </div>
+    <div id="todoListView">
+      <div id="todoList"></div>
+      <div id="todoDoneBox"></div>
+    </div>
   </div>
 </div>
 
@@ -2539,7 +2559,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.89';
+  const APP_VERSION = 'v9.91';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2874,7 +2894,9 @@
     'v9.86 — [신규] 글 기록에 ⭐ 문집 후보 체크 추가 — 글 등록 화면에서 체크와 한 줄 메모를 남기고 저장 후에도 상세 화면과 목록에서 켜고 끌 수 있음 글 목록에서 문집 후보만 보기 학생 카드에 후보 편수 표시 요약글과 독서기록은 제외',
     'v9.87 — [추가] 문집 후보 별표를 붙여넣기 등록 미리보기 표(별 열 체크 또는 별표 줄 O)와 글 목록 각 줄(별 버튼으로 바로 켜고 끄기)에도 넣음',
     'v9.88 — [신규] 특강 수납에 명단 붙여넣어 한 번에 추가 — 이름을 붙여 넣으면 재원생 명단과 맞춰 보고 이미 신청된 학생과 중복은 자동 제외 같은 이름은 학년으로 구분 재원생 명단에 없는 이름은 재원생 외로 추가',
-    'v9.89 — [수정] 수납에서 ✕로 뺀 학생이 다시 로그인하면 나타나는 문제 대비 — 그 달 그 학생의 저장 기록을 번호 형식과 무관하게 모두 지움 안 낸 기록이 남아 있어도 뺀 학생은 숨김 서버 저장 실패 시 알림 표시 휴원 복귀 처리도 서버 연결 확인 후 저장'
+    'v9.89 — [수정] 수납에서 ✕로 뺀 학생이 다시 로그인하면 나타나는 문제 대비 — 그 달 그 학생의 저장 기록을 번호 형식과 무관하게 모두 지움 안 낸 기록이 남아 있어도 뺀 학생은 숨김 서버 저장 실패 시 알림 표시 휴원 복귀 처리도 서버 연결 확인 후 저장',
+    'v9.90 — [변경] 학부모용 시간표 인쇄에 월요일 열 추가 — 신규 등록 상담을 받지 않는 요일이라 칸 전체를 한 칸으로 합쳐 안내 문구로 표시',
+    'v9.91 — [신규] 할 일에 달력 보기 추가(투두메이트 스타일) — 월간 달력에 날짜별 할 일이 표시되고 날짜를 누르면 오른쪽에 그날 할 일 목록 날짜를 고른 채 입력하면 그 날짜로 들어감 기한 지남과 날짜 없음 목록도 함께 표시 달력과 목록 보기를 전환하며 기존 목록 보기는 그대로 유지'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4473,7 +4495,7 @@
   function printParentTimetable() {
     const entries = getTimetableCapEntries(); const cap = getTimetableCapacity();
     const blocks = getTimetableBlockEntries().filter(function(e) { return e.block; });
-    const days = TIMETABLE_DAYS.filter(function(d) { return TT_OPEN_HOURS[d] && TT_NO_NEW_DAYS.indexOf(d) < 0; });
+    const days = TIMETABLE_DAYS.filter(function(d) { return TT_OPEN_HOURS[d]; }); // v9.90: 월요일(신규 안 받음)도 열로 보여 줌
     const isOpen = function(d, t) { return TT_OPEN_HOURS[d].some(function(w) { return t >= w[0] && t < w[1]; }); };
     const blockAt = function(d, t) { return blocks.filter(function(e) { return e.day === d && timeToMinutes(e.time) < t + 30 && t < timeToMinutes(e.time) + e.duration; })[0]; };
     const rowsT = [];
@@ -4481,6 +4503,13 @@
     const word = { ok: ['가능', '#1e6b3a'], tight: ['상담', '#b35c00'], full: ['마감', '#b0392b'], end: ['', '#aaa'] };
     const body = rowsT.map(function(t) {
       const cells = days.map(function(d) {
+        if (TT_NO_NEW_DAYS.indexOf(d) >= 0) { // v9.90: 신규를 안 받는 요일은 열 전체를 한 칸으로 합쳐 안내
+          if (!isOpen(d, t)) return '<td style="border:1px solid #e0e0e0; background:#f0f0f0;"></td>';
+          const prevOpen = rowsT.indexOf(t) > 0 && isOpen(d, rowsT[rowsT.indexOf(t) - 1]);
+          if (prevOpen) return '';
+          const span = rowsT.filter(function(x) { return isOpen(d, x); }).length;
+          return '<td rowspan="' + span + '" style="border:1px solid #d5d5d5; background:#ececec; color:#666; text-align:center; padding:6px 4px; font-size:12px; font-weight:700; line-height:1.6;">신규 등록<br>상담을<br>받지 않아요</td>';
+        }
         if (d === '토') { // v9.81: 토요일은 2시간30분 한 타임(칸 합치기)
           const sw = (TT_OPEN_HOURS['토'] || []).filter(function(x) { return t >= x[0] && t < x[1]; })[0];
           if (!sw) return '<td style="border:1px solid #e0e0e0; background:#f0f0f0;"></td>';
@@ -7176,6 +7205,7 @@ ${a.name}`;
   function addTodo() {
     const inp = document.getElementById('todoInput'); const text = (inp.value || '').trim(); if (!text) return;
     window._todos.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), text: text, due: document.getElementById('todoDue').value || '', star: document.getElementById('todoStar').checked, done: false, createdAt: todayLocalDateStr() });
+    var dd = document.getElementById('todoDue').value; if (_todoView === 'cal' && dd) { _todoSelDay = dd; _todoCalMonth = dd.slice(0, 7); }
     inp.value = ''; document.getElementById('todoDue').value = ''; document.getElementById('todoStar').checked = false;
     saveTodos(); renderTodoList(); inp.focus();
   }
@@ -7212,6 +7242,62 @@ ${a.name}`;
     document.getElementById('todoDoneBox').innerHTML = done.length ? '<details style="margin-top:16px;"><summary style="cursor:pointer; font-size:13px; color:#888;">완료한 일 ' + done.length + '개</summary>' + done.map(todoRowHtml).join('') +
       '<div style="margin-top:8px;"><button class="btn btn-secondary btn-sm" onclick="clearDoneTodos()">완료 항목 모두 지우기</button></div></details>' : '';
     updateTodoBadge();
+    renderTodoCal();
+  }
+
+  // ===== v9.91: 할 일 달력 보기(투두메이트 스타일) =====
+  var _todoView = 'cal'; try { _todoView = localStorage.getItem('gtodoview') || 'cal'; } catch (e) {}
+  var _todoCalMonth = todayLocalDateStr().slice(0, 7), _todoSelDay = todayLocalDateStr();
+  function setTodoView(v) { _todoView = v; try { localStorage.setItem('gtodoview', v); } catch (e) {} renderTodoCal(); }
+  function todoCalMove(n) {
+    var y = Number(_todoCalMonth.slice(0, 4)), m = Number(_todoCalMonth.slice(5, 7)) - 1 + n;
+    var d = new Date(y, m, 1); _todoCalMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); renderTodoCal();
+  }
+  function todoCalToday() { _todoCalMonth = todayLocalDateStr().slice(0, 7); _todoSelDay = todayLocalDateStr(); var du = document.getElementById('todoDue'); if (du) du.value = _todoSelDay; renderTodoCal(); }
+  function todoSelectDay(ds) { _todoSelDay = ds; var du = document.getElementById('todoDue'); if (du) du.value = ds; renderTodoCal(); var i = document.getElementById('todoInput'); if (i) i.focus(); }
+  function todoChipStyle(t, today) {
+    if (t.done) return 'background:#eee; color:#999; text-decoration:line-through;';
+    if (t.due < today) return 'background:#fdecea; color:#c0392b;';
+    if (t.star) return 'background:#fff1c2; color:#8a6500; font-weight:700;';
+    return 'background:#e3f0fb; color:#1f5f99;';
+  }
+  function renderTodoCal() {
+    var cv = document.getElementById('todoCalView'), lv = document.getElementById('todoListView'); if (!cv || !lv) return;
+    var cb = document.getElementById('todoViewCalBtn'), lb = document.getElementById('todoViewListBtn');
+    var isCal = _todoView === 'cal';
+    cv.style.display = isCal ? '' : 'none'; lv.style.display = isCal ? 'none' : '';
+    if (cb) { cb.className = 'btn btn-sm ' + (isCal ? 'btn-primary' : 'btn-secondary'); lb.className = 'btn btn-sm ' + (!isCal ? 'btn-primary' : 'btn-secondary'); }
+    if (!isCal) return;
+    var today = todayLocalDateStr(), y = Number(_todoCalMonth.slice(0, 4)), m = Number(_todoCalMonth.slice(5, 7));
+    document.getElementById('todoCalTitle').textContent = y + '년 ' + m + '월';
+    var byDay = {}; window._todos.forEach(function(t) { if (t.due) (byDay[t.due] = byDay[t.due] || []).push(t); });
+    var first = (new Date(y, m - 1, 1).getDay() + 6) % 7, dim = new Date(y, m, 0).getDate();
+    var h = '<div style="display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px;">';
+    ['월', '화', '수', '목', '금', '토', '일'].forEach(function(w, i) { h += '<div style="text-align:center; font-size:12px; font-weight:700; padding:4px 0; color:' + (i === 5 ? '#2b6cd4' : i === 6 ? '#d33' : '#666') + ';">' + w + '</div>'; });
+    for (var i = 0; i < first; i++) h += '<div></div>';
+    for (var d = 1; d <= dim; d++) {
+      var ds = _todoCalMonth + '-' + String(d).padStart(2, '0'), dow = (first + d - 1) % 7, list = (byDay[ds] || []).slice().sort(function(a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0) || (b.star ? 1 : 0) - (a.star ? 1 : 0); });
+      var isT = ds === today, isSel = ds === _todoSelDay;
+      var numStyle = isT ? 'background:#222; color:#fff; border-radius:50%; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center;' : 'color:' + (dow === 5 ? '#2b6cd4' : dow === 6 ? '#d33' : '#333') + ';';
+      h += '<div onclick="todoSelectDay(\'' + ds + '\')" style="cursor:pointer; min-height:84px; padding:4px; border-radius:8px; border:2px solid ' + (isSel ? '#c5a149' : 'transparent') + '; background:' + (isSel ? '#fffaf0' : '#f8f8fa') + '; overflow:hidden;">' +
+        '<div style="font-size:12px; font-weight:700; margin-bottom:3px;"><span style="' + numStyle + '">' + d + '</span></div>';
+      list.slice(0, 3).forEach(function(t) { h += '<div style="font-size:11px; line-height:1.35; padding:1px 5px; margin-bottom:2px; border-radius:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; ' + todoChipStyle(t, today) + '">' + (t.star ? '★ ' : '') + escapeHtml(t.text) + '</div>'; });
+      if (list.length > 3) h += '<div style="font-size:11px; color:#888; padding-left:4px;">+' + (list.length - 3) + '개</div>';
+      h += '</div>';
+    }
+    document.getElementById('todoCalGrid').innerHTML = h + '</div>';
+    // 오른쪽: 선택한 날 + 기한 지남 + 기한 없음
+    var wk = ['일', '월', '화', '수', '목', '금', '토'], sd = new Date(_todoSelDay + 'T00:00:00');
+    var dayList = (byDay[_todoSelDay] || []).slice().sort(function(a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
+    var over = window._todos.filter(function(t) { return !t.done && t.due && t.due < today; }).sort(function(a, b) { return a.due.localeCompare(b.due); });
+    var nodue = window._todos.filter(function(t) { return !t.due && !t.done; });
+    var p = '<div style="font-size:16px; font-weight:800; margin-bottom:6px;">' + (sd.getMonth() + 1) + '월 ' + sd.getDate() + '일 (' + wk[sd.getDay()] + ')' + (_todoSelDay === today ? ' <span style="font-size:12px; color:#b35c00;">오늘</span>' : '') + ' <span style="font-size:12px; color:#888; font-weight:400;">' + dayList.length + '개</span></div>' +
+      '<div style="font-size:12px; color:#888; margin-bottom:6px;">위 입력칸에 적고 Enter · 이 날짜로 들어가요</div>' +
+      (dayList.length ? dayList.map(todoRowHtml).join('') : '<div class="empty" style="padding:12px 0; font-size:13px;">이 날은 할 일이 없어요</div>');
+    if (over.length) p += '<div style="margin-top:14px; font-size:13px; font-weight:700; color:#c0392b;">⚠️ 기한 지남 ' + over.length + '개</div>' + over.map(todoRowHtml).join('');
+    if (nodue.length) p += '<div style="margin-top:14px; font-size:13px; font-weight:700; color:#666;">🗂 날짜 없음 ' + nodue.length + '개</div>' + nodue.map(todoRowHtml).join('');
+    document.getElementById('todoDayPanel').innerHTML = p;
+    var due = document.getElementById('todoDue'); if (due && !due.value) due.value = _todoSelDay;
   }
 
 
