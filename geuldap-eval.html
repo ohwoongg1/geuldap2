@@ -2559,7 +2559,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.101';
+  const APP_VERSION = 'v9.102';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2906,7 +2906,8 @@
     'v9.98 — [추가] 결제선생 창에 과정명 복사 버튼 — 번호 복사처럼 수강과정 이름만 따로 복사 특강을 함께 청구로 체크하면 과정명이 A 더하기 B 꼴로 자동으로 이어짐',
     'v9.99 — [수정] 결제선생 과정명은 특강 이름을 입력한 그대로 사용 — 주 수를 계산해서 붙이거나 바꾸지 않음',
     'v9.100 — [수정] 새 학생 추가 가능 여부 확인에서 월요일 마감 구간(휴무 계획)으로 막히지 않게 함 월요일도 정원 기준으로만 판정 상담 때 직접 안내',
-    'v9.101 — [신규] 특강 활동지(모르는 단어) — 활동지 양식 인쇄(이름 넣어 또는 빈 양식 모르는 낱말 19칸), Claude가 만든 활동지 묶음 붙여넣기 등록 미리보기에서 수정 후 출석과 단어 저장, 날짜별 출석 표, 출석왕 후보, 학부모 안내 복사(오늘 단어 뜻과 예문 따로 지금까지 누적 단어 전체), 누적 단어장 복사와 인쇄'
+    'v9.101 — [신규] 특강 활동지(모르는 단어) — 활동지 양식 인쇄(이름 넣어 또는 빈 양식 모르는 낱말 19칸), Claude가 만든 활동지 묶음 붙여넣기 등록 미리보기에서 수정 후 출석과 단어 저장, 날짜별 출석 표, 출석왕 후보, 학부모 안내 복사(오늘 단어 뜻과 예문 따로 지금까지 누적 단어 전체), 누적 단어장 복사와 인쇄',
+    'v9.102 — [신규] 특강 활동지: 학생에게 나눠 줄 A4 단어장 인쇄 — 오늘 단어(뜻과 예문) 표와 지금까지 누적 단어(날짜별 2단) 학생별 한 장 출석자 전체 한꺼번에 인쇄도 가능'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7676,15 +7677,15 @@ ${a.name}`;
     var h = '<div style="margin-top:10px; padding:10px; background:#f4fbf7; border:1px dashed #6fbf8f; border-radius:8px;">' +
       '<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;"><b style="font-size:13px;">📖 활동 기록 날짜</b><input type="date" value="' + escapeHtml(d) + '" onchange="wsSetDate(this.value)" style="width:auto;">' +
       dates.slice(-8).map(function(x) { return '<button class="btn btn-secondary btn-sm" style="padding:1px 7px; font-size:11px;' + (x === d ? ' background:#d9f0e2;' : '') + '" onclick="wsSetDate(\'' + x + '\')">' + wsShort(x) + '</button>'; }).join('') +
-      '<span style="font-size:11px; color:#666;">출석 ' + ses + '회 중 ' + need + '회 이상 → 👑 출석왕 후보</span></div>';
+      '<button class="btn btn-primary btn-sm" onclick="wsPrintDay(\'' + L.id + '\',\'all\')">🖨️ 출석자 단어장 전체 인쇄</button><span style="font-size:11px; color:#666;">출석 ' + ses + '회 중 ' + need + '회 이상 → 👑 출석왕 후보</span></div>';
     var rows = (L.enrolled || []).map(function(e) {
       var r = wsRec(L, d, e.id), s = wsStat(L, e.id), st = r ? r.st : '', nw = r ? (r.words || []).length : 0;
       var sel = '<select onchange="wsSetSt(\'' + L.id + '\',\'' + e.id + '\',this.value)" style="width:auto; font-size:12px;"><option value="">미기록</option><option value="O"' + (st === 'O' ? ' selected' : '') + '>출석</option><option value="X"' + (st === 'X' ? ' selected' : '') + '>미제출</option><option value="out"' + (st === 'out' ? ' selected' : '') + '>퇴실</option></select>';
       return '<tr style="' + (st === 'O' ? 'background:#f1faf4;' : st ? 'background:#fff4f2;' : '') + '"><td style="padding:4px 6px;"><b>' + escapeHtml(e.name) + '</b></td><td style="padding:4px 6px;">' + sel + '</td>' +
         '<td style="padding:4px 6px; font-size:12px;">' + escapeHtml((r && r.book) || '') + '</td><td style="padding:4px 6px; text-align:center;">' + (r ? nw + '개' : '') + '</td>' +
         '<td style="padding:4px 6px; font-size:12px;">누적 ' + s.words.length + '개 · 출석 ' + s.present + '/' + ses + (s.present >= need ? ' 👑' : '') + '</td>' +
-        '<td style="padding:4px 6px; white-space:nowrap;">' + (st === 'O' ? '<button class="btn btn-primary btn-sm" style="padding:1px 8px;" onclick="wsShowMsg(\'' + L.id + '\',\'' + e.id + '\')">📋 학부모 안내</button> ' : '') +
-        (s.words.length ? '<button class="btn btn-secondary btn-sm" style="padding:1px 8px;" onclick="wsShowCum(\'' + L.id + '\',\'' + e.id + '\')">📚 누적</button> <button class="btn btn-secondary btn-sm" style="padding:1px 8px;" onclick="wsPrintCum(\'' + L.id + '\',\'' + e.id + '\')">🖨️</button>' : '') + '</td></tr>';
+        '<td style="padding:4px 6px; white-space:nowrap;">' + (st === 'O' ? '<button class="btn btn-primary btn-sm" style="padding:1px 8px;" onclick="wsShowMsg(\'' + L.id + '\',\'' + e.id + '\')">📋 학부모 안내</button> <button class="btn btn-primary btn-sm" style="padding:1px 8px;" onclick="wsPrintDay(\'' + L.id + '\',\'' + e.id + '\')">🖨️ 단어장</button> ' : '') +
+        (s.words.length ? '<button class="btn btn-secondary btn-sm" style="padding:1px 8px;" onclick="wsShowCum(\'' + L.id + '\',\'' + e.id + '\')">📚 누적</button> <button class="btn btn-secondary btn-sm" style="padding:1px 8px;" title="누적 단어장(예문 포함) 인쇄" onclick="wsPrintCum(\'' + L.id + '\',\'' + e.id + '\')">🖨️ 누적</button>' : '') + '</td></tr>';
     }).join('');
     h += '<table style="width:100%; border-collapse:collapse; font-size:13px;"><tr style="background:#e3f3ea;"><th style="padding:4px; text-align:left;">이름</th><th style="padding:4px;">' + wsShort(d) + ' 출석</th><th style="padding:4px; text-align:left;">책</th><th style="padding:4px;">단어</th><th style="padding:4px; text-align:left;">누적</th><th style="padding:4px;"></th></tr>' + (rows || '<tr><td colspan="6" style="padding:8px; color:#888;">신청한 학생이 없어요.</td></tr>') + '</table>';
     h += '<div style="margin-top:10px; font-size:12px; color:#555;">활동지 사진을 Claude 대화방에서 묶음으로 만든 뒤 아래에 붙여 넣으세요. (형식: <code>학생: 김민규 / 책: 책이름 / 출석: O</code> 다음 줄부터 <code>단어 | 뜻 | 예문</code>)</div>' +
@@ -7736,6 +7737,40 @@ ${a.name}`;
     if (!names.length) { alert('신청한 학생이 없어요.'); return; }
     var w = window.open('', '_blank'); if (!w) { alert('팝업이 막혀 있어요. 팝업을 허용해 주세요.'); return; }
     w.document.write(wsSheetHtml(L, names)); w.document.close(); setTimeout(function() { w.print(); }, 400);
+  }
+  // ----- 인쇄: 오늘의 단어장(학생에게 나눠 줄 A4) — 오늘 단어(뜻+예문) + 지금까지 누적(날짜별) -----
+  function wsHandoutHtml(L, eids, date) {
+    var acad = vocabAcademyName();
+    var one = function(eid) {
+      var e = spEntry(L.id, eid), r = wsRec(L, date, eid), s = wsStat(L, eid, date); if (!e) return '';
+      var today = ((r && r.words) || []).filter(function(x) { return String(x.w || '').trim(); });
+      var trs = today.map(function(x, i) { return '<tr><td class="c">' + (i + 1) + '</td><td class="w">' + escapeHtml(x.w) + '</td><td>' + escapeHtml(x.m) + '</td><td>' + escapeHtml(x.e) + '</td></tr>'; }).join('');
+      var groups = [], n = 0;
+      s.words.forEach(function(x) {
+        var g = groups.length ? groups[groups.length - 1] : null;
+        if (!g || g.d !== x.d) { g = { d: x.d, items: [] }; groups.push(g); }
+        n++; g.items.push('<div class="it"><b>' + n + '.</b> <span class="cw">' + escapeHtml(x.w) + '</span> — ' + escapeHtml(x.m) + '</div>');
+      });
+      var cum = groups.map(function(g) { return '<div class="gp"><div class="gd2">' + wsShort(g.d) + (g.d === date ? ' · 오늘' : '') + '</div>' + g.items.join('') + '</div>'; }).join('');
+      return '<div class="pg"><div class="fr"><div class="ac">' + escapeHtml(acad) + '</div><div class="tt">' + escapeHtml(L.name) + ' · 단어장</div>' +
+        '<div class="inf"><span><b>이름</b> ' + escapeHtml(e.name) + '</span><span><b>날짜</b> ' + escapeHtml(wsDateLabel(date)) + '</span>' + (r && r.book ? '<span><b>읽은 책</b> ' + escapeHtml(r.book) + '</span>' : '') + '<span><b>출석</b> ' + s.present + '회</span></div>' +
+        '<div class="sec">📖 오늘 모은 단어 (' + today.length + '개)</div>' +
+        (today.length ? '<table><tr><th style="width:9mm;">번호</th><th style="width:28mm;">낱말</th><th style="width:62mm;">뜻</th><th>예문</th></tr>' + trs + '</table>' : '<div class="no">오늘은 모르는 단어를 적지 않았어요.</div>') +
+        '<div class="sec">📚 지금까지 모은 단어 (총 ' + s.words.length + '개)</div><div class="cols">' + (cum || '<div class="no">아직 없어요.</div>') + '</div>' +
+        '<div class="ft">책 속 낯선 낱말을 스스로 찾아 적는 것, 참 멋진 습관이에요. 집에서 한 번 더 읽어 보세요!</div></div></div>';
+    };
+    var css = '@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:"Malgun Gothic","Noto Sans KR",sans-serif;color:#222}.pg{width:210mm;min-height:296mm;padding:10mm 12mm;page-break-after:always}.pg:last-child{page-break-after:auto}' +
+      '.fr{border:3px double #0d6b6b;min-height:276mm;padding:7mm 9mm}.ac{text-align:center;color:#0d6b6b;font-weight:800;font-size:15px;letter-spacing:1px}.tt{text-align:center;font-size:21px;font-weight:800;margin:2mm 0 3mm;padding-bottom:3mm;border-bottom:2px solid #0d6b6b}' +
+      '.inf{display:flex;gap:6mm;flex-wrap:wrap;font-size:13px;margin-bottom:3mm}.sec{font-weight:800;font-size:14px;color:#0d6b6b;margin:4mm 0 2mm}table{width:100%;border-collapse:collapse;font-size:12.5px}th{background:#e8f3f3;border:1px solid #888;padding:3px}td{border:1px solid #aaa;padding:3px 5px;vertical-align:top}td.c{text-align:center;color:#888}td.w{font-weight:800}' +
+      '.cols{column-count:2;column-gap:6mm;font-size:12px;line-height:1.55}.gp{break-inside:avoid;margin-bottom:2.5mm}.gd2{font-weight:800;color:#0d6b6b;border-bottom:1px solid #bcd;margin-bottom:1mm}.cw{font-weight:700}.no{font-size:12px;color:#888}.ft{margin-top:5mm;padding-top:3mm;border-top:1px dashed #999;text-align:center;font-size:12.5px;color:#444}';
+    return '<html><head><meta charset="utf-8"><title>단어장</title><style>' + css + '</style></head><body>' + eids.map(one).join('') + '</body></html>';
+  }
+  function wsPrintDay(lid, eid) {
+    var L = spLecture(lid); if (!L) return; var d = _wsDate || todayLocalDateStr();
+    var ids = eid === 'all' ? (L.enrolled || []).filter(function(e) { var r = wsRec(L, d, e.id); return r && r.st === 'O'; }).map(function(e) { return e.id; }) : [eid];
+    if (!ids.length) { alert(wsDateLabel(d) + ' 출석으로 기록된 학생이 없어요.'); return; }
+    var w = window.open('', '_blank'); if (!w) { alert('팝업이 막혀 있어요. 팝업을 허용해 주세요.'); return; }
+    w.document.write(wsHandoutHtml(L, ids, d)); w.document.close(); setTimeout(function() { w.print(); }, 400);
   }
   function wsPrintCum(lid, eid) {
     var L = spLecture(lid), e = spEntry(lid, eid); if (!L || !e) return; var s = wsStat(L, e.id);
