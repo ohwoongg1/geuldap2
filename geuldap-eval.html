@@ -2559,7 +2559,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.94';
+  const APP_VERSION = 'v9.97';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2899,7 +2899,10 @@
     'v9.91 — [신규] 할 일에 달력 보기 추가(투두메이트 스타일) — 월간 달력에 날짜별 할 일이 표시되고 날짜를 누르면 오른쪽에 그날 할 일 목록 날짜를 고른 채 입력하면 그 날짜로 들어감 기한 지남과 날짜 없음 목록도 함께 표시 달력과 목록 보기를 전환하며 기존 목록 보기는 그대로 유지',
     'v9.92 — [추가] 할 일 달력에 공휴일 표시 — 빨간 날짜와 휴일 이름 2026 2027년은 설 추석 부처님오신날 노동절 제헌절 대체공휴일 포함 그 밖의 해는 날짜가 고정된 공휴일만 표시',
     'v9.93 — [개선] 어휘 진단 시험지 출제 — 반대말 문제 중 명확과 불명확처럼 부정 글자만 붙이고 뗀 뻔한 문제는 뒤로 미루고 한 시험지에서 같은 유형이 몰리지 않게 사자성어 계열은 최대 2문제 반대말은 2문제 그 밖의 유형은 3문제까지로 제한 급수 순서를 섞어 뽑아 앞 급수가 유형을 독차지하지 않게 함 문제 신고로 바꿀 때와 AI가 만드는 경우에도 같은 기준 적용',
-    'v9.94 — [신규] 결제선생용 안내문·학부모 번호 복사 — 특강 수납 줄과 월 수납 줄에 결제선생 버튼 추가 학생 이름 수강과정 청구금액이 자동으로 들어간 안내문 한 번에 복사 정상가에서 친구 소개 20퍼센트 또는 형제 10퍼센트 할인한 금액을 보여 줌 번호는 숫자만 따로 복사 문구는 창에서 고쳐서 복사 가능'
+    'v9.94 — [신규] 결제선생용 안내문·학부모 번호 복사 — 특강 수납 줄과 월 수납 줄에 결제선생 버튼 추가 학생 이름 수강과정 청구금액이 자동으로 들어간 안내문 한 번에 복사 정상가에서 친구 소개 20퍼센트 또는 형제 10퍼센트 할인한 금액을 보여 줌 번호는 숫자만 따로 복사 문구는 창에서 고쳐서 복사 가능',
+    'v9.95 — [추가] 결제선생 안내문 합산 — 월 수강료 창에서는 그 학생의 특강비를 특강 창에서는 이번 달 수강료를 체크해서 함께 청구 청구내역 줄과 합계 청구금액이 들어간 문구로 자동 변경',
+    'v9.96 — [수정] 결제선생 안내문 — 특강비에는 친구 할인과 형제 할인이 없으므로 특강 창에서는 정상가와 할인 칸 및 특강비 저장 버튼을 없애고 청구금액만 보이게 함 월 수강료 창의 할인 표시는 그대로',
+    'v9.97 — [추가] 결제선생 안내문 — 특강을 둘 이상 신청한 학생은 특강 창에서도 다른 특강을 함께 청구로 체크해 합산할 수 있음'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7512,24 +7515,46 @@ ${a.name}`;
     return d > 0 ? Math.max(1, Math.ceil(d / 7)) + '주' : '';
   }
   function pcMessage() {
-    const o = _pc, amtLine = o.disc ? '정상가 ' + pcWon(o.orig) + ' → ' + pcDiscLabel(o.disc) + ' 적용 → ' + pcWon(o.final) : pcWon(o.final);
-    const head = o.kind === 'special' ? '방학특강 결제 안내' : o.monthLabel + ' 수강료 결제 안내';
-    const what = o.kind === 'special' ? '방학특강 수강료' : o.monthLabel + ' 수강료';
+    const o = _pc, on = (o.extras || []).filter(function(x) { return x.on; });
+    const amtLine = o.disc ? '정상가 ' + pcWon(o.orig) + ' → ' + pcDiscLabel(o.disc) + ' 적용 → ' + pcWon(o.final) : pcWon(o.final);
+    const mainLabel = o.kind === 'special' ? '방학특강(' + o.course + ')' : o.monthLabel + ' 수강료';
+    let head, what, courseLine, moneyLines;
+    if (on.length) {
+      head = o.kind === 'special' ? '방학특강·수강료 결제 안내' : o.monthLabel + ' 수강료·방학특강 결제 안내';
+      what = '수강료와 방학특강 수강료';
+      courseLine = [o.kind === 'special' ? o.course : o.course].concat(on.map(function(x) { return x.course; })).join(' + ');
+      const total = o.final + on.reduce(function(a, x) { return a + (Number(x.fee) || 0); }, 0);
+      moneyLines = ['청구내역:', '· ' + mainLabel + ': ' + amtLine].concat(on.map(function(x) { return '· ' + x.label + ': ' + pcWon(x.fee); }), ['합계 청구금액: ' + pcWon(total)]);
+    } else {
+      head = o.kind === 'special' ? '방학특강 결제 안내' : o.monthLabel + ' 수강료 결제 안내';
+      what = o.kind === 'special' ? '방학특강 수강료' : o.monthLabel + ' 수강료';
+      courseLine = o.course; moneyLines = ['청구금액: ' + amtLine];
+    }
     const lines = ['[' + PC_ACADEMY + '] ' + head, '', '안녕하세요, 학부모님. ' + PC_ACADEMY + '입니다.',
       o.name + ' 학생의 ' + what + ' 청구 안내드립니다. 청구 메시지의 결제 버튼을 클릭하시면 결제선생을 통해 간편하게 수강료를 결제하실 수 있습니다.', '',
-      '학생명: ' + o.name, '수강과정: ' + o.course, '청구금액: ' + amtLine];
-    if (o.kind === 'monthly' && o.billingDay) lines.push('결제일: 매월 ' + o.billingDay + '일');
+      '학생명: ' + o.name, '수강과정: ' + courseLine].concat(moneyLines);
+    if ((o.kind === 'monthly' || on.some(function(x) { return x.kind === 'monthly'; })) && o.billingDay) lines.push('결제일: 매월 ' + o.billingDay + '일');
     lines.push('결제방법: 하단 결제 버튼 접속 후 카드 결제', '', '아이들의 깊이 있는 읽기와 성장하는 국어 실력을 위해 늘 최선을 다하겠습니다. 감사합니다.', '문의: ' + PC_TEL);
     return lines.join('\n');
+  }
+  // 합산 후보: 월 수강료 창에서는 이 학생의 특강 신청, 특강 창에서는 이 달 수강료
+  function pcSpecialExtras(studentId) {
+    const out = [];
+    (window._spLectures || []).forEach(function(L) {
+      (L.enrolled || []).forEach(function(e) {
+        if (e.studentId === studentId && !e.paid) { const wk = pcWeeks(L), nm = String(L.name || ''); const course = nm + (wk && !/\d+주\)?\s*$/.test(nm) ? ' (' + wk + ')' : ''); out.push({ kind: 'special', lid: L.id, eid: e.id, label: '방학특강(' + course + ')', course: course, fee: Number(e.fee) || 0, on: false }); }
+      });
+    });
+    return out;
   }
   function pcOpenSpecial(lid, eid) {
     const L = spLecture(lid), e = spEntry(lid, eid); if (!L || !e) return;
     const st = e.studentId ? _students.find(function(x) { return x.id === e.studentId; }) : null;
     const m = L.payMonth || String(L.start || '').slice(0, 7);
     const orig = (e.type === 'in' ? Number(L.feeIn) : Number(L.feeOut)) || Number(e.fee) || 0;
-    const disc = st && friendDiscountOn(st, m) ? 'friend20' : '';
+    const disc = ''; // 특강비에는 친구·형제 할인이 없다
     const wk = pcWeeks(L), nm = String(L.name || '');
-    _pc = { kind: 'special', lid: lid, eid: eid, name: e.name, phone: e.phone || (st && st.phone) || '', course: nm + (wk && !/\d+주\)?\s*$/.test(nm) ? ' (' + wk + ')' : ''), orig: orig, disc: disc, final: disc ? pcCalc(orig, disc) : (Number(e.fee) || orig), dirty: false, curFee: Number(e.fee) || 0 };
+    _pc = { kind: 'special', lid: lid, eid: eid, name: e.name, phone: e.phone || (st && st.phone) || '', course: nm + (wk && !/\d+주\)?\s*$/.test(nm) ? ' (' + wk + ')' : ''), orig: orig, disc: disc, final: Number(e.fee) || orig, dirty: false, curFee: Number(e.fee) || 0, extras: pcSpecialExtras(e.studentId).filter(function(x) { return x.eid !== eid; }).concat((function() { const r = (typeof payRows !== 'undefined' ? payRows : []).find(function(x) { return x.studentId === e.studentId && !x.paid && !x.paused; }); return r ? [{ kind: 'monthly', label: monthLabel(payCurrentMonth) + ' 수강료', course: (st && st.courseName) || '정규 수업', fee: Number(r.amount) || 0, on: false }] : []; })()), billingDay: (function() { const r = (typeof payRows !== 'undefined' ? payRows : []).find(function(x) { return x.studentId === e.studentId; }); return r ? r.billingDay : 0; })() };
     pcRender();
   }
   function pcOpenMonthly(i) {
@@ -7537,7 +7562,7 @@ ${a.name}`;
     const st = _students.find(function(x) { return x.id === r.studentId; });
     const disc = r.discountApplied === 'friend20' ? 'friend20' : r.discountApplied === 'sibling10' ? 'sibling10' : '';
     const orig = Number(r.baseTuition) || Number(r.amount) || 0;
-    _pc = { kind: 'monthly', name: r.studentName, phone: r.phone || (st && st.phone) || '', course: (st && st.courseName) || '정규 수업', monthLabel: monthLabel(payCurrentMonth), billingDay: r.billingDay, orig: orig, disc: disc, final: Number(r.amount) || 0, dirty: false };
+    _pc = { kind: 'monthly', name: r.studentName, phone: r.phone || (st && st.phone) || '', course: (st && st.courseName) || '정규 수업', monthLabel: monthLabel(payCurrentMonth), billingDay: r.billingDay, orig: orig, disc: disc, final: Number(r.amount) || 0, dirty: false, extras: pcSpecialExtras(r.studentId) };
     pcRender();
   }
   function pcRender() {
@@ -7547,19 +7572,21 @@ ${a.name}`;
     bg.innerHTML = '<div class="modal" style="max-width:560px; width:94%; max-height:92vh; overflow:auto;">' +
       '<div class="modal-title">📋 결제선생용 안내 — ' + escapeHtml(o.name) + '</div>' +
       '<div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;"><span style="font-size:13px;">학부모 번호: <b>' + (ph ? escapeHtml(ph) : '<span style="color:#c0392b;">저장된 번호 없음</span>') + '</b></span>' + (ph ? '<button class="btn btn-primary btn-sm" id="pcCopyPhone" onclick="pcCopy(\'phone\')">📞 번호 복사</button>' : '') + '</div>' +
-      '<div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:8px; font-size:12px;"><style>#pcModal input,#pcModal select{width:100%; box-sizing:border-box;}</style>' +
-        '<label>정상가<input type="number" id="pcOrig" value="' + o.orig + '" oninput="pcChange(\'orig\')"></label>' +
-        '<label>할인<select id="pcDisc" onchange="pcChange(\'disc\')"><option value="">없음</option><option value="friend20"' + (o.disc === 'friend20' ? ' selected' : '') + '>친구 소개 20%</option><option value="sibling10"' + (o.disc === 'sibling10' ? ' selected' : '') + '>형제 10%</option></select></label>' +
+      '<div style="display:grid; grid-template-columns:' + (o.kind === 'special' ? 'minmax(0,1fr)' : 'repeat(3,minmax(0,1fr))') + '; gap:8px; margin-bottom:8px; font-size:12px;"><style>#pcModal input,#pcModal select{width:100%; box-sizing:border-box;}</style>' +
+        (o.kind === 'special' ? '' : '<label>정상가<input type="number" id="pcOrig" value="' + o.orig + '" oninput="pcChange(\'orig\')"></label>' +
+        '<label>할인<select id="pcDisc" onchange="pcChange(\'disc\')"><option value="">없음</option><option value="friend20"' + (o.disc === 'friend20' ? ' selected' : '') + '>친구 소개 20%</option><option value="sibling10"' + (o.disc === 'sibling10' ? ' selected' : '') + '>형제 10%</option></select></label>') +
         '<label>청구금액<input type="number" id="pcFinal" value="' + o.final + '" oninput="pcChange(\'final\')"></label></div>' +
+      ((_pc.extras || []).length ? '<div style="background:#f3ecfb; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:13px;"><b>➕ 함께 청구(합산)</b>' + _pc.extras.map(function(x, k) { return '<label style="display:flex; gap:6px; align-items:center; margin-top:4px;"><input type="checkbox" style="width:auto;" ' + (x.on ? 'checked ' : '') + 'onchange="_pc.extras[' + k + '].on=this.checked; pcChange(\'extra\')"> ' + escapeHtml(x.label) + ' · ' + pcWon(x.fee) + '</label>'; }).join('') + '</div>' : '') +
       '<textarea id="pcText" rows="14" style="width:100%; font-size:13px; line-height:1.6;" oninput="_pc.dirty=true">' + escapeHtml(pcMessage()) + '</textarea>' +
       '<div style="font-size:11px; color:#888; margin:4px 0 8px;">문구는 여기서 직접 고쳐서 복사해도 돼요. 금액·할인을 바꾸면 문구가 다시 만들어져요.</div>' +
       '<div style="display:flex; gap:8px; flex-wrap:wrap;"><button class="btn btn-primary" id="pcCopyText" onclick="pcCopy(\'text\')">📋 안내문 복사</button>' +
-      (o.kind === 'special' ? '<button class="btn btn-secondary" onclick="pcSaveFee()">💾 청구금액을 특강비에 저장</button>' : '') +
       '<button class="btn btn-secondary" onclick="document.getElementById(\'pcModal\').classList.remove(\'open\')">닫기</button></div></div>';
     bg.classList.add('open');
   }
   function pcChange(what) {
-    const o = _pc; o.orig = Number(document.getElementById('pcOrig').value) || 0; o.disc = document.getElementById('pcDisc').value;
+    const o = _pc;
+    if (what === 'extra') { document.getElementById('pcText').value = pcMessage(); return; }
+    if (o.kind === 'special') { o.final = Number(document.getElementById('pcFinal').value) || 0; o.orig = o.final; o.disc = ''; document.getElementById('pcText').value = pcMessage(); return; } o.orig = Number(document.getElementById('pcOrig').value) || 0; o.disc = document.getElementById('pcDisc').value;
     if (what !== 'final') { o.final = pcCalc(o.orig, o.disc); document.getElementById('pcFinal').value = o.final; }
     else o.final = Number(document.getElementById('pcFinal').value) || 0;
     document.getElementById('pcText').value = pcMessage(); o.dirty = false;
