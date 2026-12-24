@@ -2559,7 +2559,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.99';
+  const APP_VERSION = 'v9.101';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2904,7 +2904,9 @@
     'v9.96 — [수정] 결제선생 안내문 — 특강비에는 친구 할인과 형제 할인이 없으므로 특강 창에서는 정상가와 할인 칸 및 특강비 저장 버튼을 없애고 청구금액만 보이게 함 월 수강료 창의 할인 표시는 그대로',
     'v9.97 — [추가] 결제선생 안내문 — 특강을 둘 이상 신청한 학생은 특강 창에서도 다른 특강을 함께 청구로 체크해 합산할 수 있음',
     'v9.98 — [추가] 결제선생 창에 과정명 복사 버튼 — 번호 복사처럼 수강과정 이름만 따로 복사 특강을 함께 청구로 체크하면 과정명이 A 더하기 B 꼴로 자동으로 이어짐',
-    'v9.99 — [수정] 결제선생 과정명은 특강 이름을 입력한 그대로 사용 — 주 수를 계산해서 붙이거나 바꾸지 않음'
+    'v9.99 — [수정] 결제선생 과정명은 특강 이름을 입력한 그대로 사용 — 주 수를 계산해서 붙이거나 바꾸지 않음',
+    'v9.100 — [수정] 새 학생 추가 가능 여부 확인에서 월요일 마감 구간(휴무 계획)으로 막히지 않게 함 월요일도 정원 기준으로만 판정 상담 때 직접 안내',
+    'v9.101 — [신규] 특강 활동지(모르는 단어) — 활동지 양식 인쇄(이름 넣어 또는 빈 양식 모르는 낱말 19칸), Claude가 만든 활동지 묶음 붙여넣기 등록 미리보기에서 수정 후 출석과 단어 저장, 날짜별 출석 표, 출석왕 후보, 학부모 안내 복사(오늘 단어 뜻과 예문 따로 지금까지 누적 단어 전체), 누적 단어장 복사와 인쇄'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3839,7 +3841,7 @@
   }
   function ttCapAt(day, minutes) {
     if (day === '토') return getTimetableMidCapacity();
-    const hit = getTtBlocks().some(function(b) { return (b.days || []).indexOf(day) >= 0 && timeToMinutes(b.start) <= minutes && minutes < timeToMinutes(b.end); });
+    const hit = TT_NO_NEW_DAYS.indexOf(day) < 0 && getTtBlocks().some(function(b) { return (b.days || []).indexOf(day) >= 0 && timeToMinutes(b.start) <= minutes && minutes < timeToMinutes(b.end); });
     return hit ? getTimetableMidCapacity() : getTimetableCapacity();
   }
   // v9.71: 마감 구간(예비중 본수업)에는 신규 학생 수업이 1분도 걸치면 안 된다 -> 정원 초과(불가)로 처리
@@ -3875,6 +3877,7 @@
     getTtBlocks().forEach(function(b) {
       const dur = timeToMinutes(b.end) - timeToMinutes(b.start); if (!(dur > 0)) return;
       (b.days || []).forEach(function(d) {
+        if (TT_NO_NEW_DAYS.indexOf(d) >= 0) return; // v9.100: 월요일은 마감 구간으로 막지 않음(상담 때 직접 안내)
         out.push({ name: '🔒 ' + (b.main || b.label || '마감'), grade: '', day: d, time: b.start, duration: dur, block: true });
         const rd = b.read ? timeToMinutes(b.start) - timeToMinutes(b.read) : 0; // 수업 앞의 독서 시간(표시만, 정원 계산에는 넣지 않음)
         if (rd > 0) out.push({ name: '📖 ' + (b.readName || '독서'), grade: '', day: d, time: b.read, duration: rd, info: true });
@@ -4779,7 +4782,7 @@
     }
     const roster = ttOverlapRosterHtml(day, startMin, endMin);
     if (bad) {
-      const why = blockHit ? day + '요일 ' + hm(bad.m) + '부터는 예비중 본수업 시간이라 초등 수업이 겹칠 수 없어요.' : day + '요일 ' + hm(bad.m) + '에 이미 ' + bad.c + '명이라 정원(' + bad.ct + '명)이 꽉 차요.';
+      const why = blockHit ? day + '요일 ' + hm(bad.m) + '부터는 마감 구간(예비중 본수업 등)이라 수업이 겹칠 수 없어요.' : day + '요일 ' + hm(bad.m) + '에 이미 ' + bad.c + '명이라 정원(' + bad.ct + '명)이 꽉 차요.';
       resultBox.innerHTML = '<div style="color:#c0392b; font-weight:600;">❌ 어렵습니다. ' + why + ' 시작 시각이나 수업 시간을 조정해보세요.</div>' + roster;
     } else if (over > TT_TIGHT_LIMIT) {
       resultBox.innerHTML = '<div style="color:#c0392b; font-weight:600;">❌ 어렵습니다. ' + day + '요일 ' + hm(fullFrom) + '~' + hm(fullTo) + '에 정원이 찬 시간이 ' + over + '분이에요. (30분 이하일 때만 7번째로 상담 가능) 시작 시각이나 수업 시간을 조정해보세요.</div>' + roster;
@@ -7409,6 +7412,8 @@ ${a.name}`;
         '<button class="btn btn-secondary btn-sm" onclick="spAddOut(\'' + L.id + '\')">+ 재원생 외 추가</button>' +
         '<button class="btn btn-secondary btn-sm" onclick="spBulkToggle(\'' + L.id + '\')">📋 명단 붙여넣어 한 번에 추가</button></div>' +
       (_spBulkOpen === L.id ? spBulkHtml(L) : '') +
+      '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed #ddd;"><b style="font-size:13px;">📖 활동지</b><button class="btn btn-secondary btn-sm" onclick="wsPrintSheet(\'' + L.id + '\',\'named\')">🖨️ 이름 넣어 인쇄</button><button class="btn btn-secondary btn-sm" onclick="wsPrintSheet(\'' + L.id + '\',\'blank\')">🖨️ 빈 양식 인쇄</button><button class="btn btn-primary btn-sm" onclick="wsToggle(\'' + L.id + '\')">' + (_wsOpen === L.id ? '▼' : '▶') + ' 활동 기록·단어</button></div>' +
+      (_wsOpen === L.id ? wsHtml(L) : '') +
       '<div style="margin-top:10px; text-align:right;"><button class="btn btn-secondary btn-sm" onclick="deleteSpecialLecture(\'' + L.id + '\')">🗑️ 이 특강 삭제</button></div></div>';
   }
   // 특강 영수증 — 정규 영수증(별지 제24호)과 같은 양식, 과정명=특강 이름·교습기간=특강 기간. 일련번호는 처음 발급할 때 한 번만 정하고 다시 인쇄해도 같은 번호.
@@ -7504,6 +7509,242 @@ ${a.name}`;
     });
     _spBulkItems = null; _spBulkText = ''; _spBulkOpen = null; saveSpecial(); renderSpecialPanel();
     alert(added + '명을 추가했어요.');
+  }
+  // ===== v9.101: 특강 활동지(모르는 단어) — 양식 인쇄 · 묶음 붙여넣기 · 출석/단어 기록 · 학부모 안내(오늘 단어 + 누적) =====
+  // 저장: 특강 객체 안의 L.wlog = { 'YYYY-MM-DD': { <신청 id>: { st:'O'|'X'|'out', book:'', words:[{w,m,e}] } } }  (특강 저장과 함께 서버에 저장됨)
+  var _wsOpen = null, _wsDate = '', _wsText = '', _wsItems = null;
+  function wsToggle(id) { _wsOpen = (_wsOpen === id) ? null : id; _wsItems = null; if (!_wsDate) _wsDate = todayLocalDateStr(); renderSpecialPanel(); }
+  function wsNorm(s) { return String(s || '').replace(/\s+/g, ''); }
+  function wsSessions(L) { if (Number(L.sessions) > 0) return Number(L.sessions); var w = parseInt(pcWeeks(L), 10); return w > 0 ? w * 2 : 14; }
+  function wsKingNeed(L) { return Math.ceil(wsSessions(L) * 12 / 14); }
+  function wsRec(L, date, eid) { var d = (L.wlog || {})[date]; return d ? (d[eid] || null) : null; }
+  function wsStat(L, eid, uptoDate) {
+    var present = 0, words = [], seen = {}, wl = L.wlog || {};
+    Object.keys(wl).sort().forEach(function(d) {
+      if (uptoDate && d > uptoDate) return;
+      var r = wl[d] ? wl[d][eid] : null; if (!r) return;
+      if (r.st === 'O') present++;
+      (r.words || []).forEach(function(x) { var k = String(x.w || '').trim(); if (!k || seen[k]) return; seen[k] = 1; words.push({ w: k, m: x.m || '', e: x.e || '', d: d }); });
+    });
+    return { present: present, words: words };
+  }
+  function wsDateLabel(d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? Number(m[2]) + '월 ' + Number(m[3]) + '일' : String(d || ''); }
+  function wsShort(d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? Number(m[2]) + '/' + Number(m[3]) : String(d || ''); }
+  // 학부모 안내: 오늘 단어(뜻+예문) 따로, 지금까지 누적 단어(뜻만, 날짜별) 전체
+  function wsMessage(L, e, date) {
+    var r = wsRec(L, date, e.id), nm = studentGivenNameCasual(e.name), s = wsStat(L, e.id, date);
+    var today = ((r && r.words) || []).filter(function(x) { return String(x.w || '').trim(); });
+    var out = ['[글답 안내] ' + L.name + ' — ' + wsDateLabel(date), '안녕하세요, 학부모님. 글답국어독서논술학원입니다.',
+      nm + '가 오늘 활동지를 제출했습니다.' + (r && r.book ? ' (읽은 책: ' + r.book + ')' : ''), ''];
+    if (today.length) {
+      out.push('📖 오늘 모은 단어 (' + today.length + '개)');
+      today.forEach(function(x, i) { out.push((i + 1) + '. ' + x.w + (x.m ? ' — ' + x.m : '')); if (x.e) out.push('   예) ' + x.e); });
+    } else out.push('📖 오늘은 모르는 단어를 적지 않았습니다.');
+    out.push('');
+    out.push('📚 지금까지 모은 단어 (총 ' + s.words.length + '개 · 출석 ' + s.present + '회)');
+    var n = 0, lastD = '';
+    s.words.forEach(function(x) {
+      if (x.d !== lastD) { lastD = x.d; out.push('[' + wsShort(x.d) + (x.d === date ? ' · 오늘' : '') + ']'); }
+      n++; out.push(n + '. ' + x.w + (x.m ? ' — ' + x.m : ''));
+    });
+    out.push('');
+    out.push('책 속 낯선 낱말을 스스로 찾아 적는 힘을 키우고 있습니다. 감사합니다.');
+    return out.join('\n');
+  }
+  function wsCumText(L, e) {
+    var s = wsStat(L, e.id), out = [e.name + ' — ' + L.name + ' 누적 단어장 (총 ' + s.words.length + '개 · 출석 ' + s.present + '회)', ''];
+    s.words.forEach(function(x, i) { out.push((i + 1) + '. ' + x.w + (x.m ? ' — ' + x.m : '') + '  [' + wsShort(x.d) + ']'); if (x.e) out.push('   예) ' + x.e); });
+    return out.join('\n');
+  }
+  function wsCopyTo(txt, btn) {
+    var old = btn ? btn.textContent : '';
+    var done = function() { if (btn) { btn.textContent = '✅ 복사되었습니다'; setTimeout(function() { btn.textContent = old; }, 1800); } };
+    var fb = function() { var t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (er) { alert('복사에 실패했어요. 내용을 직접 선택해서 복사해 주세요.'); } t.remove(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fb); else fb();
+  }
+  function wsShowText(title, text) {
+    var old = document.getElementById('wsModal'); if (old) old.remove();
+    var w = document.createElement('div'); w.id = 'wsModal';
+    w.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:9999; display:flex; align-items:center; justify-content:center; padding:14px;';
+    w.innerHTML = '<div style="background:#fff; border-radius:12px; padding:16px; width:min(560px,100%); max-height:92vh; display:flex; flex-direction:column; gap:8px;"><div style="font-weight:800; font-size:16px;">' + escapeHtml(title) + '</div>' +
+      '<textarea id="wsModalText" style="width:100%; flex:1; min-height:320px; font-size:13px; line-height:1.6;"></textarea>' +
+      '<div style="display:flex; gap:8px; justify-content:flex-end;"><button class="btn btn-primary btn-sm" id="wsModalCopy" onclick="wsCopyTo(document.getElementById(\'wsModalText\').value, this)">📋 복사</button><button class="btn btn-secondary btn-sm" onclick="document.getElementById(\'wsModal\').remove()">닫기</button></div></div>';
+    document.body.appendChild(w); document.getElementById('wsModalText').value = text;
+  }
+  function wsShowMsg(lid, eid) { var L = spLecture(lid), e = spEntry(lid, eid); if (!L || !e) return; wsShowText(e.name + ' 학부모 안내 (' + wsDateLabel(_wsDate) + ')', wsMessage(L, e, _wsDate)); }
+  function wsShowCum(lid, eid) { var L = spLecture(lid), e = spEntry(lid, eid); if (!L || !e) return; wsShowText(e.name + ' 누적 단어장', wsCumText(L, e)); }
+  // ----- 출석 상태 직접 바꾸기 -----
+  function wsSetSt(lid, eid, val) {
+    var L = spLecture(lid); if (!L) return; if (!L.wlog) L.wlog = {};
+    var d = _wsDate; if (!d) return; if (!L.wlog[d]) L.wlog[d] = {};
+    if (!val) { delete L.wlog[d][eid]; if (!Object.keys(L.wlog[d]).length) delete L.wlog[d]; }
+    else { var r = L.wlog[d][eid] || { book: '', words: [] }; r.st = val; L.wlog[d][eid] = r; }
+    saveSpecial(); renderSpecialPanel();
+  }
+  function wsSetDate(v) { _wsDate = v || todayLocalDateStr(); _wsItems = null; renderSpecialPanel(); }
+  // ----- 묶음 붙여넣기 해석 -----
+  function wsFindEnrolled(L, name) {
+    var n = wsNorm(name).replace(/[\(（].*$/, ''); if (!n) return '';
+    var list = L.enrolled || [], hit = list.filter(function(e) { return wsNorm(e.name) === n; });
+    if (hit.length) return hit[0].id;
+    if (n.length === 2) { var g = list.filter(function(e) { return wsNorm(e.name).slice(1) === n; }); if (g.length === 1) return g[0].id; }
+    return '';
+  }
+  function wsParse(L, text) {
+    var date = '', items = [], cur = null, orphan = 0;
+    String(text || '').split(/\r?\n/).forEach(function(raw) {
+      var line = raw.trim(); if (!line) return;
+      var sm = /^학생\s*[:：]\s*(.+)$/.exec(line);
+      if (sm) {
+        cur = { name: '', book: '', st: 'O', words: [], eid: '' };
+        sm[1].split('/').forEach(function(p, k) {
+          p = p.trim(); var kv = /^(학생|책|출석)\s*[:：]\s*(.*)$/.exec(p);
+          if (k === 0 && !kv) cur.name = p; else if (kv) wsApplyField(cur, kv[1], kv[2]);
+        });
+        cur.eid = wsFindEnrolled(L, cur.name); items.push(cur); return;
+      }
+      var kv2 = /^(책|출석)\s*[:：]\s*(.*)$/.exec(line);
+      if (kv2 && cur) { wsApplyField(cur, kv2[1], kv2[2]); return; }
+      var dm = /(\d{4})-(\d{2})-(\d{2})/.exec(line);
+      if (dm && !cur && !/\|/.test(line)) { date = dm[0]; return; }
+      if (/^\[?활동지묶음/.test(line)) return;
+      var body = line.replace(/^\s*(\d+[\.\)]|[-•·▪])\s*/, '');
+      if (!cur) { orphan++; return; }
+      if (body.indexOf('|') >= 0) { var p = body.split('|'); if (p[0].trim()) cur.words.push({ w: p[0].trim(), m: (p[1] || '').trim(), e: (p.slice(2).join('|') || '').trim() }); }
+      else body.split(/[,，、]\s*/).forEach(function(w) { w = w.trim(); if (w) cur.words.push({ w: w, m: '', e: '' }); });
+    });
+    return { date: date, items: items, orphan: orphan };
+  }
+  function wsApplyField(cur, key, val) {
+    val = String(val || '').trim();
+    if (key === '학생') cur.name = val;
+    else if (key === '책') cur.book = val;
+    else if (key === '출석') cur.st = /퇴실|귀가/.test(val) ? 'out' : (/^(x|×|✕|미|결석|불)/i.test(val) ? 'X' : 'O');
+  }
+  function wsCheck(id) {
+    var L = spLecture(id); if (!L) return;
+    var box = document.getElementById('wsBox'); if (box) _wsText = box.value;
+    var res = wsParse(L, _wsText);
+    if (res.date) _wsDate = res.date;
+    _wsItems = res.items; if (!res.items.length) alert('"학생: 이름" 줄이 있는 묶음을 붙여 넣어 주세요.');
+    renderSpecialPanel();
+  }
+  function wsItemSet(i, key, val) { if (_wsItems && _wsItems[i]) _wsItems[i][key] = val; }
+  function wsWordSet(i, j, key, val) { if (_wsItems && _wsItems[i] && _wsItems[i].words[j]) _wsItems[i].words[j][key] = val; }
+  function wsWordDel(i, j) { _wsItems[i].words.splice(j, 1); renderSpecialPanel(); }
+  function wsWordAdd(i) { _wsItems[i].words.push({ w: '', m: '', e: '' }); renderSpecialPanel(); }
+  function wsCancel() { _wsItems = null; renderSpecialPanel(); }
+  function wsPreviewCounts() {
+    var flag = 0, blank = 0, unmatched = 0;
+    (_wsItems || []).forEach(function(it) {
+      if (!it.eid) unmatched++;
+      it.words.forEach(function(x) { if (/⚠/.test(x.w + x.m + x.e)) flag++; else if (String(x.w).trim() && (!String(x.m).trim() || !String(x.e).trim())) blank++; });
+    });
+    return { flag: flag, blank: blank, unmatched: unmatched };
+  }
+  function wsSave(id) {
+    var L = spLecture(id); if (!L || !_wsItems) return; var c = wsPreviewCounts();
+    var d = _wsDate; if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { alert('날짜를 확인해 주세요.'); return; }
+    if (c.flag && !confirm('아직 ⚠ 표시가 ' + c.flag + '곳 남아 있어요. 그대로 등록할까요?')) return;
+    if (!L.wlog) L.wlog = {}; if (!L.wlog[d]) L.wlog[d] = {};
+    var n = 0, skip = 0;
+    _wsItems.forEach(function(it) {
+      if (!it.eid) { skip++; return; }
+      L.wlog[d][it.eid] = { st: it.st, book: it.book, words: it.words.filter(function(x) { return String(x.w).trim(); }).map(function(x) { return { w: String(x.w).trim(), m: String(x.m).trim(), e: String(x.e).trim() }; }) };
+      n++;
+    });
+    _wsItems = null; _wsText = ''; saveSpecial(); renderSpecialPanel();
+    alert(wsDateLabel(d) + ' 기록 ' + n + '명을 등록했어요.' + (skip ? '\n명단에 없는 ' + skip + '명은 건너뛰었어요.' : ''));
+  }
+  async function wsAiFill() {
+    if (!_wsItems) return; var need = [], seen = {};
+    _wsItems.forEach(function(it) { it.words.forEach(function(x) { var w = String(x.w).trim(); if (!w || /⚠/.test(w) || seen[w]) return; if (!String(x.m).trim() || !String(x.e).trim()) { seen[w] = 1; need.push({ w: w, book: it.book || '' }); } }); });
+    if (!need.length) { alert('채울 항목이 없어요.'); return; }
+    var prompt = '아래 낱말마다 사전적 뜻과 예문을 만드세요. 읽는 사람은 초등 4~6학년입니다. 뜻은 쉬운 말로 한 문장(30자 안팎), 예문은 그 낱말이 자연스럽게 쓰인 짧은 한 문장입니다. 한자·영어는 쓰지 말고 한글로만 쓰세요. book은 참고용이며, 그 책 속에서 쓰이는 뜻이 있으면 그 뜻을 쓰세요.\n낱말: ' + JSON.stringify(need) + '\nJSON 배열로만 응답하세요: [{"w":"낱말","m":"뜻","e":"예문"}]';
+    try {
+      var r = await callGeminiKoreanOnly(prompt), t = String(r.text || '').replace(/```json|```/g, '').trim();
+      var a = t.indexOf('['), b = t.lastIndexOf(']'); var arr = JSON.parse(t.slice(a, b + 1)), map = {};
+      arr.forEach(function(x) { if (x && x.w) map[String(x.w).trim()] = x; });
+      _wsItems.forEach(function(it) { it.words.forEach(function(x) { var h = map[String(x.w).trim()]; if (h) { if (!String(x.m).trim()) x.m = h.m || ''; if (!String(x.e).trim()) x.e = h.e || ''; } }); });
+      renderSpecialPanel();
+    } catch (er) { alert('뜻·예문을 만들지 못했어요: ' + er.message); }
+  }
+  // ----- 화면 -----
+  function wsInp(v, w, onch) { return '<input value="' + escapeHtml(v) + '" style="width:' + w + '; font-size:12px; padding:3px 4px;' + (/⚠/.test(v) ? ' background:#fde0e0;' : '') + '" onchange="' + onch + '; this.style.background=/⚠/.test(this.value)?\'#fde0e0\':\'\'">'; }
+  function wsHtml(L) {
+    var d = _wsDate || todayLocalDateStr(), dates = Object.keys(L.wlog || {}).sort(), need = wsKingNeed(L), ses = wsSessions(L);
+    var h = '<div style="margin-top:10px; padding:10px; background:#f4fbf7; border:1px dashed #6fbf8f; border-radius:8px;">' +
+      '<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;"><b style="font-size:13px;">📖 활동 기록 날짜</b><input type="date" value="' + escapeHtml(d) + '" onchange="wsSetDate(this.value)" style="width:auto;">' +
+      dates.slice(-8).map(function(x) { return '<button class="btn btn-secondary btn-sm" style="padding:1px 7px; font-size:11px;' + (x === d ? ' background:#d9f0e2;' : '') + '" onclick="wsSetDate(\'' + x + '\')">' + wsShort(x) + '</button>'; }).join('') +
+      '<span style="font-size:11px; color:#666;">출석 ' + ses + '회 중 ' + need + '회 이상 → 👑 출석왕 후보</span></div>';
+    var rows = (L.enrolled || []).map(function(e) {
+      var r = wsRec(L, d, e.id), s = wsStat(L, e.id), st = r ? r.st : '', nw = r ? (r.words || []).length : 0;
+      var sel = '<select onchange="wsSetSt(\'' + L.id + '\',\'' + e.id + '\',this.value)" style="width:auto; font-size:12px;"><option value="">미기록</option><option value="O"' + (st === 'O' ? ' selected' : '') + '>출석</option><option value="X"' + (st === 'X' ? ' selected' : '') + '>미제출</option><option value="out"' + (st === 'out' ? ' selected' : '') + '>퇴실</option></select>';
+      return '<tr style="' + (st === 'O' ? 'background:#f1faf4;' : st ? 'background:#fff4f2;' : '') + '"><td style="padding:4px 6px;"><b>' + escapeHtml(e.name) + '</b></td><td style="padding:4px 6px;">' + sel + '</td>' +
+        '<td style="padding:4px 6px; font-size:12px;">' + escapeHtml((r && r.book) || '') + '</td><td style="padding:4px 6px; text-align:center;">' + (r ? nw + '개' : '') + '</td>' +
+        '<td style="padding:4px 6px; font-size:12px;">누적 ' + s.words.length + '개 · 출석 ' + s.present + '/' + ses + (s.present >= need ? ' 👑' : '') + '</td>' +
+        '<td style="padding:4px 6px; white-space:nowrap;">' + (st === 'O' ? '<button class="btn btn-primary btn-sm" style="padding:1px 8px;" onclick="wsShowMsg(\'' + L.id + '\',\'' + e.id + '\')">📋 학부모 안내</button> ' : '') +
+        (s.words.length ? '<button class="btn btn-secondary btn-sm" style="padding:1px 8px;" onclick="wsShowCum(\'' + L.id + '\',\'' + e.id + '\')">📚 누적</button> <button class="btn btn-secondary btn-sm" style="padding:1px 8px;" onclick="wsPrintCum(\'' + L.id + '\',\'' + e.id + '\')">🖨️</button>' : '') + '</td></tr>';
+    }).join('');
+    h += '<table style="width:100%; border-collapse:collapse; font-size:13px;"><tr style="background:#e3f3ea;"><th style="padding:4px; text-align:left;">이름</th><th style="padding:4px;">' + wsShort(d) + ' 출석</th><th style="padding:4px; text-align:left;">책</th><th style="padding:4px;">단어</th><th style="padding:4px; text-align:left;">누적</th><th style="padding:4px;"></th></tr>' + (rows || '<tr><td colspan="6" style="padding:8px; color:#888;">신청한 학생이 없어요.</td></tr>') + '</table>';
+    h += '<div style="margin-top:10px; font-size:12px; color:#555;">활동지 사진을 Claude 대화방에서 묶음으로 만든 뒤 아래에 붙여 넣으세요. (형식: <code>학생: 김민규 / 책: 책이름 / 출석: O</code> 다음 줄부터 <code>단어 | 뜻 | 예문</code>)</div>' +
+      '<textarea id="wsBox" rows="5" style="width:100%; font-size:13px; margin-top:4px;" oninput="_wsText=this.value" placeholder="[활동지묶음] ' + escapeHtml(L.name) + ' / ' + escapeHtml(d) + '&#10;학생: 김민규 / 책: 15소년 표류기 / 출석: O&#10;표류 | 물 위에 떠서 정처 없이 흘러감 | 배가 폭풍에 휩쓸려 낯선 섬으로 표류했다.">' + escapeHtml(_wsText) + '</textarea>' +
+      '<div style="margin-top:6px;"><button class="btn btn-primary btn-sm" onclick="wsCheck(\'' + L.id + '\')">🔍 확인하기</button></div>';
+    if (_wsItems && _wsItems.length) {
+      var c = wsPreviewCounts();
+      h += '<div style="margin-top:10px; padding:8px; background:#fff; border:1px solid #cfe8d9; border-radius:8px;"><div style="font-size:13px; font-weight:700; margin-bottom:6px;">🧾 ' + wsDateLabel(d) + ' 등록 미리보기 — ' + _wsItems.length + '명' +
+        (c.flag ? ' <span style="color:#c0392b;">⚠ ' + c.flag + '곳 확인 필요</span>' : '') + (c.blank ? ' <span style="color:#b26a00;">뜻·예문 빈 칸 ' + c.blank + '곳</span>' : '') + (c.unmatched ? ' <span style="color:#c0392b;">명단에 없는 ' + c.unmatched + '명</span>' : '') + '</div>';
+      _wsItems.forEach(function(it, i) {
+        var opts = '<option value="">명단에서 선택…</option>' + (L.enrolled || []).map(function(e) { return '<option value="' + e.id + '"' + (it.eid === e.id ? ' selected' : '') + '>' + escapeHtml(e.name) + '</option>'; }).join('');
+        var had = it.eid && wsRec(L, d, it.eid);
+        h += '<div style="padding:6px 0; border-top:1px dashed #ddd;"><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:13px;"><b>' + escapeHtml(it.name || '(이름 없음)') + '</b>' +
+          '<select onchange="wsItemSet(' + i + ',\'eid\',this.value); renderSpecialPanel()" style="width:auto; font-size:12px;' + (it.eid ? '' : ' background:#fde0e0;') + '">' + opts + '</select>' +
+          '<select onchange="wsItemSet(' + i + ',\'st\',this.value)" style="width:auto; font-size:12px;"><option value="O"' + (it.st === 'O' ? ' selected' : '') + '>출석</option><option value="X"' + (it.st === 'X' ? ' selected' : '') + '>미제출</option><option value="out"' + (it.st === 'out' ? ' selected' : '') + '>퇴실</option></select>' +
+          '책 ' + wsInp(it.book, '150px', 'wsItemSet(' + i + ',\'book\',this.value)') + (had ? ' <span style="font-size:11px; color:#b26a00;">이미 기록 있음 → 덮어씀</span>' : '') + '</div>' +
+          '<table style="width:100%; border-collapse:collapse; margin-top:4px;">' + it.words.map(function(x, j) {
+            return '<tr><td style="padding:1px 2px; width:22%;">' + wsInp(x.w, '100%', 'wsWordSet(' + i + ',' + j + ',\'w\',this.value)') + '</td><td style="padding:1px 2px; width:36%;">' + wsInp(x.m, '100%', 'wsWordSet(' + i + ',' + j + ',\'m\',this.value)') + '</td><td style="padding:1px 2px;">' + wsInp(x.e, '100%', 'wsWordSet(' + i + ',' + j + ',\'e\',this.value)') + '</td><td style="width:24px;"><button class="btn btn-secondary btn-sm" style="padding:0 6px;" onclick="wsWordDel(' + i + ',' + j + ')">✕</button></td></tr>';
+          }).join('') + '</table><button class="btn btn-secondary btn-sm" style="padding:1px 8px; margin-top:3px;" onclick="wsWordAdd(' + i + ')">+ 단어</button></div>';
+      });
+      h += '<div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="wsSave(\'' + L.id + '\')">✅ 등록</button>' +
+        (c.blank ? '<button class="btn btn-secondary btn-sm" onclick="wsAiFill()">🪄 빈 뜻·예문 AI로 채우기</button>' : '') + '<button class="btn btn-secondary btn-sm" onclick="wsCancel()">취소</button></div></div>';
+    }
+    return h + '</div>';
+  }
+  // ----- 인쇄: 활동지 양식 / 누적 단어장 -----
+  function wsSheetHtml(L, names) {
+    var acad = vocabAcademyName(), rows = '';
+    for (var i = 1; i <= 19; i++) rows += '<tr><td class="n">' + i + '</td><td></td><td class="pg2"></td></tr>';
+    var one = function(nm) {
+      return '<div class="pg"><div class="fr"><div class="ac">' + escapeHtml(acad) + '</div><div class="tt">' + escapeHtml(L.name) + ' 활동지</div>' +
+        '<div class="row"><span class="lb">이름</span><span class="ln big">' + (nm ? escapeHtml(nm) : '') + '</span><span class="lb">날짜</span><span class="ln big dt">&nbsp;&nbsp;&nbsp;월&nbsp;&nbsp;&nbsp;&nbsp;일</span></div>' +
+        '<div class="row"><span class="lb">읽은 책</span><span class="ln" style="flex:1;"></span><span class="lb">읽은 쪽</span><span class="ln dt">&nbsp;&nbsp;&nbsp;&nbsp;~&nbsp;&nbsp;&nbsp;&nbsp;쪽</span></div>' +
+        '<div class="gd">📝 책을 읽다가 <b>뜻을 모르는 낱말</b>을 적어요. 많이 적을수록 좋아요!</div>' +
+        '<table><tr><th style="width:12mm;">번호</th><th>모르는 낱말</th><th style="width:26mm;">나온 쪽</th></tr>' + rows + '</table>' +
+        '<div class="rl">① 35분 읽기 → 10분 쉬기 → 35분 읽기 → 10분 기록 후 귀가해요.<br>② 활동지를 제출해야 출석으로 인정돼요.<br>③ 쉬는 시간 외에는 자리를 떠나지 않아요. 급할 때는 손을 들고 허락을 받아요(두 번째부터는 귀가).</div></div></div>';
+    };
+    var css = '@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:"Malgun Gothic","Noto Sans KR",sans-serif;color:#222}.pg{width:210mm;height:296mm;padding:10mm 12mm;page-break-after:always;overflow:hidden}.pg:last-child{page-break-after:auto}' +
+      '.fr{border:3px double #0d6b6b;height:100%;padding:6mm 9mm}.ac{text-align:center;color:#0d6b6b;font-weight:800;font-size:15px;letter-spacing:1px}.tt{text-align:center;font-size:22px;font-weight:800;margin:2mm 0 4mm;padding-bottom:3mm;border-bottom:2px solid #0d6b6b}' +
+      '.row{display:flex;align-items:flex-end;gap:3mm;margin:3mm 0}.lb{font-weight:800;font-size:14px;white-space:nowrap}.ln{border-bottom:1.5px solid #333;min-width:48mm;height:9mm;line-height:9mm;text-align:center}.ln.big{font-size:19px;font-weight:800}.ln.dt{min-width:38mm}' +
+      '.gd{font-size:12.5px;margin:3mm 0 2mm;color:#0d6b6b}table{width:100%;border-collapse:collapse}th{background:#e8f3f3;border:1px solid #777;font-size:12px;height:7mm}td{border:1px solid #777;height:9.6mm}td.n{text-align:center;color:#888;font-size:12px}' +
+      '.rl{margin-top:3mm;font-size:11.5px;line-height:1.7;color:#444;border-top:1px dashed #999;padding-top:2mm}';
+    return '<html><head><meta charset="utf-8"><title>활동지</title><style>' + css + '</style></head><body>' + names.map(one).join('') + '</body></html>';
+  }
+  function wsPrintSheet(lid, mode) {
+    var L = spLecture(lid); if (!L) return; var names = [];
+    if (mode === 'named') names = (L.enrolled || []).map(function(e) { return e.name; });
+    else { var n = parseInt(prompt('빈 활동지를 몇 장 인쇄할까요?', '25'), 10); if (!(n > 0)) return; for (var i = 0; i < Math.min(n, 100); i++) names.push(''); }
+    if (!names.length) { alert('신청한 학생이 없어요.'); return; }
+    var w = window.open('', '_blank'); if (!w) { alert('팝업이 막혀 있어요. 팝업을 허용해 주세요.'); return; }
+    w.document.write(wsSheetHtml(L, names)); w.document.close(); setTimeout(function() { w.print(); }, 400);
+  }
+  function wsPrintCum(lid, eid) {
+    var L = spLecture(lid), e = spEntry(lid, eid); if (!L || !e) return; var s = wsStat(L, e.id);
+    var rows = s.words.map(function(x, i) { return '<tr><td style="text-align:center;">' + (i + 1) + '</td><td><b>' + escapeHtml(x.w) + '</b></td><td>' + escapeHtml(x.m) + '</td><td>' + escapeHtml(x.e) + '</td><td style="text-align:center; color:#888;">' + wsShort(x.d) + '</td></tr>'; }).join('');
+    var html = '<html><head><meta charset="utf-8"><title>누적 단어장</title><style>@page{size:A4;margin:0}body{margin:0;padding:10mm;font-family:"Malgun Gothic","Noto Sans KR",sans-serif;color:#222}table{width:100%;border-collapse:collapse;font-size:13px}th{background:#e8f3f3;border:1px solid #888;padding:4px}td{border:1px solid #aaa;padding:4px 6px;vertical-align:top}' + VOCAB_PRINT_FRAME_FILL_CSS + '</style></head><body>' +
+      vocabPrintFrameOpen(escapeHtml(L.name) + ' · ' + escapeHtml(e.name) + ' 누적 단어장 (총 ' + s.words.length + '개 · 출석 ' + s.present + '회)') +
+      '<table><tr><th style="width:8mm;">번호</th><th style="width:24mm;">낱말</th><th>뜻</th><th>예문</th><th style="width:12mm;">날짜</th></tr>' + rows + '</table>' + VOCAB_PRINT_FRAME_CLOSE + '</body></html>';
+    var w = window.open('', '_blank'); if (!w) { alert('팝업이 막혀 있어요. 팝업을 허용해 주세요.'); return; }
+    w.document.write(html); w.document.close(); setTimeout(function() { w.print(); }, 400);
   }
   // ===== v9.94: 결제선생용 안내문·번호 복사 (특강 수납 / 월 수납) =====
   var PC_ACADEMY = '글답국어독서학원', PC_TEL = '070-4324-7175';
