@@ -2559,7 +2559,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.97';
+  const APP_VERSION = 'v9.99';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2902,7 +2902,9 @@
     'v9.94 — [신규] 결제선생용 안내문·학부모 번호 복사 — 특강 수납 줄과 월 수납 줄에 결제선생 버튼 추가 학생 이름 수강과정 청구금액이 자동으로 들어간 안내문 한 번에 복사 정상가에서 친구 소개 20퍼센트 또는 형제 10퍼센트 할인한 금액을 보여 줌 번호는 숫자만 따로 복사 문구는 창에서 고쳐서 복사 가능',
     'v9.95 — [추가] 결제선생 안내문 합산 — 월 수강료 창에서는 그 학생의 특강비를 특강 창에서는 이번 달 수강료를 체크해서 함께 청구 청구내역 줄과 합계 청구금액이 들어간 문구로 자동 변경',
     'v9.96 — [수정] 결제선생 안내문 — 특강비에는 친구 할인과 형제 할인이 없으므로 특강 창에서는 정상가와 할인 칸 및 특강비 저장 버튼을 없애고 청구금액만 보이게 함 월 수강료 창의 할인 표시는 그대로',
-    'v9.97 — [추가] 결제선생 안내문 — 특강을 둘 이상 신청한 학생은 특강 창에서도 다른 특강을 함께 청구로 체크해 합산할 수 있음'
+    'v9.97 — [추가] 결제선생 안내문 — 특강을 둘 이상 신청한 학생은 특강 창에서도 다른 특강을 함께 청구로 체크해 합산할 수 있음',
+    'v9.98 — [추가] 결제선생 창에 과정명 복사 버튼 — 번호 복사처럼 수강과정 이름만 따로 복사 특강을 함께 청구로 체크하면 과정명이 A 더하기 B 꼴로 자동으로 이어짐',
+    'v9.99 — [수정] 결제선생 과정명은 특강 이름을 입력한 그대로 사용 — 주 수를 계산해서 붙이거나 바꾸지 않음'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7514,6 +7516,8 @@ ${a.name}`;
     const d = Math.round((new Date(L.end + 'T00:00:00') - new Date(L.start + 'T00:00:00')) / 86400000) + 1;
     return d > 0 ? Math.max(1, Math.ceil(d / 7)) + '주' : '';
   }
+  // 수강과정 문구: 합산(체크)한 항목의 과정명이 "A + B" 꼴로 자동으로 이어진다
+  function pcCourse() { const o = _pc; return [o.course].concat((o.extras || []).filter(function(x) { return x.on; }).map(function(x) { return x.course; })).join(' + '); }
   function pcMessage() {
     const o = _pc, on = (o.extras || []).filter(function(x) { return x.on; });
     const amtLine = o.disc ? '정상가 ' + pcWon(o.orig) + ' → ' + pcDiscLabel(o.disc) + ' 적용 → ' + pcWon(o.final) : pcWon(o.final);
@@ -7522,7 +7526,7 @@ ${a.name}`;
     if (on.length) {
       head = o.kind === 'special' ? '방학특강·수강료 결제 안내' : o.monthLabel + ' 수강료·방학특강 결제 안내';
       what = '수강료와 방학특강 수강료';
-      courseLine = [o.kind === 'special' ? o.course : o.course].concat(on.map(function(x) { return x.course; })).join(' + ');
+      courseLine = pcCourse();
       const total = o.final + on.reduce(function(a, x) { return a + (Number(x.fee) || 0); }, 0);
       moneyLines = ['청구내역:', '· ' + mainLabel + ': ' + amtLine].concat(on.map(function(x) { return '· ' + x.label + ': ' + pcWon(x.fee); }), ['합계 청구금액: ' + pcWon(total)]);
     } else {
@@ -7542,7 +7546,7 @@ ${a.name}`;
     const out = [];
     (window._spLectures || []).forEach(function(L) {
       (L.enrolled || []).forEach(function(e) {
-        if (e.studentId === studentId && !e.paid) { const wk = pcWeeks(L), nm = String(L.name || ''); const course = nm + (wk && !/\d+주\)?\s*$/.test(nm) ? ' (' + wk + ')' : ''); out.push({ kind: 'special', lid: L.id, eid: e.id, label: '방학특강(' + course + ')', course: course, fee: Number(e.fee) || 0, on: false }); }
+        if (e.studentId === studentId && !e.paid) { const nm = String(L.name || ''); const course = nm; out.push({ kind: 'special', lid: L.id, eid: e.id, label: '방학특강(' + course + ')', course: course, fee: Number(e.fee) || 0, on: false }); }
       });
     });
     return out;
@@ -7553,8 +7557,8 @@ ${a.name}`;
     const m = L.payMonth || String(L.start || '').slice(0, 7);
     const orig = (e.type === 'in' ? Number(L.feeIn) : Number(L.feeOut)) || Number(e.fee) || 0;
     const disc = ''; // 특강비에는 친구·형제 할인이 없다
-    const wk = pcWeeks(L), nm = String(L.name || '');
-    _pc = { kind: 'special', lid: lid, eid: eid, name: e.name, phone: e.phone || (st && st.phone) || '', course: nm + (wk && !/\d+주\)?\s*$/.test(nm) ? ' (' + wk + ')' : ''), orig: orig, disc: disc, final: Number(e.fee) || orig, dirty: false, curFee: Number(e.fee) || 0, extras: pcSpecialExtras(e.studentId).filter(function(x) { return x.eid !== eid; }).concat((function() { const r = (typeof payRows !== 'undefined' ? payRows : []).find(function(x) { return x.studentId === e.studentId && !x.paid && !x.paused; }); return r ? [{ kind: 'monthly', label: monthLabel(payCurrentMonth) + ' 수강료', course: (st && st.courseName) || '정규 수업', fee: Number(r.amount) || 0, on: false }] : []; })()), billingDay: (function() { const r = (typeof payRows !== 'undefined' ? payRows : []).find(function(x) { return x.studentId === e.studentId; }); return r ? r.billingDay : 0; })() };
+    const nm = String(L.name || '');
+    _pc = { kind: 'special', lid: lid, eid: eid, name: e.name, phone: e.phone || (st && st.phone) || '', course: nm, orig: orig, disc: disc, final: Number(e.fee) || orig, dirty: false, curFee: Number(e.fee) || 0, extras: pcSpecialExtras(e.studentId).filter(function(x) { return x.eid !== eid; }).concat((function() { const r = (typeof payRows !== 'undefined' ? payRows : []).find(function(x) { return x.studentId === e.studentId && !x.paid && !x.paused; }); return r ? [{ kind: 'monthly', label: monthLabel(payCurrentMonth) + ' 수강료', course: (st && st.courseName) || '정규 수업', fee: Number(r.amount) || 0, on: false }] : []; })()), billingDay: (function() { const r = (typeof payRows !== 'undefined' ? payRows : []).find(function(x) { return x.studentId === e.studentId; }); return r ? r.billingDay : 0; })() };
     pcRender();
   }
   function pcOpenMonthly(i) {
@@ -7572,6 +7576,7 @@ ${a.name}`;
     bg.innerHTML = '<div class="modal" style="max-width:560px; width:94%; max-height:92vh; overflow:auto;">' +
       '<div class="modal-title">📋 결제선생용 안내 — ' + escapeHtml(o.name) + '</div>' +
       '<div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;"><span style="font-size:13px;">학부모 번호: <b>' + (ph ? escapeHtml(ph) : '<span style="color:#c0392b;">저장된 번호 없음</span>') + '</b></span>' + (ph ? '<button class="btn btn-primary btn-sm" id="pcCopyPhone" onclick="pcCopy(\'phone\')">📞 번호 복사</button>' : '') + '</div>' +
+      '<div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;"><span style="font-size:13px;">수강과정: <b id="pcCourseView">' + escapeHtml(pcCourse()) + '</b></span><button class="btn btn-primary btn-sm" id="pcCopyCourse" onclick="pcCopy(\'course\')">🏷️ 과정명 복사</button></div>' +
       '<div style="display:grid; grid-template-columns:' + (o.kind === 'special' ? 'minmax(0,1fr)' : 'repeat(3,minmax(0,1fr))') + '; gap:8px; margin-bottom:8px; font-size:12px;"><style>#pcModal input,#pcModal select{width:100%; box-sizing:border-box;}</style>' +
         (o.kind === 'special' ? '' : '<label>정상가<input type="number" id="pcOrig" value="' + o.orig + '" oninput="pcChange(\'orig\')"></label>' +
         '<label>할인<select id="pcDisc" onchange="pcChange(\'disc\')"><option value="">없음</option><option value="friend20"' + (o.disc === 'friend20' ? ' selected' : '') + '>친구 소개 20%</option><option value="sibling10"' + (o.disc === 'sibling10' ? ' selected' : '') + '>형제 10%</option></select></label>') +
@@ -7585,15 +7590,15 @@ ${a.name}`;
   }
   function pcChange(what) {
     const o = _pc;
-    if (what === 'extra') { document.getElementById('pcText').value = pcMessage(); return; }
+    if (what === 'extra') { document.getElementById('pcText').value = pcMessage(); document.getElementById('pcCourseView').textContent = pcCourse(); return; }
     if (o.kind === 'special') { o.final = Number(document.getElementById('pcFinal').value) || 0; o.orig = o.final; o.disc = ''; document.getElementById('pcText').value = pcMessage(); return; } o.orig = Number(document.getElementById('pcOrig').value) || 0; o.disc = document.getElementById('pcDisc').value;
     if (what !== 'final') { o.final = pcCalc(o.orig, o.disc); document.getElementById('pcFinal').value = o.final; }
     else o.final = Number(document.getElementById('pcFinal').value) || 0;
     document.getElementById('pcText').value = pcMessage(); o.dirty = false;
   }
   function pcCopy(which) {
-    const txt = which === 'phone' ? String(_pc.phone || '').replace(/[^0-9]/g, '') : document.getElementById('pcText').value;
-    const btn = document.getElementById(which === 'phone' ? 'pcCopyPhone' : 'pcCopyText'), old = btn.textContent;
+    const txt = which === 'phone' ? String(_pc.phone || '').replace(/[^0-9]/g, '') : which === 'course' ? pcCourse() : document.getElementById('pcText').value;
+    const btn = document.getElementById(which === 'phone' ? 'pcCopyPhone' : which === 'course' ? 'pcCopyCourse' : 'pcCopyText'), old = btn.textContent;
     const done = function() { btn.textContent = '✅ 복사됨'; setTimeout(function() { btn.textContent = old; }, 1500); };
     const fallback = function() { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) { alert('복사하지 못했어요. 글을 직접 선택해서 복사해 주세요.'); } document.body.removeChild(t); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
