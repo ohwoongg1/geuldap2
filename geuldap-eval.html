@@ -2559,7 +2559,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.104';
+  const APP_VERSION = 'v9.105';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2909,7 +2909,8 @@
     'v9.101 — [신규] 특강 활동지(모르는 단어) — 활동지 양식 인쇄(이름 넣어 또는 빈 양식 모르는 낱말 19칸), Claude가 만든 활동지 묶음 붙여넣기 등록 미리보기에서 수정 후 출석과 단어 저장, 날짜별 출석 표, 출석왕 후보, 학부모 안내 복사(오늘 단어 뜻과 예문 따로 지금까지 누적 단어 전체), 누적 단어장 복사와 인쇄',
     'v9.102 — [신규] 특강 활동지: 학생에게 나눠 줄 A4 단어장 인쇄 — 오늘 단어(뜻과 예문) 표와 지금까지 누적 단어(날짜별 2단) 학생별 한 장 출석자 전체 한꺼번에 인쇄도 가능',
     'v9.103 — [추가] 특강 활동지에 오늘 읽은 부분의 주요 사건 칸 추가(양식 낱말 칸은 12칸으로) 묶음에 사건 줄 지원 미리보기에서 수정 학부모 안내와 학생 단어장에 사건 표시',
-    'v9.104 — [수정] 활동지 사건 칸이 일부 컴퓨터에서 분홍색으로 꽉 차게 나오던 것을 줄 하나씩 나눈 흰 칸으로 바꿈'
+    'v9.104 — [수정] 활동지 사건 칸이 일부 컴퓨터에서 분홍색으로 꽉 차게 나오던 것을 줄 하나씩 나눈 흰 칸으로 바꿈',
+    'v9.105 — [추가] 특강 활동지 학생 이름 뒤에 학년 표기 — 이름 넣어 인쇄 시 이름과 학년 같이 인쇄 묶음에서 이름 뒤 괄호 학년으로 같은 이름 학생 구분 미리보기에 학년 표시와 명단과 다르면 경고 학생 단어장에도 학년 표시'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7587,9 +7588,13 @@ ${a.name}`;
   }
   function wsSetDate(v) { _wsDate = v || todayLocalDateStr(); _wsItems = null; renderSpecialPanel(); }
   // ----- 묶음 붙여넣기 해석 -----
-  function wsFindEnrolled(L, name) {
+  function wsGradeKey(g) { var m = /(초|중|고)[^0-9]*([1-6])/.exec(String(g || '').replace(/\s+/g, '')); return m ? m[1] + m[2] : ''; }
+  function wsEntryGrade(e) { var st = e && e.studentId ? _students.find(function(x) { return x.id === e.studentId; }) : null; return st ? wsGradeKey(st.grade) : ''; }
+  function wsFindEnrolled(L, name, hint) {
     var n = wsNorm(name).replace(/[\(（].*$/, ''); if (!n) return '';
     var list = L.enrolled || [], hit = list.filter(function(e) { return wsNorm(e.name) === n; });
+    var hk = wsGradeKey(hint);
+    if (hit.length > 1 && hk) { var f = hit.filter(function(e) { return wsEntryGrade(e) === hk; }); if (f.length) return f[0].id; }
     if (hit.length) return hit[0].id;
     if (n.length === 2) { var g = list.filter(function(e) { return wsNorm(e.name).slice(1) === n; }); if (g.length === 1) return g[0].id; }
     return '';
@@ -7607,7 +7612,11 @@ ${a.name}`;
           p = p.trim(); var kv = /^(학생|책|출석)\s*[:：]\s*(.*)$/.exec(p);
           if (k === 0 && !kv) cur.name = p; else if (kv) wsApplyField(cur, kv[1], kv[2]);
         });
-        cur.eid = wsFindEnrolled(L, cur.name); items.push(cur); return;
+        var nm0 = cur.name, gm = /[\(（]\s*([^\)）]*?)\s*[\)）]/.exec(nm0), gh = '';
+        if (gm) { gh = gm[1]; nm0 = nm0.replace(gm[0], ''); }
+        else { var g2 = /\s+((?:초|중|고)[^\s]*[1-6][^\s]*)$/.exec(nm0); if (g2) { gh = g2[1]; nm0 = nm0.slice(0, g2.index); } }
+        cur.name = nm0.trim(); cur.hint = gh;
+        cur.eid = wsFindEnrolled(L, cur.name, gh); items.push(cur); return;
       }
       var kv2 = /^(책|출석|사건)\s*[:：]\s*(.*)$/.exec(line);
       if (kv2 && cur) { wsApplyField(cur, kv2[1], kv2[2]); if (kv2[1] === '사건') inEv = true; return; }
@@ -7695,8 +7704,8 @@ ${a.name}`;
         (s.words.length ? '<button class="btn btn-secondary btn-sm" style="padding:1px 8px;" onclick="wsShowCum(\'' + L.id + '\',\'' + e.id + '\')">📚 누적</button> <button class="btn btn-secondary btn-sm" style="padding:1px 8px;" title="누적 단어장(예문 포함) 인쇄" onclick="wsPrintCum(\'' + L.id + '\',\'' + e.id + '\')">🖨️ 누적</button>' : '') + '</td></tr>';
     }).join('');
     h += '<table style="width:100%; border-collapse:collapse; font-size:13px;"><tr style="background:#e3f3ea;"><th style="padding:4px; text-align:left;">이름</th><th style="padding:4px;">' + wsShort(d) + ' 출석</th><th style="padding:4px; text-align:left;">책</th><th style="padding:4px;">단어</th><th style="padding:4px; text-align:left;">누적</th><th style="padding:4px;"></th></tr>' + (rows || '<tr><td colspan="6" style="padding:8px; color:#888;">신청한 학생이 없어요.</td></tr>') + '</table>';
-    h += '<div style="margin-top:10px; font-size:12px; color:#555;">활동지 사진을 Claude 대화방에서 묶음으로 만든 뒤 아래에 붙여 넣으세요. (형식: <code>학생: 김민규 / 책: 책이름 / 출석: O</code> 다음 줄부터 <code>단어 | 뜻 | 예문</code>)</div>' +
-      '<textarea id="wsBox" rows="5" style="width:100%; font-size:13px; margin-top:4px;" oninput="_wsText=this.value" placeholder="[활동지묶음] ' + escapeHtml(L.name) + ' / ' + escapeHtml(d) + '&#10;학생: 김민규 / 책: 15소년 표류기 / 출석: O&#10;표류 | 물 위에 떠서 정처 없이 흘러감 | 배가 폭풍에 휩쓸려 낯선 섬으로 표류했다.">' + escapeHtml(_wsText) + '</textarea>' +
+    h += '<div style="margin-top:10px; font-size:12px; color:#555;">활동지 사진을 Claude 대화방에서 묶음으로 만든 뒤 아래에 붙여 넣으세요. (형식: <code>학생: 김민규(초4) / 책: 책이름 / 출석: O</code> 다음 줄부터 <code>단어 | 뜻 | 예문</code>)</div>' +
+      '<textarea id="wsBox" rows="5" style="width:100%; font-size:13px; margin-top:4px;" oninput="_wsText=this.value" placeholder="[활동지묶음] ' + escapeHtml(L.name) + ' / ' + escapeHtml(d) + '&#10;학생: 김민규(초4) / 책: 15소년 표류기 / 출석: O&#10;표류 | 물 위에 떠서 정처 없이 흘러감 | 배가 폭풍에 휩쓸려 낯선 섬으로 표류했다.">' + escapeHtml(_wsText) + '</textarea>' +
       '<div style="margin-top:6px;"><button class="btn btn-primary btn-sm" onclick="wsCheck(\'' + L.id + '\')">🔍 확인하기</button></div>';
     if (_wsItems && _wsItems.length) {
       var c = wsPreviewCounts();
@@ -7705,7 +7714,8 @@ ${a.name}`;
       _wsItems.forEach(function(it, i) {
         var opts = '<option value="">명단에서 선택…</option>' + (L.enrolled || []).map(function(e) { return '<option value="' + e.id + '"' + (it.eid === e.id ? ' selected' : '') + '>' + escapeHtml(e.name) + '</option>'; }).join('');
         var had = it.eid && wsRec(L, d, it.eid);
-        h += '<div style="padding:6px 0; border-top:1px dashed #ddd;"><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:13px;"><b>' + escapeHtml(it.name || '(이름 없음)') + '</b>' +
+        var eg = it.eid ? wsEntryGrade((L.enrolled || []).find(function(x) { return x.id === it.eid; })) : '', gwarn = it.hint && eg && wsGradeKey(it.hint) && wsGradeKey(it.hint) !== eg;
+        h += '<div style="padding:6px 0; border-top:1px dashed #ddd;"><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:13px;"><b>' + escapeHtml(it.name || '(이름 없음)') + '</b>' + (it.hint ? ' <span style="color:#888;">(' + escapeHtml(it.hint) + ')</span>' : '') + (gwarn ? ' <span style="color:#c0392b; font-size:11px;">학년이 명단과 달라요(' + escapeHtml(eg) + ')</span>' : '') +
           '<select onchange="wsItemSet(' + i + ',\'eid\',this.value); renderSpecialPanel()" style="width:auto; font-size:12px;' + (it.eid ? '' : ' background:#fde0e0;') + '">' + opts + '</select>' +
           '<select onchange="wsItemSet(' + i + ',\'st\',this.value)" style="width:auto; font-size:12px;"><option value="O"' + (it.st === 'O' ? ' selected' : '') + '>출석</option><option value="X"' + (it.st === 'X' ? ' selected' : '') + '>미제출</option><option value="out"' + (it.st === 'out' ? ' selected' : '') + '>퇴실</option></select>' +
           '책 ' + wsInp(it.book, '150px', 'wsItemSet(' + i + ',\'book\',this.value)') + (had ? ' <span style="font-size:11px; color:#b26a00;">이미 기록 있음 → 덮어씀</span>' : '') + '</div>' +
@@ -7741,7 +7751,7 @@ ${a.name}`;
   }
   function wsPrintSheet(lid, mode) {
     var L = spLecture(lid); if (!L) return; var names = [];
-    if (mode === 'named') names = (L.enrolled || []).map(function(e) { return e.name; });
+    if (mode === 'named') names = (L.enrolled || []).map(function(e) { var g = wsEntryGrade(e); return e.name + (g ? ' (' + g + ')' : ''); });
     else { var n = parseInt(prompt('빈 활동지를 몇 장 인쇄할까요?', '25'), 10); if (!(n > 0)) return; for (var i = 0; i < Math.min(n, 100); i++) names.push(''); }
     if (!names.length) { alert('신청한 학생이 없어요.'); return; }
     var w = window.open('', '_blank'); if (!w) { alert('팝업이 막혀 있어요. 팝업을 허용해 주세요.'); return; }
@@ -7762,7 +7772,7 @@ ${a.name}`;
       });
       var cum = groups.map(function(g) { return '<div class="gp"><div class="gd2">' + wsShort(g.d) + (g.d === date ? ' · 오늘' : '') + '</div>' + g.items.join('') + '</div>'; }).join('');
       return '<div class="pg"><div class="fr"><div class="ac">' + escapeHtml(acad) + '</div><div class="tt">' + escapeHtml(L.name) + ' · 단어장</div>' +
-        '<div class="inf"><span><b>이름</b> ' + escapeHtml(e.name) + '</span><span><b>날짜</b> ' + escapeHtml(wsDateLabel(date)) + '</span>' + (r && r.book ? '<span><b>읽은 책</b> ' + escapeHtml(r.book) + '</span>' : '') + '<span><b>출석</b> ' + s.present + '회</span></div>' +
+        '<div class="inf"><span><b>이름</b> ' + escapeHtml(e.name) + (wsEntryGrade(e) ? ' (' + wsEntryGrade(e) + ')' : '') + '</span><span><b>날짜</b> ' + escapeHtml(wsDateLabel(date)) + '</span>' + (r && r.book ? '<span><b>읽은 책</b> ' + escapeHtml(r.book) + '</span>' : '') + '<span><b>출석</b> ' + s.present + '회</span></div>' +
         (r && r.event ? '<div class="sec">📌 오늘 읽은 부분의 주요 사건</div><div class="ev">' + escapeHtml(r.event) + '</div>' : '') + '<div class="sec">📖 오늘 모은 단어 (' + today.length + '개)</div>' +
         (today.length ? '<table><tr><th style="width:9mm;">번호</th><th style="width:28mm;">낱말</th><th style="width:62mm;">뜻</th><th>예문</th></tr>' + trs + '</table>' : '<div class="no">오늘은 모르는 단어를 적지 않았어요.</div>') +
         '<div class="sec">📚 지금까지 모은 단어 (총 ' + s.words.length + '개)</div><div class="cols">' + (cum || '<div class="no">아직 없어요.</div>') + '</div>' +
