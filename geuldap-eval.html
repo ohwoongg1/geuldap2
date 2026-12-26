@@ -2559,7 +2559,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.107';
+  const APP_VERSION = 'v9.108';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2912,7 +2912,8 @@
     'v9.104 — [수정] 활동지 사건 칸이 일부 컴퓨터에서 분홍색으로 꽉 차게 나오던 것을 줄 하나씩 나눈 흰 칸으로 바꿈',
     'v9.105 — [추가] 특강 활동지 학생 이름 뒤에 학년 표기 — 이름 넣어 인쇄 시 이름과 학년 같이 인쇄 묶음에서 이름 뒤 괄호 학년으로 같은 이름 학생 구분 미리보기에 학년 표시와 명단과 다르면 경고 학생 단어장에도 학년 표시',
     'v9.106 — [추가] 학생 이름을 고치면 저장된 글쓰기·퀴즈·출석·수납·어휘 기록과 특강 명단의 옛 이름도 현재 이름으로 자동 맞춤 + 상단 "기록 이름 맞추기" 버튼(이미 고친 이름도 한 번에 정리)',
-    'v9.107 — [개선] 출석부 등원/하원 알림 버튼을 누르면 시각이 바로 출석부에 저장됨(출석 저장을 따로 안 눌러도 날짜를 옮기거나 새로고침해도 ✅등원·🏠하원 표시가 그대로 남음)'
+    'v9.107 — [개선] 출석부 등원/하원 알림 버튼을 누르면 시각이 바로 출석부에 저장됨(출석 저장을 따로 안 눌러도 날짜를 옮기거나 새로고침해도 ✅등원·🏠하원 표시가 그대로 남음)',
+    'v9.108 — [개선] 특강 활동지 "이름 넣어 인쇄"를 누르면 학생 체크 목록이 열려 전체 선택 또는 원하는 학생만 골라 인쇄할 수 있음'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7420,7 +7421,8 @@ ${a.name}`;
         '<button class="btn btn-secondary btn-sm" onclick="spAddOut(\'' + L.id + '\')">+ 재원생 외 추가</button>' +
         '<button class="btn btn-secondary btn-sm" onclick="spBulkToggle(\'' + L.id + '\')">📋 명단 붙여넣어 한 번에 추가</button></div>' +
       (_spBulkOpen === L.id ? spBulkHtml(L) : '') +
-      '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed #ddd;"><b style="font-size:13px;">📖 활동지</b><button class="btn btn-secondary btn-sm" onclick="wsPrintSheet(\'' + L.id + '\',\'named\')">🖨️ 이름 넣어 인쇄</button><button class="btn btn-secondary btn-sm" onclick="wsPrintSheet(\'' + L.id + '\',\'blank\')">🖨️ 빈 양식 인쇄</button><button class="btn btn-primary btn-sm" onclick="wsToggle(\'' + L.id + '\')">' + (_wsOpen === L.id ? '▼' : '▶') + ' 활동 기록·단어</button></div>' +
+      '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed #ddd;"><b style="font-size:13px;">📖 활동지</b><button class="btn btn-secondary btn-sm" onclick="wsPickOpen(\'' + L.id + '\')">🖨️ 이름 넣어 인쇄</button><button class="btn btn-secondary btn-sm" onclick="wsPrintSheet(\'' + L.id + '\',\'blank\')">🖨️ 빈 양식 인쇄</button><button class="btn btn-primary btn-sm" onclick="wsToggle(\'' + L.id + '\')">' + (_wsOpen === L.id ? '▼' : '▶') + ' 활동 기록·단어</button></div>' +
+      '<div id="wsPick_' + L.id + '" style="display:none; margin-top:8px; padding:10px 12px; background:#fff; border:1px solid #d9c8f0; border-radius:10px;"></div>' +
       (_wsOpen === L.id ? wsHtml(L) : '') +
       '<div style="margin-top:10px; text-align:right;"><button class="btn btn-secondary btn-sm" onclick="deleteSpecialLecture(\'' + L.id + '\')">🗑️ 이 특강 삭제</button></div></div>';
   }
@@ -7752,6 +7754,45 @@ ${a.name}`;
       '.gd{font-size:12.5px;margin:3mm 0 2mm;color:#0d6b6b}.ev2{border:1px solid #777;background:#fff}.ev2 .ln5{height:9.2mm;border-bottom:1px solid #bbb}.ev2 .ln5:last-child{border-bottom:0}table{width:100%;border-collapse:collapse}th{background:#e8f3f3;border:1px solid #777;font-size:12px;height:7mm}td{border:1px solid #777;height:9.6mm}td.n{text-align:center;color:#888;font-size:12px}' +
       '.rl{margin-top:3mm;font-size:11.5px;line-height:1.7;color:#444;border-top:1px dashed #999;padding-top:2mm}';
     return '<html><head><meta charset="utf-8"><title>활동지</title><style>' + css + '</style></head><body>' + names.map(one).join('') + '</body></html>';
+  }
+  // v9.108: 이름 넣어 인쇄 — 인쇄할 학생을 골라서(전체 선택/개별 체크) 뽑는다.
+  function wsPickOpen(lid) {
+    var L = spLecture(lid); if (!L) return;
+    var box = document.getElementById('wsPick_' + lid); if (!box) return;
+    if (box.style.display !== 'none') { box.style.display = 'none'; return; }
+    var list = L.enrolled || [];
+    if (!list.length) { alert('신청한 학생이 없어요.'); return; }
+    var rows = list.map(function(e) {
+      var g = wsEntryGrade(e);
+      return '<label style="display:inline-flex; align-items:center; gap:5px; margin:3px 12px 3px 0; font-size:13px; cursor:pointer;"><input type="checkbox" class="wsPickCk" data-lid="' + lid + '" data-eid="' + e.id + '" checked onchange="wsPickCount(\'' + lid + '\')"> ' + escapeHtml(e.name) + (g ? ' <span style="color:#888">(' + g + ')</span>' : '') + '</label>';
+    }).join('');
+    box.innerHTML = '<div style="font-size:13px; font-weight:700; margin-bottom:6px;">인쇄할 학생을 골라 주세요</div>' +
+      '<label style="font-size:13px; font-weight:700; cursor:pointer;"><input type="checkbox" id="wsPickAll_' + lid + '" checked onchange="wsPickAll(\'' + lid + '\', this.checked)"> 전체 선택</label>' +
+      '<div style="margin:6px 0 8px;">' + rows + '</div>' +
+      '<button class="btn btn-primary btn-sm" id="wsPickBtn_' + lid + '" onclick="wsPickPrint(\'' + lid + '\')">🖨️ ' + list.length + '명 인쇄</button> ' +
+      '<button class="btn btn-secondary btn-sm" onclick="wsPickOpen(\'' + lid + '\')">닫기</button>';
+    box.style.display = 'block';
+  }
+  function wsPickChecked(lid) {
+    return Array.prototype.slice.call(document.querySelectorAll('.wsPickCk')).filter(function(c) { return c.getAttribute('data-lid') === lid && c.checked; });
+  }
+  function wsPickAll(lid, on) {
+    Array.prototype.slice.call(document.querySelectorAll('.wsPickCk')).forEach(function(c) { if (c.getAttribute('data-lid') === lid) c.checked = on; });
+    wsPickCount(lid);
+  }
+  function wsPickCount(lid) {
+    var all = Array.prototype.slice.call(document.querySelectorAll('.wsPickCk')).filter(function(c) { return c.getAttribute('data-lid') === lid; });
+    var n = all.filter(function(c) { return c.checked; }).length;
+    var b = document.getElementById('wsPickBtn_' + lid); if (b) { b.textContent = '🖨️ ' + n + '명 인쇄'; b.disabled = !n; }
+    var a = document.getElementById('wsPickAll_' + lid); if (a) a.checked = (n === all.length);
+  }
+  function wsPickPrint(lid) {
+    var L = spLecture(lid); if (!L) return;
+    var ids = wsPickChecked(lid).map(function(c) { return c.getAttribute('data-eid'); });
+    if (!ids.length) { alert('인쇄할 학생을 한 명 이상 골라 주세요.'); return; }
+    var names = (L.enrolled || []).filter(function(e) { return ids.indexOf(e.id) >= 0; }).map(function(e) { var g = wsEntryGrade(e); return e.name + (g ? ' (' + g + ')' : ''); });
+    var w = window.open('', '_blank'); if (!w) { alert('팝업이 막혀 있어요. 팝업을 허용해 주세요.'); return; }
+    w.document.write(wsSheetHtml(L, names)); w.document.close(); setTimeout(function() { w.print(); }, 400);
   }
   function wsPrintSheet(lid, mode) {
     var L = spLecture(lid); if (!L) return; var names = [];
