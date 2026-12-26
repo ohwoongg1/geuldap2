@@ -2561,7 +2561,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.111';
+  const APP_VERSION = 'v9.112';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2918,7 +2918,8 @@
     'v9.108 — [개선] 특강 활동지 "이름 넣어 인쇄"를 누르면 학생 체크 목록이 열려 전체 선택 또는 원하는 학생만 골라 인쇄할 수 있음',
     'v9.109 — [개선] 특강 활동지 날짜칸에 인쇄하는 날 날짜 자동 기입 + 하단 주의사항에 친구 독서 방해·소리 내면 퇴실, 그날 출석 불인정 추가',
     'v9.110 — [중요 수정] 받은 수납이 있는 특강은 삭제해도 지워지지 않고 "보관"으로 바뀜(특강 목록에서만 숨기고 그달 수납 요약에는 계속 포함, 아래 "보관한 특강"에서 되돌리기). 수납이 없는 특강만 완전 삭제',
-    'v9.111 — [신규] 수납 관리에 "📊 수입 집계"(정규 수업비+특강 수납 월별·연간 합계, 수납방법별 합계, 엑셀 CSV 저장) 추가 + 현금출납장 수입에 특강 수납도 자동 포함'
+    'v9.111 — [신규] 수납 관리에 "📊 수입 집계"(정규 수업비+특강 수납 월별·연간 합계, 수납방법별 합계, 엑셀 CSV 저장) 추가 + 현금출납장 수입에 특강 수납도 자동 포함',
+    'v9.112 — [추가] 특강 출석 인정: 활동지를 제출(출석 O)하면 자동 인정, 미제출·퇴실·미기록이어도 원장이 "출석 인정"을 체크하면(사유 메모 가능) 출석 횟수·출석왕 계산에 포함'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7611,7 +7612,7 @@ ${a.name}`;
     Object.keys(wl).sort().forEach(function(d) {
       if (uptoDate && d > uptoDate) return;
       var r = wl[d] ? wl[d][eid] : null; if (!r) return;
-      if (r.st === 'O') present++;
+      if (r.st === 'O' || r.ok) present++; // v9.112: 활동지 제출(O)은 자동 인정, 원장이 사유를 보고 직접 인정(ok)한 날도 출석
       (r.words || []).forEach(function(x) { var k = String(x.w || '').trim(); if (!k || seen[k]) return; seen[k] = 1; words.push({ w: k, m: x.m || '', e: x.e || '', d: d }); });
     });
     return { present: present, words: words };
@@ -7623,7 +7624,7 @@ ${a.name}`;
     var r = wsRec(L, date, e.id), nm = studentGivenNameCasual(e.name), s = wsStat(L, e.id, date);
     var today = ((r && r.words) || []).filter(function(x) { return String(x.w || '').trim(); });
     var out = ['[글답 안내] ' + L.name + ' — ' + wsDateLabel(date), '안녕하세요, 학부모님. 글답국어독서논술학원입니다.',
-      nm + '가 오늘 활동지를 제출했습니다.' + (r && r.book ? ' (읽은 책: ' + r.book + ')' : ''), ''];
+      (r && r.st !== 'O' && r.ok ? nm + '가 오늘 출석으로 인정되었습니다.' : nm + '가 오늘 활동지를 제출했습니다.') + (r && r.book ? ' (읽은 책: ' + r.book + ')' : ''), ''];
     if (r && r.event) { out.push('📌 오늘 읽은 부분'); out.push(r.event); out.push(''); }
     if (today.length) {
       out.push('📖 오늘 모은 단어 (' + today.length + '개)');
@@ -7669,6 +7670,18 @@ ${a.name}`;
     if (!val) { delete L.wlog[d][eid]; if (!Object.keys(L.wlog[d]).length) delete L.wlog[d]; }
     else { var r = L.wlog[d][eid] || { book: '', words: [] }; r.st = val; L.wlog[d][eid] = r; }
     saveSpecial(); renderSpecialPanel();
+  }
+  // v9.112: 출석 인정 — 활동지를 제출하면(출석 O) 자동 인정, 그 외(미제출·퇴실·미기록)라도 원장이 사정을 반영해 직접 인정하면 출석 횟수에 포함
+  function wsToggleOk(lid, eid, on) {
+    var L = spLecture(lid); if (!L) return; if (!L.wlog) L.wlog = {};
+    var d = _wsDate; if (!d) return; if (!L.wlog[d]) L.wlog[d] = {};
+    var r = L.wlog[d][eid] || { st: 'X', book: '', words: [] };
+    if (on) {
+      var why = prompt('출석으로 인정하는 사유를 적어 두세요(선택, 나중에 확인용)', r.okNote || '');
+      if (why === null) { renderSpecialPanel(); return; }
+      r.ok = true; r.okNote = String(why).trim();
+    } else { delete r.ok; delete r.okNote; if (!r.st || (r.st === 'X' && !(r.words || []).length && !r.book && !r.event)) { delete L.wlog[d][eid]; if (!Object.keys(L.wlog[d]).length) delete L.wlog[d]; saveSpecial(); renderSpecialPanel(); return; } }
+    L.wlog[d][eid] = r; saveSpecial(); renderSpecialPanel();
   }
   function wsSetDate(v) { _wsDate = v || todayLocalDateStr(); _wsItems = null; renderSpecialPanel(); }
   // ----- 묶음 붙여넣기 해석 -----
@@ -7751,7 +7764,8 @@ ${a.name}`;
     var n = 0, skip = 0;
     _wsItems.forEach(function(it) {
       if (!it.eid) { skip++; return; }
-      L.wlog[d][it.eid] = { st: it.st, book: it.book, event: String(it.event || '').trim(), words: it.words.filter(function(x) { return String(x.w).trim(); }).map(function(x) { return { w: String(x.w).trim(), m: String(x.m).trim(), e: String(x.e).trim() }; }) };
+      var _prevOk = (L.wlog[d][it.eid] || {}); L.wlog[d][it.eid] = { st: it.st, book: it.book, event: String(it.event || '').trim(), words: it.words.filter(function(x) { return String(x.w).trim(); }).map(function(x) { return { w: String(x.w).trim(), m: String(x.m).trim(), e: String(x.e).trim() }; }) };
+      if (_prevOk.ok) { L.wlog[d][it.eid].ok = true; if (_prevOk.okNote) L.wlog[d][it.eid].okNote = _prevOk.okNote; }
       n++;
     });
     _wsItems = null; _wsText = ''; saveSpecial(); renderSpecialPanel();
@@ -7781,10 +7795,12 @@ ${a.name}`;
     var rows = (L.enrolled || []).map(function(e) {
       var r = wsRec(L, d, e.id), s = wsStat(L, e.id), st = r ? r.st : '', nw = r ? (r.words || []).length : 0;
       var sel = '<select onchange="wsSetSt(\'' + L.id + '\',\'' + e.id + '\',this.value)" style="width:auto; font-size:12px;"><option value="">미기록</option><option value="O"' + (st === 'O' ? ' selected' : '') + '>출석</option><option value="X"' + (st === 'X' ? ' selected' : '') + '>미제출</option><option value="out"' + (st === 'out' ? ' selected' : '') + '>퇴실</option></select>';
-      return '<tr style="' + (st === 'O' ? 'background:#f1faf4;' : st ? 'background:#fff4f2;' : '') + '"><td style="padding:4px 6px;"><b>' + escapeHtml(e.name) + '</b></td><td style="padding:4px 6px;">' + sel + '</td>' +
+      var okOn = !!(r && r.ok), cnt = (st === 'O' || okOn);
+      var okBox = (st === 'O') ? '<span style="font-size:11px; color:#2a7a4a;">자동 인정</span>' : '<label style="font-size:11px; white-space:nowrap; cursor:pointer;" title="' + escapeHtml((r && r.okNote) || '활동지를 못 냈어도 사정을 반영해 출석으로 인정') + '"><input type="checkbox"' + (okOn ? ' checked' : '') + ' onchange="wsToggleOk(\'' + L.id + '\',\'' + e.id + '\',this.checked)"> 출석 인정' + (okOn && r.okNote ? ' ✎' : '') + '</label>';
+      return '<tr style="' + (cnt ? 'background:#f1faf4;' : st ? 'background:#fff4f2;' : '') + '"><td style="padding:4px 6px;"><b>' + escapeHtml(e.name) + '</b></td><td style="padding:4px 6px;">' + sel + ' ' + okBox + '</td>' +
         '<td style="padding:4px 6px; font-size:12px;">' + escapeHtml((r && r.book) || '') + '</td><td style="padding:4px 6px; text-align:center;">' + (r ? nw + '개' : '') + '</td>' +
         '<td style="padding:4px 6px; font-size:12px;">누적 ' + s.words.length + '개 · 출석 ' + s.present + '/' + ses + (s.present >= need ? ' 👑' : '') + '</td>' +
-        '<td style="padding:4px 6px; white-space:nowrap;">' + (st === 'O' ? '<button class="btn btn-primary btn-sm" style="padding:1px 8px;" onclick="wsShowMsg(\'' + L.id + '\',\'' + e.id + '\')">📋 학부모 안내</button> <button class="btn btn-primary btn-sm" style="padding:1px 8px;" onclick="wsPrintDay(\'' + L.id + '\',\'' + e.id + '\')">🖨️ 단어장</button> ' : '') +
+        '<td style="padding:4px 6px; white-space:nowrap;">' + ((st === 'O' || okOn) ? '<button class="btn btn-primary btn-sm" style="padding:1px 8px;" onclick="wsShowMsg(\'' + L.id + '\',\'' + e.id + '\')">📋 학부모 안내</button> <button class="btn btn-primary btn-sm" style="padding:1px 8px;" onclick="wsPrintDay(\'' + L.id + '\',\'' + e.id + '\')">🖨️ 단어장</button> ' : '') +
         (s.words.length ? '<button class="btn btn-secondary btn-sm" style="padding:1px 8px;" onclick="wsShowCum(\'' + L.id + '\',\'' + e.id + '\')">📚 누적</button> <button class="btn btn-secondary btn-sm" style="padding:1px 8px;" title="누적 단어장(예문 포함) 인쇄" onclick="wsPrintCum(\'' + L.id + '\',\'' + e.id + '\')">🖨️ 누적</button>' : '') + '</td></tr>';
     }).join('');
     h += '<table style="width:100%; border-collapse:collapse; font-size:13px;"><tr style="background:#e3f3ea;"><th style="padding:4px; text-align:left;">이름</th><th style="padding:4px;">' + wsShort(d) + ' 출석</th><th style="padding:4px; text-align:left;">책</th><th style="padding:4px;">단어</th><th style="padding:4px; text-align:left;">누적</th><th style="padding:4px;"></th></tr>' + (rows || '<tr><td colspan="6" style="padding:8px; color:#888;">신청한 학생이 없어요.</td></tr>') + '</table>';
@@ -7910,7 +7926,7 @@ ${a.name}`;
   }
   function wsPrintDay(lid, eid) {
     var L = spLecture(lid); if (!L) return; var d = _wsDate || todayLocalDateStr();
-    var ids = eid === 'all' ? (L.enrolled || []).filter(function(e) { var r = wsRec(L, d, e.id); return r && r.st === 'O'; }).map(function(e) { return e.id; }) : [eid];
+    var ids = eid === 'all' ? (L.enrolled || []).filter(function(e) { var r = wsRec(L, d, e.id); return r && (r.st === 'O' || r.ok); }).map(function(e) { return e.id; }) : [eid];
     if (!ids.length) { alert(wsDateLabel(d) + ' 출석으로 기록된 학생이 없어요.'); return; }
     var w = window.open('', '_blank'); if (!w) { alert('팝업이 막혀 있어요. 팝업을 허용해 주세요.'); return; }
     w.document.write(wsHandoutHtml(L, ids, d)); w.document.close(); setTimeout(function() { w.print(); }, 400);
