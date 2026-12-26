@@ -1005,6 +1005,7 @@
         <div style="display:flex; gap:6px;">
           <input type="month" id="payMonth" style="width:auto;" onchange="loadPayments(this.value)">
           <button class="btn btn-secondary btn-sm" onclick="toggleSpecialPanel()" id="spBtn">🎓 특강 수납</button>
+          <button class="btn btn-secondary btn-sm" onclick="toggleIncomePanel()" id="incBtn">📊 수입 집계</button>
           <button class="btn btn-secondary btn-sm" onclick="printConsultSheet()">🖨️ 상담용 등록 가능 시간(2장)</button>
           <button class="btn btn-secondary btn-sm" onclick="ttOpenKakaoSend()">💬 카톡용 안내 복사</button>
           <button class="btn btn-secondary btn-sm" onclick="togglePaymentCalendar()">📅 캘린더 보기</button>
@@ -1014,6 +1015,7 @@
       </div>
       <div id="paySummary" style="font-size:13px; color:#888; margin-bottom:4px;"></div>
       <div id="spSummary" style="font-size:13px; color:#6b3fa0; margin-bottom:10px;"></div>
+      <div id="incPanel" style="display:none; margin-bottom:16px; padding:14px; border:2px solid #b9d9c4; border-radius:10px; background:#f6fbf7;"></div>
       <div id="spPanel" style="display:none; margin-bottom:16px; padding:14px; border:2px solid #d9c7ef; border-radius:10px; background:#fbf8ff;"></div>
       <div id="paymentCalendarSection" style="display:none; margin-bottom:16px;">
         <div style="font-size:11.5px; color:#999; margin-bottom:8px;">결제일(매월 그 학생의 청구일) 칸에 학생들이 동그라미로 표시돼요. 초록 동그라미는 수납 완료, 빨간 동그라미는 미납이에요. 이름 위에 마우스를 올리면 학생 이름이 보여요.</div>
@@ -2559,7 +2561,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.109';
+  const APP_VERSION = 'v9.111';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2914,7 +2916,9 @@
     'v9.106 — [추가] 학생 이름을 고치면 저장된 글쓰기·퀴즈·출석·수납·어휘 기록과 특강 명단의 옛 이름도 현재 이름으로 자동 맞춤 + 상단 "기록 이름 맞추기" 버튼(이미 고친 이름도 한 번에 정리)',
     'v9.107 — [개선] 출석부 등원/하원 알림 버튼을 누르면 시각이 바로 출석부에 저장됨(출석 저장을 따로 안 눌러도 날짜를 옮기거나 새로고침해도 ✅등원·🏠하원 표시가 그대로 남음)',
     'v9.108 — [개선] 특강 활동지 "이름 넣어 인쇄"를 누르면 학생 체크 목록이 열려 전체 선택 또는 원하는 학생만 골라 인쇄할 수 있음',
-    'v9.109 — [개선] 특강 활동지 날짜칸에 인쇄하는 날 날짜 자동 기입 + 하단 주의사항에 친구 독서 방해·소리 내면 퇴실, 그날 출석 불인정 추가'
+    'v9.109 — [개선] 특강 활동지 날짜칸에 인쇄하는 날 날짜 자동 기입 + 하단 주의사항에 친구 독서 방해·소리 내면 퇴실, 그날 출석 불인정 추가',
+    'v9.110 — [중요 수정] 받은 수납이 있는 특강은 삭제해도 지워지지 않고 "보관"으로 바뀜(특강 목록에서만 숨기고 그달 수납 요약에는 계속 포함, 아래 "보관한 특강"에서 되돌리기). 수납이 없는 특강만 완전 삭제',
+    'v9.111 — [신규] 수납 관리에 "📊 수입 집계"(정규 수업비+특강 수납 월별·연간 합계, 수납방법별 합계, 엑셀 CSV 저장) 추가 + 현금출납장 수입에 특강 수납도 자동 포함'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -6419,18 +6423,27 @@ ${a.name}`;
     renderCashLedger();
   }
 
+  // v9.111: 수입 내역 한 곳에서 계산 — 정규 수업비(수납관리) + 특강 수납(보관한 특강 포함). 입금 처리(paid)된 건만, 입금일 기준 달.
+  function incomeEntriesForMonth(monthStr) {
+    const out = [];
+    (window._payments || []).filter(function(p) { return p.month === monthStr && p.paid; }).forEach(function(p) {
+      out.push({ date: p.paidDate || (monthStr + '-01'), kind: '정규', category: '학원비', item: (p.studentName || '') + ' 수강료', amount: Number(p.amount) || 0, method: p.method || '', source: '자동(수납관리)' });
+    });
+    (window._spLectures || []).forEach(function(L) {
+      (L.enrolled || []).forEach(function(e) {
+        if (!e.paid) return;
+        const d = e.paidDate || ((L.payMonth || String(L.start || '').slice(0, 7)) + '-01');
+        if (String(d).slice(0, 7) !== monthStr) return;
+        out.push({ date: d, kind: '특강', category: '특강수강료', item: (e.name || '') + ' ' + (L.name || '특강') + (L.archived ? ' (보관)' : ''), amount: Number(e.fee) || 0, method: e.method || '', source: '자동(특강수납)' });
+      });
+    });
+    return out;
+  }
   function cashLedgerEntries(monthStr) {
-    // 수입: 수납관리에서 그 달에 실제로 입금 처리(paid=true)된 건들을 자동으로 가져온다.
-    const income = (window._payments||[])
-      .filter(p => p.month === monthStr && p.paid)
-      .map(p => ({
-        date: p.paidDate || (monthStr + '-01'),
-        type: '수입',
-        category: '학원비',
-        item: (p.studentName||'') + ' 수강료',
-        amount: p.amount || 0,
-        source: '자동(수납관리)'
-      }));
+    // 수입: 수납관리(정규) + 특강 수납에서 그 달에 실제로 입금 처리된 건들을 자동으로 가져온다.
+    const income = incomeEntriesForMonth(monthStr).map(function(x) {
+      return { date: x.date, type: '수입', category: x.category, item: x.item, amount: x.amount, source: x.source };
+    });
     // 지출: 직접 입력한 내역
     const expense = (window._expenses||[])
       .filter(e => (e.date||'').slice(0,7) === monthStr)
@@ -6439,6 +6452,59 @@ ${a.name}`;
         amount: e.amount || 0, source: '수동', id: e.id
       }));
     return income.concat(expense).sort((a,b) => (a.date||'').localeCompare(b.date||''));
+  }
+
+  // ===== v9.111: 수입 집계 (정규 수업비 + 특강 수납, 월·연간, 수납방법별, 엑셀(CSV) 저장) =====
+  var _incYear = null;
+  function toggleIncomePanel() {
+    const box = document.getElementById('incPanel'); if (!box) return;
+    if (box.style.display === 'none') {
+      const m = (document.getElementById('payMonth') && document.getElementById('payMonth').value) || todayLocalDateStr().slice(0, 7);
+      _incYear = Number(m.slice(0, 4)); box.style.display = ''; renderIncomePanel();
+    } else box.style.display = 'none';
+  }
+  function incSetYear(v) { v = parseInt(v, 10); if (v > 2000 && v < 2100) { _incYear = v; renderIncomePanel(); } }
+  function incYearData(y) {
+    const rows = [];
+    for (let m = 1; m <= 12; m++) {
+      const ms = y + '-' + String(m).padStart(2, '0');
+      const es = incomeEntriesForMonth(ms);
+      const reg = es.filter(function(x) { return x.kind === '정규'; }).reduce(function(t, x) { return t + x.amount; }, 0);
+      const spc = es.filter(function(x) { return x.kind === '특강'; }).reduce(function(t, x) { return t + x.amount; }, 0);
+      rows.push({ ms: ms, m: m, reg: reg, spc: spc, tot: reg + spc, entries: es });
+    }
+    return rows;
+  }
+  function renderIncomePanel() {
+    const box = document.getElementById('incPanel'); if (!box) return;
+    const y = _incYear || new Date().getFullYear();
+    const rows = incYearData(y);
+    const sum = function(k) { return rows.reduce(function(t, r) { return t + r[k]; }, 0); };
+    const methods = {};
+    rows.forEach(function(r) { r.entries.forEach(function(x) { const k = x.method || '(수납방법 미기재)'; methods[k] = (methods[k] || 0) + x.amount; }); });
+    const fm = function(n) { return n.toLocaleString() + '원'; };
+    const tr = rows.map(function(r) { return '<tr><td style="padding:4px 8px; border:1px solid #cfe3d6;">' + r.m + '월</td><td style="padding:4px 8px; border:1px solid #cfe3d6; text-align:right;">' + fm(r.reg) + '</td><td style="padding:4px 8px; border:1px solid #cfe3d6; text-align:right;">' + fm(r.spc) + '</td><td style="padding:4px 8px; border:1px solid #cfe3d6; text-align:right; font-weight:700;">' + fm(r.tot) + '</td></tr>'; }).join('');
+    const mt = Object.keys(methods).sort().map(function(k) { return '<span style="display:inline-block; margin:2px 12px 2px 0; font-size:13px;">' + escapeHtml(k) + ' <b>' + fm(methods[k]) + '</b></span>'; }).join('') || '<span style="color:#999; font-size:13px;">입금 처리된 내역이 없어요.</span>';
+    box.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;"><b style="font-size:15px; color:#1a6b3a;">📊 수입 집계 <span style="font-weight:400; font-size:12px; color:#777;">— 입금 처리된 건만, 입금일 기준</span></b>' +
+      '<span style="display:flex; gap:6px; align-items:center;"><input type="number" value="' + y + '" min="2020" max="2099" style="width:90px;" onchange="incSetYear(this.value)"><button class="btn btn-secondary btn-sm" onclick="incCsv()">⬇ 엑셀(CSV) 저장</button><button class="btn btn-secondary btn-sm" onclick="document.getElementById(\'incPanel\').style.display=\'none\'">닫기</button></span></div>' +
+      '<table style="border-collapse:collapse; width:100%; font-size:13px;"><tr style="background:#e3f2e8;"><th style="padding:4px 8px; border:1px solid #cfe3d6;">월</th><th style="padding:4px 8px; border:1px solid #cfe3d6;">정규 수업비</th><th style="padding:4px 8px; border:1px solid #cfe3d6;">특강 수납</th><th style="padding:4px 8px; border:1px solid #cfe3d6;">합계</th></tr>' + tr +
+      '<tr style="background:#e3f2e8; font-weight:800;"><td style="padding:5px 8px; border:1px solid #cfe3d6;">' + y + '년 합계</td><td style="padding:5px 8px; border:1px solid #cfe3d6; text-align:right;">' + fm(sum('reg')) + '</td><td style="padding:5px 8px; border:1px solid #cfe3d6; text-align:right;">' + fm(sum('spc')) + '</td><td style="padding:5px 8px; border:1px solid #cfe3d6; text-align:right;">' + fm(sum('tot')) + '</td></tr></table>' +
+      '<div style="margin-top:10px; font-size:13px; font-weight:700;">수납방법별 합계 (' + y + '년)</div><div>' + mt + '</div>' +
+      '<div style="margin-top:8px; font-size:12px; color:#888; line-height:1.6;">※ 정규 수업비는 수납 관리에서 "입금(수납)" 체크된 건, 특강은 특강 수납에서 수납 체크된 건(보관한 특강 포함)만 더해요. 정규 수업비의 달은 수납 월 기준, 특강은 수납한 날짜 기준이에요. 신고 전에는 통장·결제선생 내역과 꼭 맞춰 보세요.</div>';
+  }
+  function incCsv() {
+    const y = _incYear || new Date().getFullYear();
+    const rows = incYearData(y);
+    const q = function(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const lines = [['날짜', '구분', '항목', '수납방법', '금액'].map(q).join(',')];
+    rows.forEach(function(r) { r.entries.slice().sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); }).forEach(function(x) { lines.push([x.date, x.kind, x.item, x.method || '', x.amount].map(q).join(',')); }); });
+    lines.push('');
+    lines.push(['월', '정규 수업비', '특강 수납', '합계'].map(q).join(','));
+    rows.forEach(function(r) { lines.push([r.m + '월', r.reg, r.spc, r.tot].join(',')); });
+    lines.push([y + '년 합계', rows.reduce(function(t, r) { return t + r.reg; }, 0), rows.reduce(function(t, r) { return t + r.spc; }, 0), rows.reduce(function(t, r) { return t + r.tot; }, 0)].join(','));
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '수입집계_' + y + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
 
   function renderCashLedger() {
@@ -7374,10 +7440,14 @@ ${a.name}`;
   }
   function renderSpecialPanel() {
     const box = document.getElementById('spPanel'); if (!box) return;
-    const ls = window._spLectures.slice().sort(function(a, b) { return String(b.start || '').localeCompare(String(a.start || '')); });
+    const sortFn = function(a, b) { return String(b.start || '').localeCompare(String(a.start || '')); };
+    const ls = window._spLectures.filter(function(x) { return !x.archived; }).sort(sortFn);
+    const arch = window._spLectures.filter(function(x) { return x.archived; }).sort(sortFn);
+    const archHtml = arch.length ? '<details style="margin-top:10px;"><summary style="cursor:pointer; font-weight:700; font-size:13px;">📦 보관한 특강 (' + arch.length + ') — 수납 기록은 그대로 남아 있어요</summary>' + arch.map(function(L) { const st = spStat(L); return '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px dashed #ddd; font-size:13px;"><span>' + escapeHtml(L.name) + ' · ' + escapeHtml(L.payMonth || String(L.start || '').slice(0, 7)) + ' · 수납 ' + st.paid.toLocaleString() + '원 (신청 ' + st.n + '명)</span><button class="btn btn-secondary btn-sm" onclick="spRestore(\'' + L.id + '\')">↩ 되돌리기</button></div>'; }).join('') + '</details>' : '';
     box.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b style="font-size:15px; color:#6b3fa0;">🎓 특강 수납</b><button class="btn btn-secondary btn-sm" onclick="document.getElementById(\'spPanel\').style.display=\'none\'">닫기</button></div>' +
       '<div style="font-size:12px; color:#888; margin-bottom:10px;">정규 월 수업료와 따로 관리돼요. 체크한 결과는 위 수납 요약에도 표시됩니다(수납 월 기준).</div>' +
       (ls.length ? ls.map(spLectureHtml).join('') : '<div style="color:#999; font-size:13px; margin-bottom:10px;">등록된 특강이 없어요.</div>') +
+      archHtml +
       '<details style="margin-top:10px;"' + (ls.length ? '' : ' open') + '><summary style="cursor:pointer; font-weight:700; font-size:13px;">+ 새 특강 만들기</summary>' +
       '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-top:8px;">' +
       '<input id="spName" placeholder="특강 이름 (예: 중등 국어 한 권 떼기)" style="grid-column:1/-1;">' +
@@ -7396,9 +7466,16 @@ ${a.name}`;
   }
   function deleteSpecialLecture(id) {
     const L = spLecture(id); if (!L) return;
-    if (!confirm('「' + L.name + '」과 신청자 ' + (L.enrolled || []).length + '명의 수납 기록을 모두 지울까요?')) return;
-    window._spLectures = window._spLectures.filter(function(x) { return x.id !== id; }); saveSpecial(); renderSpecialPanel();
+    // v9.110: 받은 수납이 있는 특강은 지우지 않고 '보관'한다(목록에서만 숨기고, 그달 수납 요약·합계에는 그대로 남김)
+    const stD = spStat(L);
+    if (stD.paid > 0 || (L.enrolled || []).some(function(e) { return e.paid; })) {
+      if (!confirm('「' + L.name + '」에는 받은 수납 ' + stD.paid.toLocaleString() + '원이 있어요.\n\n수납 기록은 지우면 안 되니까 삭제하지 않고 "보관"할게요.\n- 특강 목록에서는 숨겨져요\n- 그달 수납 요약에는 계속 포함돼요\n- 아래 "보관한 특강"에서 언제든 되돌릴 수 있어요\n\n보관할까요?')) return;
+      L.archived = true; saveSpecial(); renderSpecialPanel(); renderSpecialSummary(); return;
+    }
+    if (!confirm('「' + L.name + '」과 신청자 ' + (L.enrolled || []).length + '명의 기록을 모두 지울까요? (받은 수납은 없어요)')) return;
+    window._spLectures = window._spLectures.filter(function(x) { return x.id !== id; }); saveSpecial(); renderSpecialPanel(); renderSpecialSummary();
   }
+  function spRestore(id) { const L = spLecture(id); if (!L) return; L.archived = false; saveSpecial(); renderSpecialPanel(); renderSpecialSummary(); }
   function spLectureHtml(L) {
     const st = spStat(L), open = _spOpen === L.id;
     const head = '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; cursor:pointer;" onclick="spToggle(\'' + L.id + '\')"><div><b>' + (open ? '▼ ' : '▶ ') + escapeHtml(L.name) + '</b> <span style="font-size:12px; color:#888;">' + escapeHtml((L.start || '').slice(5).replace('-', '/')) + (L.end ? ' ~ ' + escapeHtml(L.end.slice(5).replace('-', '/')) : '') + ' · 재원생 ' + (L.feeIn || 0).toLocaleString() + '원 / 외 ' + (L.feeOut || 0).toLocaleString() + '원 · 수납월 ' + escapeHtml(L.payMonth || '') + '</span></div>' +
@@ -7425,7 +7502,7 @@ ${a.name}`;
       '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed #ddd;"><b style="font-size:13px;">📖 활동지</b><button class="btn btn-secondary btn-sm" onclick="wsPickOpen(\'' + L.id + '\')">🖨️ 이름 넣어 인쇄</button><button class="btn btn-secondary btn-sm" onclick="wsPrintSheet(\'' + L.id + '\',\'blank\')">🖨️ 빈 양식 인쇄</button><button class="btn btn-primary btn-sm" onclick="wsToggle(\'' + L.id + '\')">' + (_wsOpen === L.id ? '▼' : '▶') + ' 활동 기록·단어</button></div>' +
       '<div id="wsPick_' + L.id + '" style="display:none; margin-top:8px; padding:10px 12px; background:#fff; border:1px solid #d9c8f0; border-radius:10px;"></div>' +
       (_wsOpen === L.id ? wsHtml(L) : '') +
-      '<div style="margin-top:10px; text-align:right;"><button class="btn btn-secondary btn-sm" onclick="deleteSpecialLecture(\'' + L.id + '\')">🗑️ 이 특강 삭제</button></div></div>';
+      '<div style="margin-top:10px; text-align:right;"><button class="btn btn-secondary btn-sm" onclick="deleteSpecialLecture(\'' + L.id + '\')">🗑️ 이 특강 삭제·보관</button></div></div>';
   }
   // 특강 영수증 — 정규 영수증(별지 제24호)과 같은 양식, 과정명=특강 이름·교습기간=특강 기간. 일련번호는 처음 발급할 때 한 번만 정하고 다시 인쇄해도 같은 번호.
   async function spReceipt(lid, eid) {
