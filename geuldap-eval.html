@@ -2561,7 +2561,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.116';
+  const APP_VERSION = 'v9.117';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2923,7 +2923,8 @@
     'v9.113 — [규칙] 특강 출석 인정은 활동지 제출 + 모르는 낱말 하루 최소 3개. 3개 미만이면 자동 인정이 안 되고(낱말 N/3개 표시) 원장이 사정을 보고 "출석 인정"을 체크할 수 있음. 활동지 인쇄물 규칙 문구도 반영',
     'v9.114 — [규칙] 특강 출석 인정 조건에 주요 사건 기록(간단하게라도) 추가: 활동지 제출 + 사건 + 낱말 3개 이상. 하나라도 빠지면 자동 인정 안 됨("사건 없음" 표시), 원장 직접 인정 가능',
     'v9.115 — [개선] 아이들에게 나눠주는 활동지 제목 아래에 "출석 인정 조건: 주요 사건 + 낱말 3개 이상 + 제출" 빨간 테두리 안내 추가',
-    'v9.116 — [수정] 결제선생 과정명 — 특강을 함께 청구로 합산하면 과정명에 방학특강이 붙어 정규 수업 더하기 방학특강(특강 이름) 꼴로 복사됨 합산하지 않으면 예전처럼 입력한 이름 그대로'
+    'v9.116 — [수정] 결제선생 과정명 — 특강을 함께 청구로 합산하면 과정명에 방학특강이 붙어 정규 수업 더하기 방학특강(특강 이름) 꼴로 복사됨 합산하지 않으면 예전처럼 입력한 이름 그대로',
+    'v9.117 — [추가] 결제선생 과정명에 방학특강 기간 표시 — 특강 시작일과 종료일로 계산한 주 수가 붙어 방학특강(고전 명작 몰입독서 7주) 꼴로 복사됨 특강 단독 청구와 합산 모두 적용 이름에 이미 주 수가 있으면 중복해서 붙이지 않음'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7965,12 +7966,17 @@ ${a.name}`;
     return d > 0 ? Math.max(1, Math.ceil(d / 7)) + '주' : '';
   }
   // 수강과정 문구: 합산(체크)한 항목의 과정명이 "A + B" 꼴로 자동으로 이어진다
-  function pcSpName(n) { n = String(n || ''); return /방학특강/.test(n) ? n : '방학특강(' + n + ')'; }
+  function pcSpName(n, lid) {
+    n = String(n || ''); const L = lid ? spLecture(lid) : null; let w = pcWeeks(L);
+    if (/[0-9]+주/.test(n)) w = ''; // 이름에 이미 기간이 적혀 있으면 다시 붙이지 않음
+    if (/방학특강/.test(n)) return n + (w ? ' ' + w : '');
+    return '방학특강(' + n + (w ? ' ' + w : '') + ')';
+  }
+  // 특강 과정명에는 "방학특강"과 특강 기간(시작~종료일로 계산한 주 수, 예: 7주)을 붙인다. 특강 이름 자체는 그대로.
   function pcCourse() {
     const o = _pc, on = (o.extras || []).filter(function(x) { return x.on; });
-    if (!on.length) return o.course;
-    // 합산(➕)할 때는 특강 과정명 앞에 "방학특강"을 붙여 정규 수업과 구분한다 (특강 이름 자체는 그대로)
-    return [o.kind === 'special' ? pcSpName(o.course) : o.course].concat(on.map(function(x) { return x.kind === 'special' ? pcSpName(x.course) : x.course; })).join(' + ');
+    if (!on.length) return o.kind === 'special' ? pcSpName(o.course, o.lid) : o.course;
+    return [o.kind === 'special' ? pcSpName(o.course, o.lid) : o.course].concat(on.map(function(x) { return x.kind === 'special' ? pcSpName(x.course, x.lid) : x.course; })).join(' + ');
   }
   function pcMessage() {
     const o = _pc, on = (o.extras || []).filter(function(x) { return x.on; });
