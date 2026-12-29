@@ -2568,7 +2568,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.120';
+  const APP_VERSION = 'v9.121';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2934,7 +2934,8 @@
     'v9.117 — [추가] 결제선생 과정명에 방학특강 기간 표시 — 특강 시작일과 종료일로 계산한 주 수가 붙어 방학특강(고전 명작 몰입독서 7주) 꼴로 복사됨 특강 단독 청구와 합산 모두 적용 이름에 이미 주 수가 있으면 중복해서 붙이지 않음',
     'v9.118 — [신규] 출석부에 출석·하원 문자 화면 추가 — 오늘 요일 시간표의 아이를 자동으로 불러와 수업 중 아직 안 온 아이 하원 완료 결석 네 구역으로 보여 줌 출석 복사를 누르면 길동이 출석하였습니다 문자를 복사하고 누른 시각을 출석 시각으로 저장 출석 처리도 함께 됨 하원 예정은 출석 시각 더하기 수업 시간이고 지나면 빨간색 하원 복사 다시 복사 되돌리기 결석 출석 시각 5분 조정 수업 시간 30분 조정 출석 취소 보강 추가 지원 자동 복사가 안 되면 문구를 화면에 보여 줌 기존 출석 기록에 그대로 저장되어 일별 월별 출석부와 같이 쓰이고 보강 시작 시각과 수업 길이 칸이 추가됨',
     'v9.119 — [변경] 어휘 진단 시험지 — ① 확정한 표준 시험지의 10일 유효기간을 없애 계속 같은 문제를 씀 바꾸려면 표준 시험지 초기화 ② 기준 급수 문제를 6문제로 늘려 가장 많이 나오게 함 나머지 급수는 4문제씩이라 전체는 22문제 이미 저장된 표준 시험지는 초기화하기 전까지 예전 구성 그대로',
-    'v9.120 — [변경] 어휘 진단 시험지 — 한 시험지에서 같은 유형이 몰리지 않게 시험지 전체에서 가장 적게 나온 유형부터 고르게 뽑음 급수 범위의 유형 수가 모자라는 경우 외에는 같은 유형이 3개 이상 나오지 않음 이미 저장된 표준 시험지는 초기화해야 새로 적용'
+    'v9.120 — [변경] 어휘 진단 시험지 — 한 시험지에서 같은 유형이 몰리지 않게 시험지 전체에서 가장 적게 나온 유형부터 고르게 뽑음 급수 범위의 유형 수가 모자라는 경우 외에는 같은 유형이 3개 이상 나오지 않음 이미 저장된 표준 시험지는 초기화해야 새로 적용',
+    'v9.121 — [수정] 결제선생 안내문 — 특강 하나만 청구할 때 수강과정에 방학특강 글자와 기간(예: 7주)이 빠지던 것을 고침 이제 방학특강(몰입독서 명작 고전 읽기 7주) 꼴로 나옴 함께 청구할 때 청구내역 줄에도 같은 이름 사용'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -8233,7 +8234,7 @@ ${a.name}`;
   function pcMessage() {
     const o = _pc, on = (o.extras || []).filter(function(x) { return x.on; });
     const amtLine = o.disc ? '정상가 ' + pcWon(o.orig) + ' → ' + pcDiscLabel(o.disc) + ' 적용 → ' + pcWon(o.final) : pcWon(o.final);
-    const mainLabel = o.kind === 'special' ? '방학특강(' + o.course + ')' : o.monthLabel + ' 수강료';
+    const mainLabel = o.kind === 'special' ? pcSpName(o.course, o.lid) : o.monthLabel + ' 수강료';
     let head, what, courseLine, moneyLines;
     if (on.length) {
       head = o.kind === 'special' ? '방학특강·수강료 결제 안내' : o.monthLabel + ' 수강료·방학특강 결제 안내';
@@ -8244,7 +8245,7 @@ ${a.name}`;
     } else {
       head = o.kind === 'special' ? '방학특강 결제 안내' : o.monthLabel + ' 수강료 결제 안내';
       what = o.kind === 'special' ? '방학특강 수강료' : o.monthLabel + ' 수강료';
-      courseLine = o.course; moneyLines = ['청구금액: ' + amtLine];
+      courseLine = pcCourse(); moneyLines = ['청구금액: ' + amtLine];
     }
     const lines = ['[' + PC_ACADEMY + '] ' + head, '', '안녕하세요, 학부모님. ' + PC_ACADEMY + '입니다.',
       o.name + ' 학생의 ' + what + ' 청구 안내드립니다. 청구 메시지의 결제 버튼을 클릭하시면 결제선생을 통해 간편하게 수강료를 결제하실 수 있습니다.', '',
@@ -8258,7 +8259,7 @@ ${a.name}`;
     const out = [];
     (window._spLectures || []).forEach(function(L) {
       (L.enrolled || []).forEach(function(e) {
-        if (e.studentId === studentId && !e.paid) { const nm = String(L.name || ''); const course = nm; out.push({ kind: 'special', lid: L.id, eid: e.id, label: '방학특강(' + course + ')', course: course, fee: Number(e.fee) || 0, on: false }); }
+        if (e.studentId === studentId && !e.paid) { const nm = String(L.name || ''); const course = nm; out.push({ kind: 'special', lid: L.id, eid: e.id, label: pcSpName(course, L.id), course: course, fee: Number(e.fee) || 0, on: false }); }
       });
     });
     return out;
