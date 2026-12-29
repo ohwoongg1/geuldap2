@@ -2568,7 +2568,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.124';
+  const APP_VERSION = 'v9.125';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2938,7 +2938,8 @@
     'v9.121 — [수정] 결제선생 안내문 — 특강 하나만 청구할 때 수강과정에 방학특강 글자와 기간(예: 7주)이 빠지던 것을 고침 이제 방학특강(몰입독서 명작 고전 읽기 7주) 꼴로 나옴 함께 청구할 때 청구내역 줄에도 같은 이름 사용',
     'v9.122 — [추가] 방학특강 수납 줄에서 수납날짜 바꾸기 — 납부 완료된 학생의 날짜 칸을 눌러 달력에서 고르면 저장됨 영수증의 수납일과 월 수입 장부도 바뀐 날짜를 따름',
     'v9.123 — [변경] 출석·하원 문자 문구 — 민규가 출석하였습니다 대신 민규 출석하였습니다 처럼 이름 뒤에 이 가를 붙이지 않고 이름만 씀 하원도 같음',
-    'v9.124 — [변경] 출석·하원 문자 문구 — 받침이 있는 이름은 하륜이 서은이 도윤이 처럼 이를 붙이고 받침이 없는 이름은 민규 형주 처럼 이름만 씀'
+    'v9.124 — [변경] 출석·하원 문자 문구 — 받침이 있는 이름은 하륜이 서은이 도윤이 처럼 이를 붙이고 받침이 없는 이름은 민규 형주 처럼 이름만 씀',
+    'v9.125 — [변경] 활동 안내(학부모 보고) — 등원 하원 시각 줄이 기본으로 들어가지 않게 함 목록에는 남아 있어서 필요할 때만 체크해서 넣을 수 있음'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7093,7 +7094,7 @@ ${a.name}`;
       if (att.checkInTime && att.checkOutTime) t = given + ' 오늘 ' + att.checkInTime + '에 등원해서 ' + att.checkOutTime + '에 하원했습니다.';
       else if (att.checkInTime) t = given + ' 오늘 ' + att.checkInTime + '에 등원했습니다.';
       else t = given + ' 오늘 ' + att.checkOutTime + '에 하원했습니다.';
-      prItems.push({ icon: '🕒', label: '출결 ' + [att.checkInTime, att.checkOutTime].filter(Boolean).join(' → '), kind: 'line', card: { c: 'p', lb: '출결', tx: [att.checkInTime ? att.checkInTime + ' 등원' : '', att.checkOutTime ? att.checkOutTime + ' 하원' : ''].filter(Boolean).join(' · ') }, text: t, on: true });
+      prItems.push({ icon: '🕒', label: '출결 ' + [att.checkInTime, att.checkOutTime].filter(Boolean).join(' → '), kind: 'line', card: { c: 'p', lb: '출결', tx: [att.checkInTime ? att.checkInTime + ' 등원' : '', att.checkOutTime ? att.checkOutTime + ' 하원' : ''].filter(Boolean).join(' · ') }, text: t, on: false }); // v9.125: 출결(등원·하원 시각)은 활동 안내에 기본으로 넣지 않음 — 필요하면 체크해서 넣을 수 있음
     }
     // 독서
     (window._readings || []).filter(function(r) { return r.studentId === sid && prNormDate(r.date) === date; }).forEach(function(r) {
