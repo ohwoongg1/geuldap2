@@ -2568,7 +2568,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.118';
+  const APP_VERSION = 'v9.120';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2932,7 +2932,9 @@
     'v9.115 — [개선] 아이들에게 나눠주는 활동지 제목 아래에 "출석 인정 조건: 주요 사건 + 낱말 3개 이상 + 제출" 빨간 테두리 안내 추가',
     'v9.116 — [수정] 결제선생 과정명 — 특강을 함께 청구로 합산하면 과정명에 방학특강이 붙어 정규 수업 더하기 방학특강(특강 이름) 꼴로 복사됨 합산하지 않으면 예전처럼 입력한 이름 그대로',
     'v9.117 — [추가] 결제선생 과정명에 방학특강 기간 표시 — 특강 시작일과 종료일로 계산한 주 수가 붙어 방학특강(고전 명작 몰입독서 7주) 꼴로 복사됨 특강 단독 청구와 합산 모두 적용 이름에 이미 주 수가 있으면 중복해서 붙이지 않음',
-    'v9.118 — [신규] 출석부에 출석·하원 문자 화면 추가 — 오늘 요일 시간표의 아이를 자동으로 불러와 수업 중 아직 안 온 아이 하원 완료 결석 네 구역으로 보여 줌 출석 복사를 누르면 길동이 출석하였습니다 문자를 복사하고 누른 시각을 출석 시각으로 저장 출석 처리도 함께 됨 하원 예정은 출석 시각 더하기 수업 시간이고 지나면 빨간색 하원 복사 다시 복사 되돌리기 결석 출석 시각 5분 조정 수업 시간 30분 조정 출석 취소 보강 추가 지원 자동 복사가 안 되면 문구를 화면에 보여 줌 기존 출석 기록에 그대로 저장되어 일별 월별 출석부와 같이 쓰이고 보강 시작 시각과 수업 길이 칸이 추가됨'
+    'v9.118 — [신규] 출석부에 출석·하원 문자 화면 추가 — 오늘 요일 시간표의 아이를 자동으로 불러와 수업 중 아직 안 온 아이 하원 완료 결석 네 구역으로 보여 줌 출석 복사를 누르면 길동이 출석하였습니다 문자를 복사하고 누른 시각을 출석 시각으로 저장 출석 처리도 함께 됨 하원 예정은 출석 시각 더하기 수업 시간이고 지나면 빨간색 하원 복사 다시 복사 되돌리기 결석 출석 시각 5분 조정 수업 시간 30분 조정 출석 취소 보강 추가 지원 자동 복사가 안 되면 문구를 화면에 보여 줌 기존 출석 기록에 그대로 저장되어 일별 월별 출석부와 같이 쓰이고 보강 시작 시각과 수업 길이 칸이 추가됨',
+    'v9.119 — [변경] 어휘 진단 시험지 — ① 확정한 표준 시험지의 10일 유효기간을 없애 계속 같은 문제를 씀 바꾸려면 표준 시험지 초기화 ② 기준 급수 문제를 6문제로 늘려 가장 많이 나오게 함 나머지 급수는 4문제씩이라 전체는 22문제 이미 저장된 표준 시험지는 초기화하기 전까지 예전 구성 그대로',
+    'v9.120 — [변경] 어휘 진단 시험지 — 한 시험지에서 같은 유형이 몰리지 않게 시험지 전체에서 가장 적게 나온 유형부터 고르게 뽑음 급수 범위의 유형 수가 모자라는 경우 외에는 같은 유형이 3개 이상 나오지 않음 이미 저장된 표준 시험지는 초기화해야 새로 적용'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -9418,6 +9420,8 @@ ${a.name}`;
   const VOCAB_MAX_LEVEL = 18;
   const VOCAB_GRADE_START_LEVEL = {'초등 1학년':1,'초등 2학년':3,'초등 3학년':5,'초등 4학년':7,'초등 5학년':9,'초등 6학년':11,'중학교 1학년':13,'중학교 2학년':15,'중학교 3학년':17};
   const VOCAB_TEST_SPAN = 2; // 기준 급수 위아래로 몇 급수까지 섞어 출제할지
+  const VOCAB_BASE_QUESTIONS = 6; // v9.119: 기준 급수(학생이 가장 있을 법한 급수)는 6문제로 가장 많이, 나머지 급수는 4문제씩
+  function vocabQCount(level, base) { return level === base ? VOCAB_BASE_QUESTIONS : VOCAB_QUESTIONS_PER_LEVEL; }
   const VOCAB_QUESTIONS_PER_LEVEL = 4; // 급수당 문제 수 (3문제였을 때는 70% 기준과 안 맞아떨어져 4문제로 조정 — 3/4=75%로 실수 1개 허용)
 
   // 인쇄물(학습지·시험지·평가서)에 공통으로 쓰는 학원 브랜딩 테두리 — 받아보는 학생·학부모 입장에서
@@ -11635,9 +11639,9 @@ ${a.name}`;
   // 유형이 겹치지 않게 먼저 고르고, 학원 커리큘럼 낱말은 먼저 뽑는다. 같은 시험지 안에서 같은 낱말은 두 번 쓰지 않는다.
   // v9.93: 너무 뻔한 문제와 같은 유형 쏠림을 피한다.
   // ① 반대말 문제인데 정답이 "명확↔불명확, 유능↔무능"처럼 부정 글자(불·부·비·무·미…)만 붙였다 뗀 꼴이면 뻔한 문제라 뒤로 미룬다.
-  // ② 한 시험지 안에서 같은 유형이 너무 많이 나오지 않게 한다 — 사자성어 계열은 최대 2문제, 그 밖의 유형은 최대 3문제(반대말은 2문제).
+  // ② 한 시험지 안에서 유형이 고르게 나오도록, 시험지 전체에서 가장 적게 나온 유형부터 뽑는다.
   function vocabTypeFamily(t) { return /사자성어/.test(String(t || '')) ? '사자성어' : String(t || ''); }
-  function vocabTypeCap(fam) { return fam === '사자성어' || fam === '반대말고르기' ? 2 : 3; }
+  function vocabTypeCap(fam, pass) { return pass >= 2 ? 3 : 2; } // 한 시험지에 같은 유형은 2문제까지가 기본 — 유형 수가 모자란 낮은 급수에서만 부득이 3문제까지
   function vocabTrivialQuestion(it) {
     const t = String(it.type || ''), q = String(it.question || '');
     if (!/반대/.test(t) && !/반대/.test(q.slice(0, 80))) return false;
@@ -11662,22 +11666,27 @@ ${a.name}`;
     const clean = pool.filter(function(it) { return !vocabTrivialQuestion(it); });
     pool = clean.length >= n * 3 ? clean : clean.concat(pool.filter(function(it) { return vocabTrivialQuestion(it); }));
     const pick = []; const types = {}; const words = {}; const tc = typeCount || {};
-    const capOk = function(it) { const f = vocabTypeFamily(it.type); return (tc[f] || 0) < vocabTypeCap(f); };
-    for (let pass = 0; pass < 3 && pick.length < n; pass++) {
-      for (let i = 0; i < pool.length && pick.length < n; i++) {
+    // v9.120: 시험지 전체에서 "가장 적게 나온 유형"의 문제부터 하나씩 고른다 — 유형이 고르게 퍼져서 한 유형이 3개 이상 몰리는 일을 최대한 막는다.
+    // (같은 급수 안의 같은 유형, 학원 커리큘럼 밖의 낱말은 약간 뒤로 미룸)
+    while (pick.length < n) {
+      let best = null, bestScore = 1e9;
+      for (let i = 0; i < pool.length; i++) {
         const it = pool[i]; const w = vocabBankWordKey(it);
         if (words[w] || pick.indexOf(it) > -1) continue;
-        if (pass === 0 && types[it.type]) continue;
-        if (pass < 2 && !capOk(it)) continue;
-        pick.push(it); types[it.type] = 1; words[w] = 1; const f = vocabTypeFamily(it.type); tc[f] = (tc[f] || 0) + 1;
+        const f = vocabTypeFamily(it.type);
+        const score = (tc[f] || 0) * 10 + (types[it.type] ? 3 : 0) + (currWordSet.has(w) ? 0 : 1);
+        if (score < bestScore) { bestScore = score; best = it; }
       }
+      if (!best) break;
+      const f2 = vocabTypeFamily(best.type);
+      pick.push(best); types[best.type] = 1; words[vocabBankWordKey(best)] = 1; tc[f2] = (tc[f2] || 0) + 1;
     }
     return pick.length === n ? pick : null;
   }
   function vocabBankToQuestion(it) {
     return { level: it.level, type: it.type, question: it.question, options: it.options.slice(), answerIndex: it.answerIndex, explanation: it.explanation, bankId: it.id };
   }
-  async function buildVocabBankTest(levels, s, currWordSet, studiedWords) {
+  async function buildVocabBankTest(levels, s, currWordSet, studiedWords, baseLevel) {
     const banks = {};
     for (let k = 0; k < levels.length; k++) { const b = await loadVocabBank(levels[k]); if (!b) return null; banks[levels[k]] = b; }
     const seen = new Set(s.vocabSeenBank || []);
@@ -11690,7 +11699,7 @@ ${a.name}`;
     const order = shuffleArr(levels.map(function(_, k) { return k; }));
     for (let o = 0; o < order.length; o++) {
       const k = order[o];
-      const pick = pickVocabBankLevel(banks[levels[k]], VOCAB_QUESTIONS_PER_LEVEL, seen, studied, flagged, currWordSet, usedWords, null, typeCount);
+      const pick = pickVocabBankLevel(banks[levels[k]], vocabQCount(levels[k], baseLevel), seen, studied, flagged, currWordSet, usedWords, null, typeCount);
       if (!pick) return null;
       pick.forEach(function(it) { usedWords.add(vocabBankWordKey(it)); });
       byLevel[k] = pick.map(vocabBankToQuestion);
@@ -11821,7 +11830,7 @@ ${a.name}`;
     const avoidText = alreadyStudied.length ? `\n\n※ 아래 낱말은 이 학생이 학습지·커리큘럼으로 이미 공부한 적이 있으니, 이번 진단 시험에서는 절대 출제하지 마세요(같은 급수 범위 안의 다른 낱말로 대신 출제 — 외운 단어가 아니라 진짜 실력을 확인하기 위함): ${alreadyStudied.join(', ')}` : '';
     // v8.64: 문제 은행에서 먼저 뽑는다(은행을 못 불러오면 아래 AI 생성으로 넘어감)
     try {
-      const bankQs = await buildVocabBankTest(levelsInRange, s, currWordSet, alreadyStudied);
+      const bankQs = await buildVocabBankTest(levelsInRange, s, currWordSet, alreadyStudied, baseLevel);
       if (bankQs) {
         selectedVocabStudent._vocabTestCache = bankQs;
         vocabInteractiveAnswers = {};
@@ -11838,19 +11847,19 @@ ${a.name}`;
     const prompt = `당신은 한국 국어 어휘 교육 전문가입니다. 학생의 실제 어휘력 수준을 정확히 진단하기 위한 4지선다 객관식 시험지를 만들어주세요.
 
 기준 급수: ${baseLevel}급 (학년 표준)
-출제 범위: ${minLevel}급 ~ ${maxLevel}급 (아래 각 급수 기준에서 각각 ${VOCAB_QUESTIONS_PER_LEVEL}문제씩, 총 ${levelsInRange.length*VOCAB_QUESTIONS_PER_LEVEL}문제)
+출제 범위: ${minLevel}급 ~ ${maxLevel}급 (기준 급수 ${baseLevel}급은 ${VOCAB_BASE_QUESTIONS}문제, 나머지 급수는 각각 ${VOCAB_QUESTIONS_PER_LEVEL}문제씩, 총 ${levelsInRange.length*VOCAB_QUESTIONS_PER_LEVEL + (VOCAB_BASE_QUESTIONS - VOCAB_QUESTIONS_PER_LEVEL)}문제)
 ${levelDescText}${avoidText}${currText}
 
 요구사항:
-- 각 급수마다 정확히 ${VOCAB_QUESTIONS_PER_LEVEL}문제씩, 그 급수 범위를 벗어나지 않는 어휘로 출제
+- 기준 급수(${baseLevel}급)는 정확히 ${VOCAB_BASE_QUESTIONS}문제, 나머지 급수는 각각 정확히 ${VOCAB_QUESTIONS_PER_LEVEL}문제씩, 그 급수 범위를 벗어나지 않는 어휘로 출제
 - 문제 유형을 다양하게 섞어서 구성: "뜻고르기"(낱말 하나만 딱 던지지 말고, 그 낱말이 자연스럽게 쓰인 완전한 문장을 만들어서 그 문장 속에서 밑줄 친 낱말의 뜻을 묻는 방식 — 예: "다음 문장에서 밑줄 친 __낱말__의 뜻으로 가장 알맞은 것은 무엇인가요? \"문장 내용...\""처럼, 문맥 속에서 뜻을 추론하게 함. 낱말만 따로 떼서 "다음 낱말의 뜻은?" 식으로 묻지 말 것), "빈칸고르기"(빈칸에 알맞은 낱말 고르기), "비슷한말고르기"(제시된 낱말과 뜻이 비슷한 낱말 고르기), "반대말고르기"(제시된 낱말과 뜻이 반대되는 낱말 고르기) — 한자어로 된 낱말이라도 한자 표기나 정확한 한자를 고르는 문제는 절대 내지 말 것(그건 한자 시험이지 어휘력 시험이 아님). 한자어 낱말도 다른 낱말과 똑같이 위 4가지 유형 중 하나로, 뜻을 이해했는지만 확인할 것(예: "공연"이라는 낱말이 나오면 한자가 아니라 "공연"의 뜻을 묻거나 비슷한말·반대말·빈칸을 묻는 식으로만 출제)
 - "빈칸고르기" 문제에서 빈칸 자리는 반드시 괄호 빈칸 "(        )" 로 표시할 것 — 문장 안에 "빈칸"이라는 글자를 쓰거나 "__빈칸__" 처럼 밑줄 표시를 하지 말 것(예: "이번 과학 실험은 두 가지 액체를 섞었을 때 일어나는 변화를 (        ) 하기 위한 것이다."). "빈칸고르기" 문제는 자연스러운 한국어 문장 안에서 정답이 단 하나로만 명확히 성립해야 함. 다음을 반드시 지킬 것: ①빈칸에 정답을 넣었을 때 문장이 어색하지 않고 실제로 쓰는 표현이어야 함(부사를 어색한 위치에 억지로 끼워 넣지 말 것) ②나머지 3개 오답도 그 자리에 넣어보면 문법적으로는 말이 되더라도 문맥·의미상 확실히 어색해서 헷갈리지 않아야 함 — 오답 중 하나라도 문맥상 그럴듯하게 맞아떨어지면 안 됨 ③문제를 만든 뒤 "이 문장에 각 보기를 하나씩 넣어봤을 때 정답 외에는 전부 자연스럽지 않은가?"를 스스로 점검하고, 애매하면 다른 문장으로 다시 구성할 것
 - 보기(options) 4개는 반드시 같은 형식·같은 길이의 단순한 낱말 또는 아주 짧은 어구로만 구성할 것 — 서로 다른 속담·관용구 전체를 보기로 늘어놓거나, 한 보기 안에 서로 관련 없는 단어 조각을 이어 붙이는 것 금지(예: "떡 줄 사람은 생각지도 않는데 김칫국"처럼 긴 속담과 "밥", "끝" 같은 엉뚱한 낱말이 뒤섞여 나오는 경우). 특히 속담·관용구의 빈칸을 만들 때는 그 속담 하나만 다루고, 다른 대화문이나 문장 안에 속담을 중첩해서 넣지 말 것 — 이런 이중 구조가 보기 내용이 꼬이는 원인이 됨
 - question(지문) 안에서 "밑줄 친 낱말/표현"이라고 언급할 경우, 그 대상 낱말을 반드시 __낱말__ 처럼 밑줄 두 개로 감싸서 표시할 것(예: "다음 문장에서 __걸다__와 뜻이 비슷한 것은?"). 이렇게 표시된 부분은 실제로 밑줄이 그어져 화면에 보이게 되므로, "밑줄 친"이라는 말을 쓰면서 정작 어떤 낱말인지 표시를 안 하는 일이 없도록 반드시 지킬 것
 - 문장 속의 낱말은 그 문장에 맞게 자연스럽게 활용한 형태(예: 잡았다, 얇아서)로 쓰고, 어색하게 기본형(사전형) 그대로 넣지 말 것. 밑줄 칠 낱말과 질문 문구에서 가리키는 낱말은 문장에 실제로 쓰인 형태와 같게 쓸 것
 - 너무 뻔한 문제 금지: "명확↔불명확", "유능↔무능", "합법↔불법"처럼 낱말 앞에 불·부·비·무·미 같은 부정 글자만 붙이거나 떼면 정답이 되는 반대말 문제는 내지 말 것(그런 건 낱말 뜻을 몰라도 풀림). 반대말·비슷한말은 낱말 모양만 보고 고를 수 없는 짝으로 낼 것
-- 문제 유형이 한쪽으로 쏠리지 않게 할 것: 같은 유형은 20문제 중 3문제를 넘기지 말고, 사자성어(사자성어 뜻·사자성어 고르기 포함)는 모두 합쳐 2문제를 넘기지 말 것
-- 같은 낱말을 시험지 안에서 두 번 이상 다루지 말 것 — 20문제 모두 서로 다른 낱말을 다뤄야 함
+- 문제 유형이 한쪽으로 쏠리지 않게 할 것: 같은 유형은 전체 문제 중 3문제를 넘기지 말고, 사자성어(사자성어 뜻·사자성어 고르기 포함)는 모두 합쳐 2문제를 넘기지 말 것
+- 같은 낱말을 시험지 안에서 두 번 이상 다루지 말 것 — 모든 문제가 서로 다른 낱말을 다뤄야 함
 - 모든 문제는 보기 4개 중 하나를 고르는 4지선다 객관식으로 만들 것 (주관식 서술형 금지)
 - 오답 보기는 정답과 헷갈릴 만한 그럴듯한 것으로 구성(너무 쉽게 구별되지 않도록)
 - 각 문제마다 정답인 이유를 한두 문장으로 설명하는 explanation 필드를 반드시 포함 — 채점 후 정답과 해설로 보여줄 용도
@@ -11902,7 +11911,7 @@ ${levelDescText}${avoidText}${currText}
     const a = new Date(d0 + 'T00:00:00'), b = new Date(todayLocalDateStr() + 'T00:00:00');
     return Math.floor((b - a) / 86400000);
   }
-  function isVocabStandardExpired(rec) { return vocabStandardDaysOld(rec) >= VOCAB_STANDARD_VALID_DAYS; }
+  function isVocabStandardExpired(rec) { return false; } // v9.119: 확정한 표준 시험지는 기간 제한 없이 계속 쓴다(바꾸려면 '표준 시험지 초기화')
 
   // 새로 만든 시험지를 "초안"으로 저장한다 — 이미 같은 급수의 초안이 있으면 교체한다.
   async function saveVocabStandardTest(level, qs) {
@@ -11941,7 +11950,7 @@ ${levelDescText}${avoidText}${currText}
     const level = s && s._vocabDraftLevel;
     const qs = s && s._vocabTestCache;
     if (!level || !qs) return;
-    if (!confirm(`${level}급 표준 시험지로 확정할까요?\n\n확정하면 오늘부터 ${VOCAB_STANDARD_VALID_DAYS}일 동안, ${level}급 시험을 보는 모든 학생에게 이 시험지가 똑같이 나갑니다.\n(확정 후에도 "✏️ 이 표준 시험지 수정"으로 고칠 수 있고, ${VOCAB_STANDARD_VALID_DAYS}일이 지나면 새로 만들 수 있어요)`)) return;
+    if (!confirm(`${level}급 표준 시험지로 확정할까요?\n\n확정하면 ${level}급 시험을 보는 모든 학생에게 이 시험지가 계속 똑같이 나갑니다.\n(확정 후에도 "✏️ 이 표준 시험지 수정"으로 고칠 수 있고, 새로 바꾸고 싶으면 "표준 시험지 초기화"를 쓰세요)`)) return;
     // 확정본은 보기 순서를 섞기 전의 현재 문제 그대로 저장한다(불러올 때마다 학생별로 보기 순서만 섞임)
     const toDelete = _vocabStandardTests.filter(x => x.level === level);
     window._vocabStandardTests = _vocabStandardTests.filter(x => x.level !== level);
@@ -11950,14 +11959,14 @@ ${levelDescText}${avoidText}${currText}
     await persistVocabStandardRecord(rec);
     s._vocabDraftLevel = null;
     renderVocabTestBox(qs);
-    alert(`${level}급 표준 시험지를 확정했어요. ${VOCAB_STANDARD_VALID_DAYS}일 동안 같은 급수 첫 진단 학생에게 동일하게 적용됩니다.`);
+    alert(`${level}급 표준 시험지를 확정했어요. 같은 급수 학생에게 계속 동일하게 적용됩니다.`);
   }
   // 지금 화면의 시험지(예: 김민규 학생 것)를 그 급수의 확정 표준 시험지로 지정한다 — 기존 표준·초안은 대체된다.
   async function setCurrentTestAsStandard(level) {
     const s = selectedVocabStudent;
     const qs = s && s._vocabTestCache;
     if (!qs || !qs.length) return;
-    if (!confirm(`지금 화면의 시험지를 ${level}급 표준 시험지로 지정할까요?\n\n오늘부터 ${VOCAB_STANDARD_VALID_DAYS}일 동안 ${level}급 시험을 보는 모든 학생에게 이 문제가 똑같이 나가요.\n(기존 ${level}급 표준 시험지·초안은 이것으로 교체돼요)`)) return;
+    if (!confirm(`지금 화면의 시험지를 ${level}급 표준 시험지로 지정할까요?\n\n${level}급 시험을 보는 모든 학생에게 이 문제가 계속 똑같이 나가요.\n(기존 ${level}급 표준 시험지·초안은 이것으로 교체돼요)`)) return;
     const toDelete = _vocabStandardTests.filter(x => x.level === level);
     window._vocabStandardTests = _vocabStandardTests.filter(x => x.level !== level);
     if (window._fbWriteReady()) { for (const x of toDelete) { try { await window._deleteByFieldId('geuldap_vocab_standard_tests', x.id); } catch(e) { console.error(e); } } }
@@ -12279,17 +12288,17 @@ ${levelDescText}${avoidText}${currText}
       const stdLevel = (function(){ const pr = s._vocabPendingRecordId && _vocabRecords.find(function(r){ return r.id === s._vocabPendingRecordId; }); return (pr && pr.oldLevel) || currentVocabLevel(s); })();
       const curStd = _vocabStandardTests.find(function(x){ return x.level === stdLevel && x.status !== 'draft'; });
       const same = curStd && JSON.stringify(curStd.questions) === JSON.stringify(qs);
-      if (!same) setStdBtn = `<div style="max-width:800px; margin-bottom:8px;"><button class="btn btn-secondary btn-sm" onclick="setCurrentTestAsStandard(${stdLevel})">📌 이 시험지를 ${stdLevel}급 표준 시험지로 지정</button> <span style="font-size:11px; color:#888;">같은 급수 학생에게 ${VOCAB_STANDARD_VALID_DAYS}일 동안 이 문제가 똑같이 나가요</span></div>`;
+      if (!same) setStdBtn = `<div style="max-width:800px; margin-bottom:8px;"><button class="btn btn-secondary btn-sm" onclick="setCurrentTestAsStandard(${stdLevel})">📌 이 시험지를 ${stdLevel}급 표준 시험지로 지정</button> <span style="font-size:11px; color:#888;">같은 급수 학생에게 이 문제가 계속 똑같이 나가요</span></div>`;
     }
     const editFinalBanner = (s && s._vocabEditFinalLevel)
       ? `<div style="max-width:800px; background:#eef6ff; border:1px solid #9cc4ee; border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:13px;"><div style="font-weight:700; color:#1d5fa3;">✏️ ${s._vocabEditFinalLevel}급 확정 표준 시험지 수정 중</div><div style="color:#666; margin:3px 0 8px;">정답지의 "✏️ 수정"으로 고친 내용은 바로 표준 시험지에 저장되고, 이후 이 급수 시험을 보는 학생부터 적용돼요. (이미 인쇄·배포한 시험지는 바뀌지 않아요)</div><button class="btn btn-secondary btn-sm" onclick="finishEditFinalStandard()">수정 끝내기</button></div>` : '';
     const bannerHtml = vocabReviewBannerHtml(s) + setStdBtn + (editFinalBanner || (draftMode
       ? `<div style="max-width:800px; background:#fff8e1; border:1px solid #f0c36d; border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:13px;">
            <div style="font-weight:700; color:#8a6d00;">📝 ${s._vocabDraftLevel}급 표준 시험지 초안</div>
-           <div style="color:#666; margin:3px 0 8px;">처음 만들어진 문제라 어색한 문제가 있을 수 있어요. 아래 <b>정답지의 "✏️ 수정"</b>으로 문제를 고치거나 다시 만든 뒤, 괜찮으면 <b>확정</b>하세요. 확정하면 ${VOCAB_STANDARD_VALID_DAYS}일 동안 ${s._vocabDraftLevel}급 시험을 보는 모든 학생(처음이든 재진단이든)이 같은 문제를 풀어요. (확정 전에는 무료 진단 페이지에는 적용되지 않아요)</div>
+           <div style="color:#666; margin:3px 0 8px;">처음 만들어진 문제라 어색한 문제가 있을 수 있어요. 아래 <b>정답지의 "✏️ 수정"</b>으로 문제를 고치거나 다시 만든 뒤, 괜찮으면 <b>확정</b>하세요. 확정하면 ${s._vocabDraftLevel}급 시험을 보는 모든 학생(처음이든 재진단이든)이 같은 문제를 풀어요. (확정 전에는 무료 진단 페이지에는 적용되지 않아요)</div>
            <div style="display:flex; gap:8px; flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="finalizeVocabStandard()">✅ 이 시험지로 확정</button><button class="btn btn-secondary btn-sm" onclick="regenerateVocabDraft()">🔄 전체 다시 생성</button></div>
          </div>`
-      : (finalRec ? `<div style="max-width:800px; font-size:12px; color:#2f6b3a; margin-bottom:8px;">✅ 확정된 ${finalRec.level}급 표준 시험지 — 확정 ${vocabStandardDaysOld(finalRec)}일째 (${Math.max(0, VOCAB_STANDARD_VALID_DAYS - vocabStandardDaysOld(finalRec))}일 후 새로 만들 수 있어요) <button class="btn btn-secondary btn-sm" style="margin-left:6px;" onclick="startEditFinalStandard()">✏️ 이 표준 시험지 수정</button></div>` : '')));
+      : (finalRec ? `<div style="max-width:800px; font-size:12px; color:#2f6b3a; margin-bottom:8px;">✅ 확정된 ${finalRec.level}급 표준 시험지 — 확정 ${vocabStandardDaysOld(finalRec)}일째 (기간 제한 없이 계속 사용) <button class="btn btn-secondary btn-sm" style="margin-left:6px;" onclick="startEditFinalStandard()">✏️ 이 표준 시험지 수정</button></div>` : '')));
     box.innerHTML = `
       ${bannerHtml}
       <div id="vocabTestPrintArea" style="max-width:800px;">
