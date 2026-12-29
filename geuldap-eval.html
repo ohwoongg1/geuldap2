@@ -2568,7 +2568,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.126';
+  const APP_VERSION = 'v9.127';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2941,6 +2941,7 @@
     'v9.124 — [변경] 출석·하원 문자 문구 — 받침이 있는 이름은 하륜이 서은이 도윤이 처럼 이를 붙이고 받침이 없는 이름은 민규 형주 처럼 이름만 씀',
     'v9.125 — [변경] 활동 안내(학부모 보고) — 등원 하원 시각 줄이 기본으로 들어가지 않게 함 목록에는 남아 있어서 필요할 때만 체크해서 넣을 수 있음',
     'v9.126 — [수정] 학생 정보에서 형제 할인이나 친구 할인을 체크하거나 풀고 저장하면 이미 만들어진 미납 수납에도 바로 반영 예전에는 새로 만들어지는 달에만 적용돼서 수납관리에서 금액이 안 바뀌었음 이미 납부했거나 직접 고른 할인은 그대로',
+    'v9.127 — [수정] 학생 정보를 저장하면 수납관리 목록이 곧바로 다시 계산되도록 함 예전에는 수납관리 화면이 열어 둔 때의 금액 그대로라서 형제 할인 친구 할인 수강료를 고쳐도 월을 다시 고르기 전까지 안 바뀌어 보였음'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -8969,6 +8970,8 @@ ${a.name}`;
     }
     if (editingStudentId) { try { await syncStudentNames(true); } catch (e) { console.error(e); } }
     if (savedFriendId) await friendAfterSave(savedFriendId, discChanged);
+    // v9.127: 수납관리 목록은 열어 둔 시점의 계산값이라, 학생 정보(할인·수강료 등)를 저장하면 현재 보던 달을 다시 계산해서 곧바로 보이게 한다
+    try { if (payCurrentMonth && window._payments) loadPayments(payCurrentMonth); } catch (e) { console.error(e); }
     closeModal();
     renderStudents();
 
