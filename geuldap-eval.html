@@ -2568,7 +2568,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.121';
+  const APP_VERSION = 'v9.122';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2935,7 +2935,8 @@
     'v9.118 — [신규] 출석부에 출석·하원 문자 화면 추가 — 오늘 요일 시간표의 아이를 자동으로 불러와 수업 중 아직 안 온 아이 하원 완료 결석 네 구역으로 보여 줌 출석 복사를 누르면 길동이 출석하였습니다 문자를 복사하고 누른 시각을 출석 시각으로 저장 출석 처리도 함께 됨 하원 예정은 출석 시각 더하기 수업 시간이고 지나면 빨간색 하원 복사 다시 복사 되돌리기 결석 출석 시각 5분 조정 수업 시간 30분 조정 출석 취소 보강 추가 지원 자동 복사가 안 되면 문구를 화면에 보여 줌 기존 출석 기록에 그대로 저장되어 일별 월별 출석부와 같이 쓰이고 보강 시작 시각과 수업 길이 칸이 추가됨',
     'v9.119 — [변경] 어휘 진단 시험지 — ① 확정한 표준 시험지의 10일 유효기간을 없애 계속 같은 문제를 씀 바꾸려면 표준 시험지 초기화 ② 기준 급수 문제를 6문제로 늘려 가장 많이 나오게 함 나머지 급수는 4문제씩이라 전체는 22문제 이미 저장된 표준 시험지는 초기화하기 전까지 예전 구성 그대로',
     'v9.120 — [변경] 어휘 진단 시험지 — 한 시험지에서 같은 유형이 몰리지 않게 시험지 전체에서 가장 적게 나온 유형부터 고르게 뽑음 급수 범위의 유형 수가 모자라는 경우 외에는 같은 유형이 3개 이상 나오지 않음 이미 저장된 표준 시험지는 초기화해야 새로 적용',
-    'v9.121 — [수정] 결제선생 안내문 — 특강 하나만 청구할 때 수강과정에 방학특강 글자와 기간(예: 7주)이 빠지던 것을 고침 이제 방학특강(몰입독서 명작 고전 읽기 7주) 꼴로 나옴 함께 청구할 때 청구내역 줄에도 같은 이름 사용'
+    'v9.121 — [수정] 결제선생 안내문 — 특강 하나만 청구할 때 수강과정에 방학특강 글자와 기간(예: 7주)이 빠지던 것을 고침 이제 방학특강(몰입독서 명작 고전 읽기 7주) 꼴로 나옴 함께 청구할 때 청구내역 줄에도 같은 이름 사용',
+    'v9.122 — [추가] 방학특강 수납 줄에서 수납날짜 바꾸기 — 납부 완료된 학생의 날짜 칸을 눌러 달력에서 고르면 저장됨 영수증의 수납일과 월 수입 장부도 바뀐 날짜를 따름'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7746,7 +7747,7 @@ ${a.name}`;
       return '<tr style="' + (e.paid ? 'background:#f1faf4;' : '') + '"><td style="padding:6px; text-align:center;"><input type="checkbox" ' + (e.paid ? 'checked' : '') + ' onchange="spPay(\'' + L.id + '\',\'' + e.id + '\',this.checked)" style="width:18px; height:18px;"></td>' +
         '<td style="padding:6px;"><b>' + escapeHtml(e.name) + '</b> <span style="font-size:11px; color:#888;">' + (e.type === 'in' ? '재원생' : '재원생 외') + (e.phone ? ' · ' + escapeHtml(e.phone) : '') + '</span></td>' +
         '<td style="padding:6px; text-align:right;"><input type="number" value="' + (Number(e.fee) || 0) + '" style="width:92px; text-align:right;" onchange="spFee(\'' + L.id + '\',\'' + e.id + '\',this.value)"></td>' +
-        '<td style="padding:6px; font-size:12px;">' + (e.paid ? escapeHtml(e.paidDate || '') + ' <select onchange="spMethod(\'' + L.id + '\',\'' + e.id + '\',this.value)" style="width:auto; font-size:12px;">' + ['카드', '현금영수증', '결제선생', '계좌이체', '현금(증빙없음)'].concat(['카드', '현금영수증', '결제선생', '계좌이체', '현금(증빙없음)'].indexOf(e.method) < 0 && e.method ? [e.method] : []).map(function(m) { return '<option' + (e.method === m ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>' : '<span style="color:#c0392b;">미납</span>') + '</td>' +
+        '<td style="padding:6px; font-size:12px;">' + (e.paid ? '<input type="date" value="' + escapeHtml(e.paidDate || '') + '" onchange="spPaidDate(\'' + L.id + '\',\'' + e.id + '\',this.value)" title="수납날짜 바꾸기" style="width:auto; font-size:12px; padding:2px 4px;"> <select onchange="spMethod(\'' + L.id + '\',\'' + e.id + '\',this.value)" style="width:auto; font-size:12px;">' + ['카드', '현금영수증', '결제선생', '계좌이체', '현금(증빙없음)'].concat(['카드', '현금영수증', '결제선생', '계좌이체', '현금(증빙없음)'].indexOf(e.method) < 0 && e.method ? [e.method] : []).map(function(m) { return '<option' + (e.method === m ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>' : '<span style="color:#c0392b;">미납</span>') + '</td>' +
         '<td style="padding:6px; white-space:nowrap;">' + (e.paid ? '' : '<button class="btn btn-secondary btn-sm" style="padding:1px 8px; margin-right:4px;" onclick="pcOpenSpecial(\'' + L.id + '\',\'' + e.id + '\')">📋 결제선생</button>') + (e.paid ? '<button class="btn btn-primary btn-sm" style="padding:1px 8px; margin-right:4px;" onclick="spReceipt(\'' + L.id + '\',\'' + e.id + '\')">🧾 영수증' + (e.receiptNo ? ' #' + e.receiptNo : '') + '</button>' : '') + '<button class="btn btn-secondary btn-sm" style="padding:1px 7px;" onclick="spRemove(\'' + L.id + '\',\'' + e.id + '\')">🗑️</button></td></tr>';
     }).join('');
     return '<div style="padding:12px; margin-bottom:10px; background:#fff; border:2px solid #b794e0; border-radius:8px;">' + head +
@@ -8332,6 +8333,8 @@ ${a.name}`;
   function spEntry(lid, eid) { const L = spLecture(lid); return L ? (L.enrolled || []).find(function(e) { return e.id === eid; }) : null; }
   function spPay(lid, eid, on) { const e = spEntry(lid, eid); if (!e) return; e.paid = !!on; e.paidDate = on ? todayLocalDateStr() : ''; saveSpecial(); renderSpecialPanel(); }
   function spFee(lid, eid, v) { const e = spEntry(lid, eid); if (!e) return; e.fee = Number(v) || 0; saveSpecial(); renderSpecialPanel(); }
+  // v9.122: 특강 수납날짜를 나중에 바꿀 수 있게 — 영수증·수입 장부는 이 날짜를 따른다
+  function spPaidDate(lid, eid, v) { const e = spEntry(lid, eid); if (!e || !v) return; e.paidDate = v; saveSpecial(); }
   function spMethod(lid, eid, v) { const e = spEntry(lid, eid); if (!e) return; e.method = v; saveSpecial(); }
   function spRemove(lid, eid) { const L = spLecture(lid); if (!L) return; const e = spEntry(lid, eid); if (!e || !confirm(e.name + ' 학생을 이 특강에서 뺄까요?')) return; L.enrolled = L.enrolled.filter(function(x) { return x.id !== eid; }); saveSpecial(); renderSpecialPanel(); }
 
