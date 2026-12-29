@@ -2568,7 +2568,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.125';
+  const APP_VERSION = 'v9.126';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2939,7 +2939,8 @@
     'v9.122 — [추가] 방학특강 수납 줄에서 수납날짜 바꾸기 — 납부 완료된 학생의 날짜 칸을 눌러 달력에서 고르면 저장됨 영수증의 수납일과 월 수입 장부도 바뀐 날짜를 따름',
     'v9.123 — [변경] 출석·하원 문자 문구 — 민규가 출석하였습니다 대신 민규 출석하였습니다 처럼 이름 뒤에 이 가를 붙이지 않고 이름만 씀 하원도 같음',
     'v9.124 — [변경] 출석·하원 문자 문구 — 받침이 있는 이름은 하륜이 서은이 도윤이 처럼 이를 붙이고 받침이 없는 이름은 민규 형주 처럼 이름만 씀',
-    'v9.125 — [변경] 활동 안내(학부모 보고) — 등원 하원 시각 줄이 기본으로 들어가지 않게 함 목록에는 남아 있어서 필요할 때만 체크해서 넣을 수 있음'
+    'v9.125 — [변경] 활동 안내(학부모 보고) — 등원 하원 시각 줄이 기본으로 들어가지 않게 함 목록에는 남아 있어서 필요할 때만 체크해서 넣을 수 있음',
+    'v9.126 — [수정] 학생 정보에서 형제 할인이나 친구 할인을 체크하거나 풀고 저장하면 이미 만들어진 미납 수납에도 바로 반영 예전에는 새로 만들어지는 달에만 적용돼서 수납관리에서 금액이 안 바뀌었음 이미 납부했거나 직접 고른 할인은 그대로',
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -8780,7 +8781,7 @@ ${a.name}`;
     return ls.map(function(l) { return l.kind === 'referredBy' ? (frDisp(l) + ' 소개로 입학') : (frDisp(l) + ' 학생 소개'); }).join(', ');
   }
   // 저장 뒤: 상대 학생 프로필에도 같은 소개 관계를 남기고(할인월은 비워 둠), 이미 만들어진 미납 청구에 할인 반영
-  async function friendAfterSave(selfId) {
+  async function friendAfterSave(selfId, discChanged) {
     const me = _students.find(function(x) { return x.id === selfId; });
     if (!me) return;
     (me.friendLinks || []).forEach(function(l) {
@@ -8797,7 +8798,18 @@ ${a.name}`;
     localStorage.setItem('gs', JSON.stringify(_students));
     const changed = [];
     (window._payments || []).forEach(function(pm) {
-      if (pm.studentId === selfId && !pm.paid && !pm.paused && (!pm.discountApplied || pm.discountApplied === 'sibling10') && friendDiscountOn(me, pm.month)) {
+      if (pm.studentId !== selfId || pm.paid || pm.paused) return;
+      if (discChanged) {
+        // v9.126: 형제·친구 할인을 바꿔 저장하면 이미 만들어진 미납 청구에도 바로 반영(할인 해제 포함). 직접 고른 다른 할인값은 건드리지 않음
+        const cur = pm.discountApplied || '';
+        if (cur !== '' && cur !== 'sibling10' && cur !== 'friend20') return;
+        const t = tuitionForMonth(me, pm.month);
+        const want = friendDiscountOn(me, pm.month) ? 'friend20' : (siblingDiscountOn(me, pm.month) ? 'sibling10' : '');
+        const amt = want === 'friend20' ? friendRate(t) : want === 'sibling10' ? applySiblingRate(t) : t;
+        if (want !== cur || amt !== pm.amount) { pm.discountApplied = want; pm.amount = amt; changed.push(pm); }
+        return;
+      }
+      if ((!pm.discountApplied || pm.discountApplied === 'sibling10') && friendDiscountOn(me, pm.month)) {
         pm.discountApplied = 'friend20'; pm.amount = friendRate(tuitionForMonth(me, pm.month)); changed.push(pm);
       }
     });
@@ -8917,9 +8929,13 @@ ${a.name}`;
     }
 
     let savedFriendId = editingStudentId;
+    let discChanged = false; // v9.126: 형제·친구 할인 설정이 바뀌었는지
     if (editingStudentId) {
       const idx = _students.findIndex(s=>s.id===editingStudentId);
       if (idx > -1) {
+        const o0 = _students[idx];
+        const fm = function(arr) { return JSON.stringify((arr || []).map(function(l) { return l.month || ''; }).sort()); };
+        discChanged = !!o0.siblingDiscount !== !!fields.siblingDiscount || (o0.siblingDiscountFrom || '') !== (fields.siblingDiscountFrom || '') || fm(o0.friendLinks) !== fm(fields.friendLinks);
         _students[idx] = { ..._students[idx], ...fields };
         localStorage.setItem('gs', JSON.stringify(_students));
         if (window._fbReady) {
@@ -8952,7 +8968,7 @@ ${a.name}`;
       }
     }
     if (editingStudentId) { try { await syncStudentNames(true); } catch (e) { console.error(e); } }
-    if (savedFriendId) await friendAfterSave(savedFriendId);
+    if (savedFriendId) await friendAfterSave(savedFriendId, discChanged);
     closeModal();
     renderStudents();
 
