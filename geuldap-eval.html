@@ -834,7 +834,14 @@
         <div style="display:flex; gap:6px;">
           <button class="btn btn-primary btn-sm" id="attViewDayBtn" onclick="switchAttendanceView('day')">일별 보기</button>
           <button class="btn btn-secondary btn-sm" id="attViewMonthBtn" onclick="switchAttendanceView('month')">월별 보기</button>
+          <button class="btn btn-secondary btn-sm" id="attViewCopyBtn" onclick="switchAttendanceView('copy')">📲 출석·하원 문자</button>
         </div>
+      </div>
+
+      <div id="attCopyView" style="display:none;">
+        <div id="cpTop"></div>
+        <div id="cpFallback" style="display:none;"></div>
+        <div id="cpBody"></div>
       </div>
 
       <div id="attDayView">
@@ -2561,7 +2568,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.117';
+  const APP_VERSION = 'v9.118';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2924,7 +2931,8 @@
     'v9.114 — [규칙] 특강 출석 인정 조건에 주요 사건 기록(간단하게라도) 추가: 활동지 제출 + 사건 + 낱말 3개 이상. 하나라도 빠지면 자동 인정 안 됨("사건 없음" 표시), 원장 직접 인정 가능',
     'v9.115 — [개선] 아이들에게 나눠주는 활동지 제목 아래에 "출석 인정 조건: 주요 사건 + 낱말 3개 이상 + 제출" 빨간 테두리 안내 추가',
     'v9.116 — [수정] 결제선생 과정명 — 특강을 함께 청구로 합산하면 과정명에 방학특강이 붙어 정규 수업 더하기 방학특강(특강 이름) 꼴로 복사됨 합산하지 않으면 예전처럼 입력한 이름 그대로',
-    'v9.117 — [추가] 결제선생 과정명에 방학특강 기간 표시 — 특강 시작일과 종료일로 계산한 주 수가 붙어 방학특강(고전 명작 몰입독서 7주) 꼴로 복사됨 특강 단독 청구와 합산 모두 적용 이름에 이미 주 수가 있으면 중복해서 붙이지 않음'
+    'v9.117 — [추가] 결제선생 과정명에 방학특강 기간 표시 — 특강 시작일과 종료일로 계산한 주 수가 붙어 방학특강(고전 명작 몰입독서 7주) 꼴로 복사됨 특강 단독 청구와 합산 모두 적용 이름에 이미 주 수가 있으면 중복해서 붙이지 않음',
+    'v9.118 — [신규] 출석부에 출석·하원 문자 화면 추가 — 오늘 요일 시간표의 아이를 자동으로 불러와 수업 중 아직 안 온 아이 하원 완료 결석 네 구역으로 보여 줌 출석 복사를 누르면 길동이 출석하였습니다 문자를 복사하고 누른 시각을 출석 시각으로 저장 출석 처리도 함께 됨 하원 예정은 출석 시각 더하기 수업 시간이고 지나면 빨간색 하원 복사 다시 복사 되돌리기 결석 출석 시각 5분 조정 수업 시간 30분 조정 출석 취소 보강 추가 지원 자동 복사가 안 되면 문구를 화면에 보여 줌 기존 출석 기록에 그대로 저장되어 일별 월별 출석부와 같이 쓰이고 보강 시작 시각과 수업 길이 칸이 추가됨'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3164,10 +3172,10 @@
     } catch(e) { console.error('출석부 자동 백필 오류', e); }
   }
 
-  function loadAttendanceForDate(dateStr) {
-    attCurrentDate = dateStr;
-    document.getElementById('attDate').value = dateStr;
-    const wk = weekdayKorFromDateStr(dateStr);
+  // v9.118: 행 목록 만들기를 따로 뺐다(출석·하원 문자 화면에서도 같은 방식으로 씀). wkOverride를 주면 그 요일 시간표 명단을 불러온다.
+  function buildAttendanceRows(dateStr, wkOverride) {
+    const realWk = weekdayKorFromDateStr(dateStr);
+    const wk = wkOverride || realWk;
     const existing = window._attendance.filter(a => a.date === dateStr && !(a.autoFilled && studentPausedOn(_students.find(x=>x.id===a.studentId), dateStr)));
     const existingMap = {};
     existing.forEach(a => { existingMap[a.studentId] = a; });
@@ -3180,14 +3188,15 @@
       const ex = existingMap[s.id];
       const entry = studentScheduleEntries(s).find(e => e.day === wk);
       const timeRange = entry && entry.time ? `${entry.time}~${addMinutesToTime(entry.time, entry.duration)}` : '';
-      rows.push({ studentId: s.id, studentName: s.name, grade: s.grade, scheduled: true, timeRange, startTime: entry ? entry.time : '', present: ex ? ex.present : true, checkInTime: ex?ex.checkInTime:null, checkOutTime: ex?ex.checkOutTime:null, autoFilled: ex?!!ex.autoFilled:false, autoNote: ex?ex.autoNote:'' });
+      rows.push({ studentId: s.id, studentName: s.name, grade: s.grade, scheduled: true, timeRange, startTime: entry ? entry.time : '', present: ex ? ex.present : true, checkInTime: ex?ex.checkInTime:null, checkOutTime: ex?ex.checkOutTime:null, autoFilled: ex?!!ex.autoFilled:false, autoNote: ex?ex.autoNote:'', durMin: ex ? (ex.durMin || null) : null, virtual: !!wkOverride && wkOverride !== realWk && !ex });
       seen.add(s.id);
     });
-    // 예정에는 없지만 이 날짜에 이미 저장된 기록(예: 추가 등원)이 있는 학생도 이어서 보여준다.
+    // 예정에는 없지만 이 날짜에 이미 저장된 기록(예: 추가 등원·보강)이 있는 학생도 이어서 보여준다.
     existing.forEach(a => {
       if (!seen.has(a.studentId)) {
         const s = _students.find(x=>x.id===a.studentId);
-        rows.push({ studentId: a.studentId, studentName: a.studentName, grade: s?s.grade:(a.grade||''), scheduled: false, timeRange: '', startTime: '', present: a.present, checkInTime: a.checkInTime||null, checkOutTime: a.checkOutTime||null, autoFilled: !!a.autoFilled, autoNote: a.autoNote||'' });
+        const st = a.startTime || '', du = a.durMin || null;
+        rows.push({ studentId: a.studentId, studentName: a.studentName, grade: s?s.grade:(a.grade||''), scheduled: false, timeRange: (st && du) ? (st + '~' + addMinutesToTime(st, du)) : '', startTime: st, present: a.present, checkInTime: a.checkInTime||null, checkOutTime: a.checkOutTime||null, autoFilled: !!a.autoFilled, autoNote: a.autoNote||'', durMin: du });
         seen.add(a.studentId);
       }
     });
@@ -3199,8 +3208,13 @@
       if (!b.startTime) return -1;
       return a.startTime.localeCompare(b.startTime);
     });
+    return rows;
+  }
 
-    attRows = rows;
+  function loadAttendanceForDate(dateStr) {
+    attCurrentDate = dateStr;
+    document.getElementById('attDate').value = dateStr;
+    attRows = buildAttendanceRows(dateStr);
     renderAttendanceList();
   }
 
@@ -3313,10 +3327,11 @@
     loadAttendanceForDate(`${y}-${m}-${day}`);
   }
 
-  async function saveAttendance(quiet) {
-    const dateStr = attCurrentDate;
+  async function saveAttendance(quiet) { return saveAttendanceRows(attCurrentDate, attRows, quiet); }
+  // v9.118: 날짜와 행 목록을 받아 저장(일별 출석부와 출석·하원 문자 화면이 같이 씀). 보강 시작 시각(startTime)·수업 길이(durMin)도 함께 저장.
+  async function saveAttendanceRows(dateStr, rows, quiet) {
     window._attendance = window._attendance.filter(a => a.date !== dateStr);
-    const newRecords = attRows.map(r => ({
+    const newRecords = rows.map(r => ({
       id: dateStr + '_' + r.studentId,
       date: dateStr,
       studentId: r.studentId,
@@ -3324,7 +3339,9 @@
       grade: r.grade,
       present: r.present,
       checkInTime: r.checkInTime || null,
-      checkOutTime: r.checkOutTime || null
+      checkOutTime: r.checkOutTime || null,
+      startTime: r.scheduled ? null : (r.startTime || null),
+      durMin: r.durMin || null
     }));
     window._attendance.push(...newRecords);
     localStorage.setItem('ga', JSON.stringify(window._attendance));
@@ -3342,14 +3359,247 @@
     if (!quiet) alert('출석부가 저장되었습니다.');
   }
 
+  // ===== v9.118: 출석·하원 문자 복사 + 하원 예정 시각 =====
+  // 아이가 오면 [출석 복사]를 눌러 문자를 복사하고(누른 시각이 출석 시각으로 저장됨), 갈 때 [하원 복사]를 누른다.
+  // 하원 예정 = 출석 시각 + 수업 시간. 기존 출석부 기록(출석 여부·등원/하원 시각)에 그대로 저장돼서 일별·월별 출석부와 같이 쓴다.
+  let cpDate = '', cpWk = '', cpRows = [], cpTimer = null, cpSaveP = Promise.resolve(), cpNameMap = {};
+  const CP_WEEK = ['월', '화', '수', '목', '금', '토', '일'];
+
+  // 이름 문자: 성을 빼고, 받침 있으면 "길동이 출석하였습니다." 받침 없으면 "지아가 출석하였습니다."
+  function cpGiven(fullName) {
+    const full = String(fullName || '').trim();
+    const given = full.length > 1 ? full.slice(1) : full;
+    return hasKoreanBatchim(given) ? given + '이' : given + '가';
+  }
+  function cpMsg(r, type) { return cpGiven(r.studentName) + ' ' + (type === 'in' ? '출석' : '하원') + '하였습니다.'; }
+
+  function cpNowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  function cpKor(min) { min = Math.max(0, Math.min(1439, Math.round(min))); return formatKoreanTime(new Date(2000, 0, 1, Math.floor(min / 60), min % 60)); }
+  function cpParseKor(str) {
+    const m = /(오전|오후)\s*(\d+)\s*시\s*(\d+)\s*분/.exec(String(str || ''));
+    if (!m) return null;
+    let h = Number(m[2]) % 12; if (m[1] === '오후') h += 12;
+    return h * 60 + Number(m[3]);
+  }
+  function cpShort(min) {
+    if (min == null) return '';
+    min = ((Math.round(min) % 1440) + 1440) % 1440;
+    const h = Math.floor(min / 60), mm = String(min % 60).padStart(2, '0');
+    return (h < 12 ? '오전 ' : '오후 ') + (h % 12 === 0 ? 12 : h % 12) + ':' + mm;
+  }
+  function cpHM(str) { if (!str) return null; const a = String(str).split(':'); return a.length === 2 ? Number(a[0]) * 60 + Number(a[1]) : null; }
+  function cpDurText(d) { return d % 60 === 0 ? (d / 60) + '시간' : (d >= 60 ? Math.floor(d / 60) + '시간 ' : '') + (d % 60) + '분'; }
+
+  // 수업 시간: 그 아이 시간표에 적힌 값 > (없으면) 초등 주2회 90분·주1회 120분 > 중등 토요일 150분(독서 30분 + 수업 2시간)
+  function cpDefaultDur(r) {
+    const s = _students.find(function(x) { return x.id === r.studentId; });
+    if (!s) return 60;
+    const wk = cpWk || weekdayKorFromDateStr(cpDate), sch = s.schedule || [];
+    let explicit = 0;
+    for (let k = 0; k < sch.length; k++) {
+      const e = sch[k], day = typeof e === 'string' ? e : e.day;
+      if (day === wk) { explicit = Number(typeof e === 'string' ? s.classDuration : e.duration) || 0; break; }
+    }
+    const middle = /^중/.test(s.grade || '');
+    if (middle && wk === '토') return (explicit && explicit !== 120) ? explicit : 150;
+    if (explicit > 0) return explicit;
+    if (middle) return 120;
+    const n = sch.length; return n <= 1 ? 120 : (n === 2 ? 90 : 60);
+  }
+  function cpDur(r) { return r.durMin || cpDefaultDur(r); }
+  function cpState(r) { return r.present === false ? 'absent' : (r.checkOutTime ? 'left' : (r.checkInTime ? 'in' : 'wait')); }
+  function cpGet(sid) { return cpRows.find(function(r) { return r.studentId === sid; }); }
+  function cpQ(sid) { return String(sid).replace(/[^A-Za-z0-9_-]/g, ''); }
+
+  function cpOpen() {
+    const today = todayLocalDateStr();
+    if (cpDate !== today) { cpDate = today; cpWk = weekdayKorFromDateStr(today); }
+    cpLoadRows(); cpRenderTop(); cpRender(); cpStartTimer();
+    if (window._fbReady && window._q) cpReload(true);
+  }
+  function cpLoadRows() {
+    let rows = buildAttendanceRows(cpDate, cpWk);
+    if (cpWk !== weekdayKorFromDateStr(cpDate)) {
+      // 다른 요일 명단을 보는 중: 오늘 날짜에 이미 처리된 기록(출석·하원·결석·보강)과 그 요일 명단만 남긴다
+      rows = rows.filter(function(r) { return r.scheduled || r.checkInTime || r.checkOutTime || r.present === false || r.startTime; });
+    }
+    cpRows = rows;
+  }
+  function cpStartTimer() {
+    cpStopTimer();
+    cpTimer = setInterval(function() {
+      const v = document.getElementById('attCopyView');
+      if (!v || v.style.display === 'none' || v.offsetParent === null) return;
+      if (todayLocalDateStr() !== cpDate) { cpOpen(); return; }
+      cpRender();
+    }, 30000);
+  }
+  function cpStopTimer() { if (cpTimer) { clearInterval(cpTimer); cpTimer = null; } }
+  function cpSetWk(wk) { cpWk = wk; cpLoadRows(); cpRenderTop(); cpRender(); }
+
+  // 서버에서 오늘 출석 기록을 다시 불러온다(다른 기기에서 누른 것 반영)
+  async function cpReload(silent) {
+    try {
+      await cpSaveP;
+      if (window._fbReady && window._q && window._get) {
+        const snap = await window._get(window._q(window._col(window._db, 'geuldap_attendance'), window._where('date', '==', cpDate)));
+        const fresh = []; snap.forEach(function(d) { fresh.push(d.data()); });
+        window._attendance = window._attendance.filter(function(a) { return a.date !== cpDate; }).concat(fresh);
+        try { localStorage.setItem('ga', JSON.stringify(window._attendance)); } catch (e) {}
+      }
+      cpLoadRows(); cpRender();
+      if (!silent) showToast('서버에서 오늘 출석을 다시 불러왔어요');
+    } catch (e) { console.error('출석 다시 불러오기 오류', e); if (!silent) showToast('불러오지 못했어요', true); }
+  }
+  function cpQueueSave() {
+    cpSaveP = cpSaveP.then(function() { return saveAttendanceRows(cpDate, cpRows.filter(function(r) { return !r.virtual; }), true); })
+      .then(function() { if (attCurrentDate === cpDate) { try { loadAttendanceForDate(attCurrentDate); } catch (e) {} } })
+      .catch(function(e) { console.error('출석 저장 오류', e); showToast('저장 중 오류가 났어요. 잠시 뒤 다시 눌러 주세요', true); });
+    return cpSaveP;
+  }
+
+  function cpExecCopy(text) {
+    try { const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed; top:0; left:0; opacity:0;'; document.body.appendChild(t); t.focus(); t.select(); const ok = document.execCommand('copy'); document.body.removeChild(t); return ok; } catch (e) { return false; }
+  }
+  // 클릭한 바로 그 순간 복사를 시작해야 브라우저가 허용한다(저장보다 먼저 호출)
+  function cpCopy(text) {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(function() { return true; }, function() { return cpExecCopy(text); }); } catch (e) {}
+    return Promise.resolve(cpExecCopy(text));
+  }
+  function cpFinishCopy(copyP, msg) {
+    copyP.then(function(ok) {
+      const box = document.getElementById('cpFallback'); if (!box) return;
+      if (ok) { box.style.display = 'none'; box.innerHTML = ''; showToast('복사됐어요 · ' + msg); }
+      else {
+        box.style.display = 'block';
+        box.innerHTML = '<div style="background:#fff6d9; border:1px solid #e6c85a; border-radius:10px; padding:10px 12px; margin-bottom:10px;"><div style="font-size:13px; color:#8a6d00; margin-bottom:6px;">⚠️ 자동 복사가 안 됐어요. 아래 문구를 꾹 눌러 직접 복사해 주세요.</div><input type="text" id="cpFbText" readonly value="' + escapeHtml(msg) + '" style="width:100%; box-sizing:border-box; font-size:15px; font-weight:700;" onfocus="this.select()"><div style="margin-top:6px; text-align:right;"><button class="btn btn-secondary btn-sm" onclick="document.getElementById(\'cpFallback\').style.display=\'none\'">닫기</button></div></div>';
+        const t = document.getElementById('cpFbText'); if (t) { t.focus(); t.select(); }
+      }
+    });
+  }
+  function cpTouch(r) { r.virtual = false; }
+
+  // [출석 복사] — 문자 복사 + 누른 시각을 출석 시각으로 저장(출석 처리도 함께)
+  function cpIn(sid) {
+    const r = cpGet(sid); if (!r) return;
+    const msg = cpMsg(r, 'in'), cp = cpCopy(msg);
+    r.checkInTime = cpKor(cpNowMin()); r.checkOutTime = null; r.present = true; cpTouch(r);
+    cpRender(); cpQueueSave(); cpFinishCopy(cp, msg);
+  }
+  // [하원 복사] — 문자 복사 + 하원 시각 저장
+  function cpOut(sid) {
+    const r = cpGet(sid); if (!r) return;
+    const msg = cpMsg(r, 'out'), cp = cpCopy(msg);
+    r.checkOutTime = cpKor(cpNowMin()); r.present = true; cpTouch(r);
+    cpRender(); cpQueueSave(); cpFinishCopy(cp, msg);
+  }
+  // 다시 복사(시각은 그대로 두고 문자만 복사)
+  function cpAgain(sid, type) { const r = cpGet(sid); if (!r) return; const msg = cpMsg(r, type); cpFinishCopy(cpCopy(msg), msg); }
+  function cpAbsent(sid) { const r = cpGet(sid); if (!r) return; if (!confirm(r.studentName + ' 학생을 결석으로 처리할까요?')) return; r.present = false; r.checkInTime = null; r.checkOutTime = null; cpTouch(r); cpRender(); cpQueueSave(); }
+  function cpUndoAbsent(sid) { const r = cpGet(sid); if (!r) return; r.present = true; cpRender(); cpQueueSave(); }
+  function cpUndoOut(sid) { const r = cpGet(sid); if (!r) return; r.checkOutTime = null; cpRender(); cpQueueSave(); }
+  function cpCancelIn(sid) { const r = cpGet(sid); if (!r) return; if (!confirm(r.studentName + ' 학생의 출석을 취소할까요? (아직 안 온 아이로 돌아가요)')) return; r.checkInTime = null; r.checkOutTime = null; r.present = true; cpRender(); cpQueueSave(); }
+  function cpAdjIn(sid, delta) {
+    const r = cpGet(sid); if (!r) return; const m = cpParseKor(r.checkInTime); if (m == null) return;
+    r.checkInTime = cpKor(m + delta); cpRender(); cpQueueSave();
+  }
+  function cpAdjDur(sid, delta) { const r = cpGet(sid); if (!r) return; r.durMin = Math.max(30, cpDur(r) + delta); cpRender(); cpQueueSave(); }
+
+  // 보강: 이름·시작 시각·수업 길이를 넣어 오늘만 추가
+  function cpAddMakeup() {
+    const nm = document.getElementById('cpMkName').value.trim(), st = document.getElementById('cpMkStart').value, du = Number(document.getElementById('cpMkDur').value) || 60;
+    if (!nm) { alert('이름을 넣어 주세요.'); return; }
+    const sid = cpNameMap[nm]; const s = sid && _students.find(function(x) { return x.id === sid; });
+    if (!s) { alert('학생 목록에서 이름을 골라 주세요. (목록에 뜨는 이름으로 넣어야 해요)'); return; }
+    if (!st) { alert('시작 시각을 넣어 주세요.'); return; }
+    if (cpGet(s.id)) { alert(s.name + ' 학생은 이미 오늘 명단에 있어요. 아래 카드에서 처리해 주세요.'); return; }
+    cpRows.push({ studentId: s.id, studentName: s.name, grade: s.grade, scheduled: false, timeRange: st + '~' + addMinutesToTime(st, du), startTime: st, present: true, checkInTime: null, checkOutTime: null, durMin: du, makeup: true });
+    document.getElementById('cpMkName').value = '';
+    cpRender(); cpQueueSave(); showToast(s.name + ' 보강을 오늘 명단에 추가했어요');
+  }
+
+  function cpRenderTop() {
+    const top = document.getElementById('cpTop'); if (!top) return;
+    const real = weekdayKorFromDateStr(cpDate);
+    cpNameMap = {};
+    const act = _students.filter(function(s) { return !studentPausedOn(s, cpDate); });
+    const cnt = {}; act.forEach(function(s) { cnt[s.name] = (cnt[s.name] || 0) + 1; });
+    const opts = act.sort(function(a, b) { return a.name.localeCompare(b.name, 'ko'); }).map(function(s) {
+      const v = cnt[s.name] > 1 ? s.name + ' · ' + s.grade : s.name; cpNameMap[v] = s.id; return '<option value="' + escapeHtml(v) + '">';
+    }).join('');
+    const now = new Date(); const rt = String(Math.ceil(now.getMinutes() / 5) * 5 === 60 ? 0 : Math.ceil(now.getMinutes() / 5) * 5).padStart(2, '0');
+    const rh = String(Math.ceil(now.getMinutes() / 5) * 5 === 60 ? (now.getHours() + 1) % 24 : now.getHours()).padStart(2, '0');
+    top.innerHTML =
+      '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">' +
+        '<b style="font-size:15px;">📅 오늘 ' + cpDate + ' (' + real + ')</b>' +
+        '<button class="btn btn-secondary btn-sm" onclick="cpReload()">🔄 서버에서 다시 불러오기</button>' +
+      '</div>' +
+      '<div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-bottom:6px;"><span style="font-size:12px; color:#888; margin-right:4px;">시간표 요일</span>' +
+        CP_WEEK.map(function(w) { return '<button class="btn ' + (w === cpWk ? 'btn-primary' : 'btn-secondary') + ' btn-sm" style="padding:3px 10px;" onclick="cpSetWk(\'' + w + '\')">' + w + '</button>'; }).join('') +
+      '</div>' +
+      (cpWk !== real ? '<div style="font-size:12px; color:#a66; margin-bottom:6px;">※ ' + cpWk + '요일 시간표 명단을 불러온 상태예요. 누른 기록은 오늘 날짜로 저장돼요.</div>' : '') +
+      '<details style="margin-bottom:10px;"><summary style="cursor:pointer; font-size:13px; color:#555;">➕ 보강 추가 (오늘만)</summary>' +
+        '<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:8px;">' +
+          '<input type="text" id="cpMkName" list="cpMkList" placeholder="학생 이름" style="width:130px;"><datalist id="cpMkList">' + opts + '</datalist>' +
+          '<input type="time" id="cpMkStart" value="' + rh + ':' + rt + '" style="width:auto;">' +
+          '<select id="cpMkDur" style="width:auto;"><option value="60">1시간</option><option value="90">1시간30분</option><option value="120">2시간</option><option value="150">2시간30분</option></select>' +
+          '<button class="btn btn-secondary btn-sm" onclick="cpAddMakeup()">추가</button>' +
+        '</div></details>';
+  }
+
+  function cpTag(r) {
+    return r.makeup || (!r.scheduled && r.startTime) ? '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px; margin-left:6px;">보강</span>'
+      : (r.virtual || !r.scheduled ? '<span style="font-size:11px; color:#a66; background:#fbeaea; padding:2px 6px; border-radius:6px; margin-left:6px;">추가</span>' : '');
+  }
+  function cpRender() {
+    const body = document.getElementById('cpBody'); if (!body) return;
+    const nowM = cpNowMin(), groups = { in: [], wait: [], left: [], absent: [] };
+    cpRows.forEach(function(r) { groups[cpState(r)].push(r); });
+    const endOf = function(r) { const m = cpParseKor(r.checkInTime); return m == null ? null : m + cpDur(r); };
+    groups.in.sort(function(a, b) { const x = endOf(a), y = endOf(b); return (x == null ? 9999 : x) - (y == null ? 9999 : y); });
+    groups.wait.sort(function(a, b) { const x = cpHM(a.startTime), y = cpHM(b.startTime); return (x == null ? 9999 : x) - (y == null ? 9999 : y); });
+    groups.left.sort(function(a, b) { return (cpParseKor(a.checkOutTime) || 0) - (cpParseKor(b.checkOutTime) || 0); });
+    groups.absent.sort(function(a, b) { return a.studentName.localeCompare(b.studentName, 'ko'); });
+    const btn = function(label, fn, cls, extra) { return '<button class="btn ' + (cls || 'btn-secondary') + ' btn-sm" ' + (extra || '') + ' onclick="' + fn + '">' + label + '</button>'; };
+    const nm = function(r) { return '<b style="font-size:15px;">' + escapeHtml(String(r.studentName || '').length > 1 ? String(r.studentName).slice(1) : r.studentName) + '</b> <span style="font-size:12px; color:#888;">' + escapeHtml(r.studentName) + ' · ' + escapeHtml(r.grade || '') + '</span>' + cpTag(r); };
+    const card = function(inner, red) { return '<div style="border:1px solid ' + (red ? '#e29a93' : '#e8e8e8') + '; background:' + (red ? '#fdecea' : '#fff') + '; border-radius:10px; padding:10px 12px; margin-bottom:8px;">' + inner + '</div>'; };
+    const sec = function(title, list, color, fn) {
+      return '<div style="margin:14px 0 6px; font-size:14px; font-weight:700; color:' + color + ';">' + title + ' (' + list.length + ')</div>' + (list.length ? list.map(fn).join('') : '<div style="font-size:12px; color:#bbb; padding:2px 4px;">없음</div>');
+    };
+    let html = '';
+    html += sec('🟢 수업 중', groups.in, '#1a7f37', function(r) {
+      const inM = cpParseKor(r.checkInTime), d = cpDur(r), end = inM == null ? null : inM + d, late = end != null && nowM >= end, q = cpQ(r.studentId);
+      const info = '출석 <b>' + cpShort(inM) + '</b>' + (end != null ? ' · 하원 예정 <b style="' + (late ? 'color:#c0392b;' : '') + '">' + cpShort(end) + '</b> <span style="color:#888;">(수업 ' + cpDurText(d) + ')</span>' + (late ? ' <b style="color:#c0392b;">⏰ ' + (nowM - end) + '분 지남</b>' : ' <span style="color:#888;">' + (end - nowM) + '분 남음</span>') : '');
+      return card('<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><div style="flex:1; min-width:180px;">' + nm(r) + '<div style="font-size:13px; margin-top:3px;">' + info + '</div></div>' + btn('🏠 하원 복사', "cpOut('" + q + "')", 'btn-primary') + '</div>' +
+        '<div style="display:flex; gap:4px; flex-wrap:wrap; align-items:center; margin-top:8px; font-size:12px; color:#888;">출석 시각 ' + btn('−5분', "cpAdjIn('" + q + "',-5)") + btn('+5분', "cpAdjIn('" + q + "',5)") + ' · 수업 시간 ' + btn('−30분', "cpAdjDur('" + q + "',-30)") + btn('+30분', "cpAdjDur('" + q + "',30)") + ' · ' + btn('출석 다시 복사', "cpAgain('" + q + "','in')") + btn('출석 취소', "cpCancelIn('" + q + "')") + '</div>', late);
+    });
+    html += sec('⏳ 아직 안 온 아이', groups.wait, '#8a6d00', function(r) {
+      const q = cpQ(r.studentId), st = cpHM(r.startTime);
+      return card('<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><div style="flex:1; min-width:180px;">' + nm(r) + '<div style="font-size:13px; color:#666; margin-top:3px;">' + (st != null ? '예정 시작 <b>' + cpShort(st) + '</b>' : '예정 시각 없음') + ' · 수업 ' + cpDurText(cpDur(r)) + '</div></div>' + btn('✅ 출석 복사', "cpIn('" + q + "')", 'btn-primary') + btn('결석', "cpAbsent('" + q + "')") + '</div>');
+    });
+    html += sec('🏠 하원 완료', groups.left, '#1d5fa8', function(r) {
+      const q = cpQ(r.studentId);
+      return card('<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><div style="flex:1; min-width:180px;">' + nm(r) + '<div style="font-size:13px; color:#666; margin-top:3px;">출석 ' + cpShort(cpParseKor(r.checkInTime)) + ' → 하원 <b>' + cpShort(cpParseKor(r.checkOutTime)) + '</b></div></div>' + btn('다시 복사', "cpAgain('" + q + "','out')") + btn('되돌리기', "cpUndoOut('" + q + "')") + '</div>');
+    });
+    html += sec('❌ 결석', groups.absent, '#999', function(r) {
+      return card('<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><div style="flex:1; min-width:180px; color:#999;">' + nm(r) + '</div>' + btn('되돌리기', "cpUndoAbsent('" + cpQ(r.studentId) + "')") + '</div>');
+    });
+    html += '<div style="font-size:12px; color:#aaa; margin-top:10px; line-height:1.6;">※ 출석 복사를 누르면 그 시각이 출석 시각으로 저장돼요(출석 처리도 함께). 하원 예정 = 출석 시각 + 수업 시간. 수업 시간은 시간표의 값을 쓰고, 없으면 초등 주2회 90분 · 주1회 120분, 중등 토요일은 150분으로 계산해요. 다른 컴퓨터·휴대폰에서 누른 것은 🔄 버튼으로 불러와요.</div>';
+    body.innerHTML = html;
+  }
+
   // ===== 출석부: 월별 전체 학생 보기 =====
   function switchAttendanceView(view) {
     document.getElementById('attDayView').style.display = view==='day' ? 'block' : 'none';
     document.getElementById('attMonthView').style.display = view==='month' ? 'block' : 'none';
+    document.getElementById('attCopyView').style.display = view==='copy' ? 'block' : 'none';
     document.getElementById('attViewDayBtn').classList.toggle('btn-primary', view==='day');
     document.getElementById('attViewDayBtn').classList.toggle('btn-secondary', view!=='day');
     document.getElementById('attViewMonthBtn').classList.toggle('btn-primary', view==='month');
     document.getElementById('attViewMonthBtn').classList.toggle('btn-secondary', view!=='month');
+    document.getElementById('attViewCopyBtn').classList.toggle('btn-primary', view==='copy');
+    document.getElementById('attViewCopyBtn').classList.toggle('btn-secondary', view!=='copy');
+    if (view==='copy') cpOpen(); else cpStopTimer();
     if (view==='month') {
       const monthInput = document.getElementById('attMonth');
       if (!monthInput.value) monthInput.value = todayLocalDateStr().slice(0,7);
