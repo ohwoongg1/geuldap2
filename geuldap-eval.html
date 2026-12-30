@@ -2570,7 +2570,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.128';
+  const APP_VERSION = 'v9.130';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2944,7 +2944,9 @@
     'v9.125 — [변경] 활동 안내(학부모 보고) — 등원 하원 시각 줄이 기본으로 들어가지 않게 함 목록에는 남아 있어서 필요할 때만 체크해서 넣을 수 있음',
     'v9.126 — [수정] 학생 정보에서 형제 할인이나 친구 할인을 체크하거나 풀고 저장하면 이미 만들어진 미납 수납에도 바로 반영 예전에는 새로 만들어지는 달에만 적용돼서 수납관리에서 금액이 안 바뀌었음 이미 납부했거나 직접 고른 할인은 그대로',
     'v9.127 — [수정] 학생 정보를 저장하면 수납관리 목록이 곧바로 다시 계산되도록 함 예전에는 수납관리 화면이 열어 둔 때의 금액 그대로라서 형제 할인 친구 할인 수강료를 고쳐도 월을 다시 고르기 전까지 안 바뀌어 보였음',
-    'v9.128 — [추가] 일별 출석부에서 보강 학생 추가 — 시작 시각과 수업 길이를 넣고 보강·추가를 누르면 보강 표시가 붙고 출석·하원 문자 화면에도 보강으로 나와 출석 복사 하원 복사를 쓸 수 있음 시각을 비우면 예전처럼 시각 없는 추가 등원'
+    'v9.128 — [추가] 일별 출석부에서 보강 학생 추가 — 시작 시각과 수업 길이를 넣고 보강·추가를 누르면 보강 표시가 붙고 출석·하원 문자 화면에도 보강으로 나와 출석 복사 하원 복사를 쓸 수 있음 시각을 비우면 예전처럼 시각 없는 추가 등원',
+    'v9.129 — [추가] 방학특강을 출석부에 연결 — 수납 관리의 특강을 열어 수업 요일 시각 길이를 정하면 특강 기간 중 그 요일에 신청한 아이들이 일별 출석부와 출석 하원 문자 화면에 특강 표시로 자동으로 들어옴 이미 정규 수업이 있는 날은 정규 줄을 그대로 씀 재원생 외 아이도 이름으로 들어옴',
+    'v9.130 — [변경] 특강 수업 시간(요일 시각 길이) 입력줄을 열린 특강 맨 위 이름 바로 아래로 옮김 명단이 길어도 바로 보임'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3203,6 +3205,24 @@
       rows.push({ studentId: s.id, studentName: s.name, grade: s.grade, scheduled: true, timeRange, startTime: entry ? entry.time : '', present: ex ? ex.present : true, checkInTime: ex?ex.checkInTime:null, checkOutTime: ex?ex.checkOutTime:null, autoFilled: ex?!!ex.autoFilled:false, autoNote: ex?ex.autoNote:'', durMin: ex ? (ex.durMin || null) : null, virtual: !!wkOverride && wkOverride !== realWk && !ex });
       seen.add(s.id);
     });
+    // v9.129: 방학특강(수업 요일·시각을 정해 둔 특강)에 신청한 아이를 그 기간·요일에 자동으로 명단에 넣는다. 이미 정규 수업으로 들어온 아이는 정규 줄을 그대로 쓴다.
+    (window._spLectures || []).forEach(L => {
+      if (L.archived || !L.time || !(L.days || []).length) return;
+      if (L.start && dateStr < L.start) return;
+      if (L.end && dateStr > L.end) return;
+      if ((L.days || []).indexOf(wk) < 0) return;
+      (L.enrolled || []).forEach(e => {
+        const st = e.studentId ? _students.find(x => x.id === e.studentId) : null;
+        if (e.studentId && !st) return;
+        if (st && studentPausedOn(st, dateStr)) return;
+        const sid = e.studentId || ('spe_' + e.id);
+        if (seen.has(sid)) return;
+        const ex = existingMap[sid];
+        const du = Number(L.durMin) || 120;
+        rows.push({ studentId: sid, studentName: e.name, grade: st ? st.grade : '', scheduled: true, special: L.name, timeRange: L.time + '~' + addMinutesToTime(L.time, du), startTime: L.time, present: ex ? ex.present : true, checkInTime: ex?ex.checkInTime:null, checkOutTime: ex?ex.checkOutTime:null, autoFilled: false, autoNote: '', durMin: ex ? (ex.durMin || du) : du, virtual: !!wkOverride && wkOverride !== realWk && !ex });
+        seen.add(sid);
+      });
+    });
     // 예정에는 없지만 이 날짜에 이미 저장된 기록(예: 추가 등원·보강)이 있는 학생도 이어서 보여준다.
     existing.forEach(a => {
       if (!seen.has(a.studentId)) {
@@ -3242,7 +3262,7 @@
               <input type="checkbox" ${r.present?'checked':''} onchange="toggleAttendancePresent(${i}, this.checked)">
               <span style="${r.present?'':'color:#bbb; text-decoration:line-through;'}">${r.studentName} · ${r.grade}${r.timeRange ? ` <span style="color:#999; font-weight:400;">(예정 ${r.timeRange})</span>` : ''}</span>
             </label>
-            ${r.scheduled ? '<span style="font-size:11px; color:#4a7c59; background:#eaf3ec; padding:2px 6px; border-radius:6px;">정규</span>' : (r.makeup || r.startTime) ? '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px;">보강</span>' : '<span style="font-size:11px; color:#a66; background:#fbeaea; padding:2px 6px; border-radius:6px;">추가</span>'}
+            ${r.special ? '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px;" title="' + escapeHtml(r.special) + '">특강</span>' : r.scheduled ? '<span style="font-size:11px; color:#4a7c59; background:#eaf3ec; padding:2px 6px; border-radius:6px;">정규</span>' : (r.makeup || r.startTime) ? '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px;">보강</span>' : '<span style="font-size:11px; color:#a66; background:#fbeaea; padding:2px 6px; border-radius:6px;">추가</span>'}
             ${r.autoFilled ? `<span style="font-size:11px; color:#8a6d00; background:#fff6d9; padding:2px 6px; border-radius:6px;" title="${r.autoNote||''}">🤖 자동</span>` : ''}
             ${!r.scheduled ? `<button class="thumb-remove" style="position:static;" onclick="removeAttendanceRow(${i})">✕</button>` : ''}
           </div>
@@ -3566,6 +3586,7 @@
   }
 
   function cpTag(r) {
+    if (r.special) return '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px; margin-left:6px;">특강</span>';
     return r.makeup || (!r.scheduled && r.startTime) ? '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px; margin-left:6px;">보강</span>'
       : (r.virtual || !r.scheduled ? '<span style="font-size:11px; color:#a66; background:#fbeaea; padding:2px 6px; border-radius:6px; margin-left:6px;">추가</span>' : '');
   }
@@ -7765,6 +7786,11 @@ ${a.name}`;
         '<td style="padding:6px; white-space:nowrap;">' + (e.paid ? '' : '<button class="btn btn-secondary btn-sm" style="padding:1px 8px; margin-right:4px;" onclick="pcOpenSpecial(\'' + L.id + '\',\'' + e.id + '\')">📋 결제선생</button>') + (e.paid ? '<button class="btn btn-primary btn-sm" style="padding:1px 8px; margin-right:4px;" onclick="spReceipt(\'' + L.id + '\',\'' + e.id + '\')">🧾 영수증' + (e.receiptNo ? ' #' + e.receiptNo : '') + '</button>' : '') + '<button class="btn btn-secondary btn-sm" style="padding:1px 7px;" onclick="spRemove(\'' + L.id + '\',\'' + e.id + '\')">🗑️</button></td></tr>';
     }).join('');
     return '<div style="padding:12px; margin-bottom:10px; background:#fff; border:2px solid #b794e0; border-radius:8px;">' + head +
+      '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px; padding:8px 10px; background:#f7f1fd; border-radius:8px;"><b style="font-size:13px;">🕒 수업 시간</b>' +
+        ['월', '화', '수', '목', '금', '토', '일'].map(function(w) { const on = (L.days || []).indexOf(w) > -1; return '<button class="btn ' + (on ? 'btn-primary' : 'btn-secondary') + ' btn-sm" style="padding:2px 9px;" onclick="spToggleDay(\'' + L.id + '\',\'' + w + '\')">' + w + '</button>'; }).join('') +
+        '<input type="time" value="' + escapeHtml(L.time || '') + '" style="width:auto;" onchange="spSetTime(\'' + L.id + '\',this.value)">' +
+        '<select style="width:auto;" onchange="spSetDur(\'' + L.id + '\',this.value)">' + [[60, '1시간'], [90, '1시간30분'], [120, '2시간'], [150, '2시간30분'], [180, '3시간']].map(function(o) { return '<option value="' + o[0] + '"' + ((Number(L.durMin) || 120) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+        '<span style="font-size:12px; color:#888;">' + ((L.days || []).length && L.time ? '특강 기간 중 이 요일에 출석부·출석 문자 명단에 자동으로 들어가요' : '요일과 시작 시각을 정하면 출석부에 자동으로 들어가요') + '</span></div>' +
       '<table style="width:100%; border-collapse:collapse; margin-top:10px; font-size:13px;"><tr style="background:#f3ecfb;"><th style="padding:6px; width:50px;">납부</th><th style="padding:6px; text-align:left;">이름</th><th style="padding:6px; text-align:right;">금액(원)</th><th style="padding:6px; text-align:left;">입금</th><th></th></tr>' + (rows || '<tr><td colspan="5" style="padding:12px; text-align:center; color:#999;">신청자를 추가해 주세요.</td></tr>') + '</table>' +
       '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed #ddd;">' +
         '<select id="spPick_' + L.id + '" style="width:auto; min-width:140px;"><option value="">재원생 선택…</option>' + active.filter(function(x) { return !taken[x.id]; }).map(function(x) { return '<option value="' + x.id + '">' + escapeHtml(x.name) + ' (' + escapeHtml(x.grade || '') + ')</option>'; }).join('') + '</select>' +
@@ -8332,6 +8358,10 @@ ${a.name}`;
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
   }
   function pcSaveFee() { const o = _pc; spFee(o.lid, o.eid, o.final); document.getElementById('pcModal').classList.remove('open'); }
+  // v9.129: 특강 수업 요일·시각·길이(출석부·출석 문자 명단에 자동 반영)
+  function spToggleDay(id, w) { const L = spLecture(id); if (!L) return; const d = (L.days || []).slice(); const i = d.indexOf(w); if (i > -1) d.splice(i, 1); else d.push(w); L.days = d; saveSpecial(); renderSpecialPanel(); }
+  function spSetTime(id, v) { const L = spLecture(id); if (!L) return; L.time = v || ''; saveSpecial(); renderSpecialPanel(); }
+  function spSetDur(id, v) { const L = spLecture(id); if (!L) return; L.durMin = Number(v) || 120; saveSpecial(); }
   function spToggle(id) { _spOpen = (_spOpen === id) ? null : id; renderSpecialPanel(); }
   function spEnroll(L, o) { L.enrolled = L.enrolled || []; L.enrolled.push(Object.assign({ id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), paid: false, paidDate: '', method: '계좌이체' }, o)); }
   function spAddIn(id) {
