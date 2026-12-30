@@ -2570,7 +2570,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.130';
+  const APP_VERSION = 'v9.131';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2946,7 +2946,8 @@
     'v9.127 — [수정] 학생 정보를 저장하면 수납관리 목록이 곧바로 다시 계산되도록 함 예전에는 수납관리 화면이 열어 둔 때의 금액 그대로라서 형제 할인 친구 할인 수강료를 고쳐도 월을 다시 고르기 전까지 안 바뀌어 보였음',
     'v9.128 — [추가] 일별 출석부에서 보강 학생 추가 — 시작 시각과 수업 길이를 넣고 보강·추가를 누르면 보강 표시가 붙고 출석·하원 문자 화면에도 보강으로 나와 출석 복사 하원 복사를 쓸 수 있음 시각을 비우면 예전처럼 시각 없는 추가 등원',
     'v9.129 — [추가] 방학특강을 출석부에 연결 — 수납 관리의 특강을 열어 수업 요일 시각 길이를 정하면 특강 기간 중 그 요일에 신청한 아이들이 일별 출석부와 출석 하원 문자 화면에 특강 표시로 자동으로 들어옴 이미 정규 수업이 있는 날은 정규 줄을 그대로 씀 재원생 외 아이도 이름으로 들어옴',
-    'v9.130 — [변경] 특강 수업 시간(요일 시각 길이) 입력줄을 열린 특강 맨 위 이름 바로 아래로 옮김 명단이 길어도 바로 보임'
+    'v9.130 — [변경] 특강 수업 시간(요일 시각 길이) 입력줄을 열린 특강 맨 위 이름 바로 아래로 옮김 명단이 길어도 바로 보임',
+    'v9.131 — [추가] 결제선생 안내 창의 함께 청구 목록에 이미 납부한 방학특강도 0원 수납됨으로 보이고 기본 체크되어 안내문에 이미 수납되었습니다로 적힘 수강과정에도 방학특강이 이어짐',
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -8282,7 +8283,7 @@ ${a.name}`;
       what = '수강료와 방학특강 수강료';
       courseLine = pcCourse();
       const total = o.final + on.reduce(function(a, x) { return a + (Number(x.fee) || 0); }, 0);
-      moneyLines = ['청구내역:', '· ' + mainLabel + ': ' + amtLine].concat(on.map(function(x) { return '· ' + x.label + ': ' + pcWon(x.fee); }), ['합계 청구금액: ' + pcWon(total)]);
+      moneyLines = ['청구내역:', '· ' + mainLabel + ': ' + amtLine].concat(on.map(function(x) { return '· ' + x.label + ': ' + (x.paid ? '0원 (이미 수납되었습니다)' : pcWon(x.fee)); }), ['합계 청구금액: ' + pcWon(total)]);
     } else {
       head = o.kind === 'special' ? '방학특강 결제 안내' : o.monthLabel + ' 수강료 결제 안내';
       what = o.kind === 'special' ? '방학특강 수강료' : o.monthLabel + ' 수강료';
@@ -8300,7 +8301,8 @@ ${a.name}`;
     const out = [];
     (window._spLectures || []).forEach(function(L) {
       (L.enrolled || []).forEach(function(e) {
-        if (e.studentId === studentId && !e.paid) { const nm = String(L.name || ''); const course = nm; out.push({ kind: 'special', lid: L.id, eid: e.id, label: pcSpName(course, L.id), course: course, fee: Number(e.fee) || 0, on: false }); }
+        // v9.131: 이미 낸 특강도 목록에 넣는다 — 0원·'수납됨'으로 표시하고 기본으로 체크해서 안내문에 '수납 완료'로 적힌다
+        if (e.studentId === studentId) { const nm = String(L.name || ''); const course = nm; out.push({ kind: 'special', lid: L.id, eid: e.id, label: pcSpName(course, L.id), course: course, fee: e.paid ? 0 : (Number(e.fee) || 0), paid: !!e.paid, paidFee: Number(e.fee) || 0, on: !!e.paid }); }
       });
     });
     return out;
@@ -8335,7 +8337,7 @@ ${a.name}`;
         (o.kind === 'special' ? '' : '<label>정상가<input type="number" id="pcOrig" value="' + o.orig + '" oninput="pcChange(\'orig\')"></label>' +
         '<label>할인<select id="pcDisc" onchange="pcChange(\'disc\')"><option value="">없음</option><option value="friend20"' + (o.disc === 'friend20' ? ' selected' : '') + '>친구 소개 20%</option><option value="sibling10"' + (o.disc === 'sibling10' ? ' selected' : '') + '>형제 10%</option></select></label>') +
         '<label>청구금액<input type="number" id="pcFinal" value="' + o.final + '" oninput="pcChange(\'final\')"></label></div>' +
-      ((_pc.extras || []).length ? '<div style="background:#f3ecfb; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:13px;"><b>➕ 함께 청구(합산)</b>' + _pc.extras.map(function(x, k) { return '<label style="display:flex; gap:6px; align-items:center; margin-top:4px;"><input type="checkbox" style="width:auto;" ' + (x.on ? 'checked ' : '') + 'onchange="_pc.extras[' + k + '].on=this.checked; pcChange(\'extra\')"> ' + escapeHtml(x.label) + ' · ' + pcWon(x.fee) + '</label>'; }).join('') + '</div>' : '') +
+      ((_pc.extras || []).length ? '<div style="background:#f3ecfb; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:13px;"><b>➕ 함께 청구(합산)</b>' + _pc.extras.map(function(x, k) { return '<label style="display:flex; gap:6px; align-items:center; margin-top:4px;"><input type="checkbox" style="width:auto;" ' + (x.on ? 'checked ' : '') + 'onchange="_pc.extras[' + k + '].on=this.checked; pcChange(\'extra\')"> ' + escapeHtml(x.label) + ' · ' + (x.paid ? '<b style="color:#1a7f37;">0원 · 수납됨</b> <span style="color:#888;">(특강비 ' + pcWon(x.paidFee) + ' 납부 완료)</span>' : pcWon(x.fee)) + '</label>'; }).join('') + '</div>' : '') +
       '<textarea id="pcText" rows="14" style="width:100%; font-size:13px; line-height:1.6;" oninput="_pc.dirty=true">' + escapeHtml(pcMessage()) + '</textarea>' +
       '<div style="font-size:11px; color:#888; margin:4px 0 8px;">문구는 여기서 직접 고쳐서 복사해도 돼요. 금액·할인을 바꾸면 문구가 다시 만들어져요.</div>' +
       '<div style="display:flex; gap:8px; flex-wrap:wrap;"><button class="btn btn-primary" id="pcCopyText" onclick="pcCopy(\'text\')">📋 안내문 복사</button>' +
