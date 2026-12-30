@@ -853,8 +853,10 @@
         <div id="attSummary" style="font-size:13px; color:#888; margin-bottom:12px;"></div>
         <div id="attList"></div>
         <div style="display:flex; gap:8px; margin-top:16px; align-items:center; flex-wrap:wrap;">
-          <select id="attAddSelect" style="width:auto; min-width:180px;"><option value="">+ 오늘 추가로 온 학생...</option></select>
-          <button class="btn btn-secondary btn-sm" onclick="addExtraAttendanceStudent()">추가</button>
+          <select id="attAddSelect" style="width:auto; min-width:180px;"><option value="">+ 오늘 추가·보강으로 온 학생...</option></select>
+          <input type="time" id="attAddStart" title="보강 시작 시각(비우면 시각 없는 추가 등원)" style="width:auto;">
+          <select id="attAddDur" style="width:auto;"><option value="60">1시간</option><option value="90">1시간30분</option><option value="120">2시간</option><option value="150">2시간30분</option></select>
+          <button class="btn btn-secondary btn-sm" onclick="addExtraAttendanceStudent()">보강·추가</button>
           <button class="btn btn-primary" style="margin-left:auto;" onclick="saveAttendance()">💾 출석 저장</button>
         </div>
         <div style="margin-top:6px; font-size:12px; color:#aaa;">※ 평일은 따로 저장 안 해도 자동으로 출석 처리되고, 공휴일은 자동으로 비출석 처리돼요.</div>
@@ -2568,7 +2570,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.127';
+  const APP_VERSION = 'v9.128';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2941,7 +2943,8 @@
     'v9.124 — [변경] 출석·하원 문자 문구 — 받침이 있는 이름은 하륜이 서은이 도윤이 처럼 이를 붙이고 받침이 없는 이름은 민규 형주 처럼 이름만 씀',
     'v9.125 — [변경] 활동 안내(학부모 보고) — 등원 하원 시각 줄이 기본으로 들어가지 않게 함 목록에는 남아 있어서 필요할 때만 체크해서 넣을 수 있음',
     'v9.126 — [수정] 학생 정보에서 형제 할인이나 친구 할인을 체크하거나 풀고 저장하면 이미 만들어진 미납 수납에도 바로 반영 예전에는 새로 만들어지는 달에만 적용돼서 수납관리에서 금액이 안 바뀌었음 이미 납부했거나 직접 고른 할인은 그대로',
-    'v9.127 — [수정] 학생 정보를 저장하면 수납관리 목록이 곧바로 다시 계산되도록 함 예전에는 수납관리 화면이 열어 둔 때의 금액 그대로라서 형제 할인 친구 할인 수강료를 고쳐도 월을 다시 고르기 전까지 안 바뀌어 보였음'
+    'v9.127 — [수정] 학생 정보를 저장하면 수납관리 목록이 곧바로 다시 계산되도록 함 예전에는 수납관리 화면이 열어 둔 때의 금액 그대로라서 형제 할인 친구 할인 수강료를 고쳐도 월을 다시 고르기 전까지 안 바뀌어 보였음',
+    'v9.128 — [추가] 일별 출석부에서 보강 학생 추가 — 시작 시각과 수업 길이를 넣고 보강·추가를 누르면 보강 표시가 붙고 출석·하원 문자 화면에도 보강으로 나와 출석 복사 하원 복사를 쓸 수 있음 시각을 비우면 예전처럼 시각 없는 추가 등원'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3239,7 +3242,7 @@
               <input type="checkbox" ${r.present?'checked':''} onchange="toggleAttendancePresent(${i}, this.checked)">
               <span style="${r.present?'':'color:#bbb; text-decoration:line-through;'}">${r.studentName} · ${r.grade}${r.timeRange ? ` <span style="color:#999; font-weight:400;">(예정 ${r.timeRange})</span>` : ''}</span>
             </label>
-            ${r.scheduled ? '<span style="font-size:11px; color:#4a7c59; background:#eaf3ec; padding:2px 6px; border-radius:6px;">정규</span>' : '<span style="font-size:11px; color:#a66; background:#fbeaea; padding:2px 6px; border-radius:6px;">추가</span>'}
+            ${r.scheduled ? '<span style="font-size:11px; color:#4a7c59; background:#eaf3ec; padding:2px 6px; border-radius:6px;">정규</span>' : (r.makeup || r.startTime) ? '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px;">보강</span>' : '<span style="font-size:11px; color:#a66; background:#fbeaea; padding:2px 6px; border-radius:6px;">추가</span>'}
             ${r.autoFilled ? `<span style="font-size:11px; color:#8a6d00; background:#fff6d9; padding:2px 6px; border-radius:6px;" title="${r.autoNote||''}">🤖 자동</span>` : ''}
             ${!r.scheduled ? `<button class="thumb-remove" style="position:static;" onclick="removeAttendanceRow(${i})">✕</button>` : ''}
           </div>
@@ -3258,7 +3261,7 @@
     const addSelect = document.getElementById('attAddSelect');
     const shownIds = new Set(attRows.map(r=>r.studentId));
     const remaining = _students.filter(s=>!shownIds.has(s.id) && !studentPausedOn(s, attCurrentDate));
-    addSelect.innerHTML = '<option value="">+ 오늘 추가로 온 학생...</option>' + remaining.map(s=>`<option value="${s.id}">${s.name} · ${s.grade}</option>`).join('');
+    addSelect.innerHTML = '<option value="">+ 오늘 추가·보강으로 온 학생...</option>' + remaining.map(s=>`<option value="${s.id}">${s.name} · ${s.grade}</option>`).join('');
   }
 
   // 오전/오후 X시 X분 형태의 한국어 시각 문자열
@@ -3325,7 +3328,13 @@
     if (!id) return;
     const s = _students.find(x=>x.id===id);
     if (!s) return;
-    attRows.push({ studentId: s.id, studentName: s.name, grade: s.grade, scheduled: false, present: true });
+    // v9.128: 시작 시각을 넣으면 보강(시각·수업 길이 저장 → 출석·하원 문자 화면에도 보강으로 뜸), 비우면 예전처럼 시각 없는 추가 등원
+    const st = (document.getElementById('attAddStart').value || '');
+    const du = Number(document.getElementById('attAddDur').value) || 60;
+    const row = { studentId: s.id, studentName: s.name, grade: s.grade, scheduled: false, present: true };
+    if (st) { row.startTime = st; row.durMin = du; row.timeRange = st + '~' + addMinutesToTime(st, du); row.makeup = true; }
+    attRows.push(row);
+    document.getElementById('attAddStart').value = '';
     renderAttendanceList();
   }
 
