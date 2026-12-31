@@ -1602,6 +1602,10 @@
       <div id="todoList"></div>
       <div id="todoDoneBox"></div>
     </div>
+    <details id="classPlanBox" style="margin-top:18px; border-top:2px dashed #e0d4b5; padding-top:12px;" ontoggle="if(this.open) renderClassPlan()">
+      <summary style="cursor:pointer; font-weight:800; font-size:15px;">📅 연간 수업 횟수표 (주 1회·주 2회 / 공휴일·휴원일 기준)</summary>
+      <div id="classPlanBody" style="margin-top:10px;"></div>
+    </details>
   </div>
 </div>
 
@@ -2570,7 +2574,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.131';
+  const APP_VERSION = 'v9.132';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2948,6 +2952,7 @@
     'v9.129 — [추가] 방학특강을 출석부에 연결 — 수납 관리의 특강을 열어 수업 요일 시각 길이를 정하면 특강 기간 중 그 요일에 신청한 아이들이 일별 출석부와 출석 하원 문자 화면에 특강 표시로 자동으로 들어옴 이미 정규 수업이 있는 날은 정규 줄을 그대로 씀 재원생 외 아이도 이름으로 들어옴',
     'v9.130 — [변경] 특강 수업 시간(요일 시각 길이) 입력줄을 열린 특강 맨 위 이름 바로 아래로 옮김 명단이 길어도 바로 보임',
     'v9.131 — [추가] 결제선생 안내 창의 함께 청구 목록에 이미 납부한 방학특강도 0원 수납됨으로 보이고 기본 체크되어 안내문에 이미 수납되었습니다로 적힘 수강과정에도 방학특강이 이어짐',
+    'v9.132 — [추가] 할 일 탭 아래에 연간 수업 횟수표 — 연도를 고르면 공휴일과 학원 휴원일을 뺀 월별 수업 횟수를 주 1회 요일별 주 2회 요일 짝별로 보여주고 기준(주1회 4회 주2회 8회)보다 적은 달 많은 달 앞뒤 달로 대체가 안 돼서 보강이 필요한 횟수까지 계산'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -7638,6 +7643,56 @@ ${a.name}`;
     var md = ds.slice(5); if (y >= 2026 && (md === '05-01' || md === '07-17')) return md === '05-01' ? '노동절' : '제헌절';
     return KR_FIXED_HOLIDAYS[md] || '';
   }
+
+  // ===== v9.132: 연간 수업 횟수표 (할 일 탭) =====
+  // 요일 수업을 공휴일(위 KR_HOLIDAYS)·학원 휴원일을 뺀 월별 횟수로 세고, 주1회 기준 4회·주2회 기준 8회보다 적은 달은 앞뒤 달의 초과분으로 대신할 수 있는지 계산한다.
+  var _cpYear = 2027, _cpClosed = [];
+  try { _cpClosed = JSON.parse(localStorage.getItem('gclassplanclosed') || '[]') || []; } catch (e) { _cpClosed = []; }
+  function cpClosedSave() { try { localStorage.setItem('gclassplanclosed', JSON.stringify(_cpClosed)); } catch (e) {} }
+  function cpPlanCounts(year) {
+    var cnt = [[], [], [], [], []]; for (var w = 0; w < 5; w++) for (var m = 0; m < 12; m++) cnt[w][m] = 0;
+    var off = [];
+    for (var mo = 1; mo <= 12; mo++) {
+      var dim = new Date(year, mo, 0).getDate();
+      for (var d = 1; d <= dim; d++) {
+        var dt = new Date(year, mo - 1, d), dow = dt.getDay(); if (dow === 0 || dow === 6) continue;
+        var ds = year + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'), w2 = dow - 1;
+        var why = krHoliday(ds) || (_cpClosed.indexOf(ds) > -1 ? '학원 휴원' : '');
+        if (why) off.push({ ds: ds, wk: '월화수목금'.charAt(w2), why: why }); else cnt[w2][mo - 1]++;
+      }
+    }
+    return { cnt: cnt, off: off };
+  }
+  function cpPlanJudge(arr, base) {
+    var sur = arr.map(function(x) { return Math.max(0, x - base); }), def = arr.map(function(x) { return Math.max(0, base - x); }), need = [];
+    for (var i = 0; i < 12; i++) {
+      var n = def[i];
+      [i - 1, i + 1].forEach(function(j) { if (j >= 0 && j < 12 && n > 0) { var t = Math.min(n, sur[j]); sur[j] -= t; n -= t; } });
+      if (n > 0) need.push((i + 1) + '월 ' + n + '회');
+    }
+    return need;
+  }
+  function renderClassPlan() {
+    var box = document.getElementById('classPlanBody'); if (!box) return;
+    var P = cpPlanCounts(_cpYear), W = '월화수목금', total = function(a) { return a.reduce(function(x, y) { return x + y; }, 0); };
+    var cell = function(v, base) { var st = v < base ? 'background:#fde8e8; color:#c0392b; font-weight:800;' : v > base ? 'background:#e6f0fd; color:#1d5fa8; font-weight:800;' : ''; return '<td style="padding:5px 4px; text-align:center; ' + st + '">' + v + '</td>'; };
+    var head = '<tr style="background:#f6f0e0;"><th style="padding:5px;">요일</th>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function(m) { return '<th style="padding:5px 4px;">' + m + '월</th>'; }).join('') + '<th style="padding:5px;">합계</th><th style="padding:5px; text-align:left;">보강이 필요한 달</th></tr>';
+    var row = function(label, arr, base) { var need = cpPlanJudge(arr, base); return '<tr style="border-bottom:1px solid #eee;"><td style="padding:5px; font-weight:700; white-space:nowrap;">' + label + '</td>' + arr.map(function(v) { return cell(v, base); }).join('') + '<td style="padding:5px; text-align:center;">' + total(arr) + '</td><td style="padding:5px; font-size:12px; color:' + (need.length ? '#c0392b' : '#2f855a') + ';">' + (need.length ? need.join(', ') : '앞뒤 달로 대체 가능') + '</td></tr>'; };
+    var t1 = '<table style="width:100%; border-collapse:collapse; font-size:13px;">' + head + [0, 1, 2, 3, 4].map(function(w) { return row(W.charAt(w), P.cnt[w], 4); }).join('') + '</table>';
+    var pairs = [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]];
+    var t2 = '<table style="width:100%; border-collapse:collapse; font-size:13px;">' + head + pairs.map(function(pr) { return row(W.charAt(pr[0]) + '·' + W.charAt(pr[1]), P.cnt[pr[0]].map(function(v, i) { return v + P.cnt[pr[1]][i]; }), 8); }).join('') + '</table>';
+    var offHtml = P.off.length ? P.off.map(function(o) { return '<span style="display:inline-block; margin:2px 6px 2px 0; padding:2px 8px; background:#f5f5f5; border-radius:10px; font-size:12px;">' + o.ds.slice(5) + '(' + o.wk + ') ' + escapeHtml(o.why) + '</span>'; }).join('') : '<span style="color:#888;">평일 휴일이 없어요</span>';
+    var chips = _cpClosed.slice().sort().map(function(d) { return '<span style="display:inline-block; margin:2px 6px 2px 0; padding:2px 6px 2px 10px; background:#fff3d6; border-radius:10px; font-size:12px;">' + d + ' <a href="#" onclick="cpClosedDel(\'' + d + '\'); return false;" style="color:#c0392b; text-decoration:none;">✕</a></span>'; }).join('');
+    box.innerHTML =
+      '<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;"><b>연도</b><select id="cpYear" onchange="_cpYear=Number(this.value); renderClassPlan()" style="width:auto;">' + [2026, 2027, 2028].map(function(y) { return '<option value="' + y + '"' + (y === _cpYear ? ' selected' : '') + '>' + y + '년</option>'; }).join('') + '</select>' +
+      '<span style="font-size:12px; color:#888;">기준: 주 1회 4회 · 주 2회 8회 · <span style="color:#c0392b;">빨강</span>=기준 미만 · <span style="color:#1d5fa8;">파랑</span>=기준 초과 · 보강 필요 = 앞뒤 달의 초과 횟수로도 못 채운 횟수' + (_cpYear > 2027 || _cpYear < 2026 ? ' · <b style="color:#c0392b;">이 해는 설·추석·대체공휴일이 반영되지 않았어요</b>' : '') + '</span></div>' +
+      '<div style="margin-bottom:10px;"><b style="font-size:13px;">학원 휴원일(공휴일 외에 쉬는 날)</b> <input type="date" id="cpClosedIn" style="width:auto;"> <button class="btn btn-secondary btn-sm" onclick="cpClosedAdd()">+ 추가</button><div style="margin-top:4px;">' + (chips || '<span style="font-size:12px; color:#888;">없음 · 방학·학원 행사로 쉬는 날을 넣으면 횟수가 다시 계산돼요 (이 컴퓨터에 저장)</span>') + '</div></div>' +
+      '<div style="font-weight:800; margin:10px 0 4px;">주 1회 수업</div><div style="overflow-x:auto;">' + t1 + '</div>' +
+      '<div style="font-weight:800; margin:14px 0 4px;">주 2회 수업</div><div style="overflow-x:auto;">' + t2 + '</div>' +
+      '<div style="font-weight:800; margin:14px 0 4px;">수업이 없는 평일 (' + P.off.length + '일)</div><div>' + offHtml + '</div>';
+  }
+  function cpClosedAdd() { var v = document.getElementById('cpClosedIn').value; if (!v) return; if (_cpClosed.indexOf(v) < 0) _cpClosed.push(v); cpClosedSave(); renderClassPlan(); }
+  function cpClosedDel(d) { _cpClosed = _cpClosed.filter(function(x) { return x !== d; }); cpClosedSave(); renderClassPlan(); }
   var _todoView = 'cal'; try { _todoView = localStorage.getItem('gtodoview') || 'cal'; } catch (e) {}
   var _todoCalMonth = todayLocalDateStr().slice(0, 7), _todoSelDay = todayLocalDateStr();
   function setTodoView(v) { _todoView = v; try { localStorage.setItem('gtodoview', v); } catch (e) {} renderTodoCal(); }
