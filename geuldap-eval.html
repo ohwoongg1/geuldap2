@@ -860,6 +860,18 @@
           <button class="btn btn-primary" style="margin-left:auto;" onclick="saveAttendance()">💾 출석 저장</button>
         </div>
         <div style="margin-top:6px; font-size:12px; color:#aaa;">※ 평일은 따로 저장 안 해도 자동으로 출석 처리되고, 공휴일은 자동으로 비출석 처리돼요.</div>
+        <div id="mkBox" style="margin-top:16px; padding:12px; background:#f7f1fd; border-radius:10px;">
+          <b style="font-size:14px;">🗓️ 보강 일정 미리 넣기</b> <span style="font-size:12px; color:#888;">— 보강 날짜·시간을 넣어 두면 그날 출석부와 출석·하원 문자 명단에 자동으로 보강으로 나와요</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px;">
+            <select id="mkStudent" style="width:auto; min-width:150px;"><option value="">학생 선택...</option></select>
+            <input type="date" id="mkDate" style="width:auto;">
+            <input type="time" id="mkTime" style="width:auto;">
+            <select id="mkDur" style="width:auto;"><option value="60">1시간</option><option value="90" selected>1시간30분</option><option value="120">2시간</option><option value="150">2시간30분</option></select>
+            <input type="text" id="mkNote" placeholder="메모(예: 3/1 휴일 보강)" style="width:auto; min-width:160px;">
+            <button class="btn btn-primary btn-sm" onclick="addMakeup()">+ 보강 예약</button>
+          </div>
+          <div id="mkList" style="margin-top:8px;"></div>
+        </div>
         <details style="margin-top:14px;">
           <summary style="cursor:pointer; font-size:13px; color:#888;">📅 공휴일(자동 비출석 처리일) 관리</summary>
           <div style="margin-top:10px;">
@@ -2574,7 +2586,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.132';
+  const APP_VERSION = 'v9.133';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2952,7 +2964,8 @@
     'v9.129 — [추가] 방학특강을 출석부에 연결 — 수납 관리의 특강을 열어 수업 요일 시각 길이를 정하면 특강 기간 중 그 요일에 신청한 아이들이 일별 출석부와 출석 하원 문자 화면에 특강 표시로 자동으로 들어옴 이미 정규 수업이 있는 날은 정규 줄을 그대로 씀 재원생 외 아이도 이름으로 들어옴',
     'v9.130 — [변경] 특강 수업 시간(요일 시각 길이) 입력줄을 열린 특강 맨 위 이름 바로 아래로 옮김 명단이 길어도 바로 보임',
     'v9.131 — [추가] 결제선생 안내 창의 함께 청구 목록에 이미 납부한 방학특강도 0원 수납됨으로 보이고 기본 체크되어 안내문에 이미 수납되었습니다로 적힘 수강과정에도 방학특강이 이어짐',
-    'v9.132 — [추가] 할 일 탭 아래에 연간 수업 횟수표 — 연도를 고르면 공휴일과 학원 휴원일을 뺀 월별 수업 횟수를 주 1회 요일별 주 2회 요일 짝별로 보여주고 기준(주1회 4회 주2회 8회)보다 적은 달 많은 달 앞뒤 달로 대체가 안 돼서 보강이 필요한 횟수까지 계산'
+    'v9.132 — [추가] 할 일 탭 아래에 연간 수업 횟수표 — 연도를 고르면 공휴일과 학원 휴원일을 뺀 월별 수업 횟수를 주 1회 요일별 주 2회 요일 짝별로 보여주고 기준(주1회 4회 주2회 8회)보다 적은 달 많은 달 앞뒤 달로 대체가 안 돼서 보강이 필요한 횟수까지 계산',
+    'v9.133 — [추가] 출석부 아래에 보강 일정 미리 넣기 — 학생과 보강 날짜 시작 시각 수업 길이를 예약해 두면 그날 일별 출석부와 출석 하원 문자 명단에 보강 표시로 자동으로 들어옴 예약 목록에서 취소 가능 두 컴퓨터가 같게 서버에도 저장'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -3211,6 +3224,15 @@
       rows.push({ studentId: s.id, studentName: s.name, grade: s.grade, scheduled: true, timeRange, startTime: entry ? entry.time : '', present: ex ? ex.present : true, checkInTime: ex?ex.checkInTime:null, checkOutTime: ex?ex.checkOutTime:null, autoFilled: ex?!!ex.autoFilled:false, autoNote: ex?ex.autoNote:'', durMin: ex ? (ex.durMin || null) : null, virtual: !!wkOverride && wkOverride !== realWk && !ex });
       seen.add(s.id);
     });
+    // v9.133: 미리 예약해 둔 보강 — 그날 명단에 보강으로 자동 추가(이미 정규 수업으로 들어온 아이는 정규 줄 그대로)
+    (window._makeups || []).forEach(m => {
+      if (m.date !== dateStr) return;
+      const st = _students.find(x => x.id === m.studentId);
+      if (!st || seen.has(m.studentId)) return;
+      const ex = existingMap[m.studentId], du = Number(m.durMin) || 90;
+      rows.push({ studentId: m.studentId, studentName: st.name, grade: st.grade, scheduled: true, makeup: true, makeupNote: m.note || '', timeRange: m.time + '~' + addMinutesToTime(m.time, du), startTime: m.time, present: ex ? ex.present : true, checkInTime: ex?ex.checkInTime:null, checkOutTime: ex?ex.checkOutTime:null, autoFilled: false, autoNote: '', durMin: ex ? (ex.durMin || du) : du, virtual: !!wkOverride && wkOverride !== realWk && !ex });
+      seen.add(m.studentId);
+    });
     // v9.129: 방학특강(수업 요일·시각을 정해 둔 특강)에 신청한 아이를 그 기간·요일에 자동으로 명단에 넣는다. 이미 정규 수업으로 들어온 아이는 정규 줄을 그대로 쓴다.
     (window._spLectures || []).forEach(L => {
       if (L.archived || !L.time || !(L.days || []).length) return;
@@ -3256,6 +3278,52 @@
     renderAttendanceList();
   }
 
+
+  // ===== v9.133: 보강 일정 예약 — 미리 넣어 두면 그날 출석부·출석 문자 명단에 자동으로 들어온다 =====
+  window._makeups = [];
+  try { window._makeups = JSON.parse(localStorage.getItem('gmk') || '[]') || []; } catch (e) { window._makeups = []; }
+  async function loadMakeups() {
+    try {
+      if (window._fbReady && window._getDoc) {
+        const d = await window._getDoc(window._doc(window._db, 'geuldap_settings', 'makeups'));
+        if (d.exists() && Array.isArray(d.data().items)) window._makeups = d.data().items;
+      }
+    } catch (e) { console.log('보강 로드:', e); }
+    try { localStorage.setItem('gmk', JSON.stringify(window._makeups)); } catch (e) {}
+  }
+  async function saveMakeups() {
+    try { localStorage.setItem('gmk', JSON.stringify(window._makeups)); } catch (e) {}
+    try { if (window._fbReady && window._setDoc) await window._setDoc(window._doc(window._db, 'geuldap_settings', 'makeups'), { items: window._makeups, updatedAt: new Date().toISOString() }); }
+    catch (e) { console.log('보강 저장:', e); alert('⚠️ 보강 일정을 서버에 저장하지 못했어요(이 컴퓨터에는 저장됨).'); }
+  }
+  function renderMakeupList() {
+    const sel = document.getElementById('mkStudent'); if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">학생 선택...</option>' + _students.filter(function(x) { return x.active !== false; }).slice().sort(function(a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function(x) { return '<option value="' + x.id + '">' + escapeHtml(x.name) + (x.grade ? ' (' + escapeHtml(x.grade) + ')' : '') + '</option>'; }).join('');
+    sel.value = cur;
+    const today = todayLocalDateStr();
+    const list = (window._makeups || []).filter(function(m) { return m.date >= today; }).sort(function(a, b) { return (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')); });
+    const wk = function(ds) { return '일월화수목금토'.charAt(new Date(ds + 'T00:00:00').getDay()); };
+    document.getElementById('mkList').innerHTML = list.length ? list.map(function(m) {
+      return '<div style="display:flex; gap:8px; align-items:center; padding:4px 0; border-top:1px solid #e8dcf5; font-size:13px;"><span style="font-weight:700; min-width:110px;">' + m.date.slice(5) + '(' + wk(m.date) + ') ' + escapeHtml(m.time || '') + '</span><span><b>' + escapeHtml(m.name) + '</b> · ' + (Number(m.durMin) || 90) + '분' + (m.note ? ' · ' + escapeHtml(m.note) : '') + '</span><a href="#" onclick="delMakeup(\'' + m.id + '\'); return false;" style="margin-left:auto; color:#c0392b; text-decoration:none;" title="예약 취소">✕</a></div>';
+    }).join('') : '<div style="font-size:12px; color:#888;">예약된 보강이 없어요</div>';
+  }
+  async function addMakeup() {
+    const sid = document.getElementById('mkStudent').value, date = document.getElementById('mkDate').value, time = document.getElementById('mkTime').value;
+    if (!sid || !date || !time) { alert('학생, 날짜, 시작 시각을 모두 넣어 주세요.'); return; }
+    const st = _students.find(function(x) { return x.id === sid; }); if (!st) return;
+    if ((window._makeups || []).some(function(m) { return m.studentId === sid && m.date === date; })) { alert('이 학생은 그날 이미 보강이 예약되어 있어요.'); return; }
+    window._makeups.push({ id: 'mk' + Date.now(), studentId: sid, name: st.name, date: date, time: time, durMin: Number(document.getElementById('mkDur').value) || 90, note: document.getElementById('mkNote').value.trim() });
+    document.getElementById('mkNote').value = '';
+    await saveMakeups(); renderMakeupList();
+    const cd = document.getElementById('attDate').value; if (cd === date) loadAttendanceForDate(date);
+  }
+  async function delMakeup(id) {
+    if (!confirm('이 보강 예약을 취소할까요?')) return;
+    window._makeups = window._makeups.filter(function(m) { return m.id !== id; });
+    await saveMakeups(); renderMakeupList();
+    const cd = document.getElementById('attDate').value; if (cd) loadAttendanceForDate(cd);
+  }
   function renderAttendanceList() {
     const list = document.getElementById('attList');
     if (!attRows.length) {
@@ -3268,7 +3336,7 @@
               <input type="checkbox" ${r.present?'checked':''} onchange="toggleAttendancePresent(${i}, this.checked)">
               <span style="${r.present?'':'color:#bbb; text-decoration:line-through;'}">${r.studentName} · ${r.grade}${r.timeRange ? ` <span style="color:#999; font-weight:400;">(예정 ${r.timeRange})</span>` : ''}</span>
             </label>
-            ${r.special ? '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px;" title="' + escapeHtml(r.special) + '">특강</span>' : r.scheduled ? '<span style="font-size:11px; color:#4a7c59; background:#eaf3ec; padding:2px 6px; border-radius:6px;">정규</span>' : (r.makeup || r.startTime) ? '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px;">보강</span>' : '<span style="font-size:11px; color:#a66; background:#fbeaea; padding:2px 6px; border-radius:6px;">추가</span>'}
+            ${r.makeup && r.scheduled ? '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px;">보강</span>' : r.special ? '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px;" title="' + escapeHtml(r.special) + '">특강</span>' : r.scheduled ? '<span style="font-size:11px; color:#4a7c59; background:#eaf3ec; padding:2px 6px; border-radius:6px;">정규</span>' : (r.makeup || r.startTime) ? '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px;">보강</span>' : '<span style="font-size:11px; color:#a66; background:#fbeaea; padding:2px 6px; border-radius:6px;">추가</span>'}
             ${r.autoFilled ? `<span style="font-size:11px; color:#8a6d00; background:#fff6d9; padding:2px 6px; border-radius:6px;" title="${r.autoNote||''}">🤖 자동</span>` : ''}
             ${!r.scheduled ? `<button class="thumb-remove" style="position:static;" onclick="removeAttendanceRow(${i})">✕</button>` : ''}
           </div>
@@ -3592,6 +3660,7 @@
   }
 
   function cpTag(r) {
+    if (r.makeup && r.scheduled) return '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px; margin-left:6px;">보강</span>';
     if (r.special) return '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px; margin-left:6px;">특강</span>';
     return r.makeup || (!r.scheduled && r.startTime) ? '<span style="font-size:11px; color:#7a3fa0; background:#f3ecfb; padding:2px 6px; border-radius:6px; margin-left:6px;">보강</span>'
       : (r.virtual || !r.scheduled ? '<span style="font-size:11px; color:#a66; background:#fbeaea; padding:2px 6px; border-radius:6px; margin-left:6px;">추가</span>' : '');
@@ -7080,7 +7149,7 @@ ${a.name}`;
     if (tab==='quiz') renderQuizStudents();
     if (tab==='records') renderRecordStudents();
     if (tab==='reading') { renderReadingStudents(); readingMergeStatus(); }
-    if (tab==='attendance') { loadAttendanceForDate(document.getElementById('attDate').value || todayLocalDateStr()); renderHolidayManager(); }
+    if (tab==='attendance') { loadAttendanceForDate(document.getElementById('attDate').value || todayLocalDateStr()); renderHolidayManager(); renderMakeupList(); loadMakeups().then(function() { renderMakeupList(); loadAttendanceForDate(document.getElementById('attDate').value || todayLocalDateStr()); }); }
     if (tab==='leads') { renderLeads(); loadFreeTestLeads(); }
     if (tab==='timetable') renderTimetable();
     if (tab==='payments') { loadSpecial().then(renderSpecialSummary); const m = document.getElementById('payMonth'); if (!m.value) m.value = todayLocalDateStr().slice(0,7); loadPayments(m.value); }
