@@ -988,7 +988,7 @@
       <div style="margin-top:24px; padding-top:16px; border-top:1px solid #eee;">
         <div style="font-size:13px; font-weight:600; margin-bottom:8px;">🕐 1시간30분 · 2시간 수업이 가능한 요일·시간 찾기</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:13px;">
-          <span style="color:#666;">운영: 월~금 14:00~19:00 / 토 독서 9:30·14:30 + 본수업 10:00~12:00·15:00~17:00(중학교 예비2학년 수업)</span>
+          <span style="color:#666;">운영: 월~금 13:30~19:00 / 토 독서 9:30·14:30 + 본수업 10:00~12:00·15:00~17:00(중학교 예비2학년 수업)</span>
           <select id="ttFreeMode" style="width:auto;" onchange="findTimetableFreeSlots()"><option value="cap">정원 여유 기준 (자리가 있는 시간)</option><option value="empty">아무도 수업 없는 시간만</option></select>
         </div>
         <div id="ttFreeResult" style="margin-top:10px; font-size:14px;"></div>
@@ -2583,7 +2583,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.138';
+  const APP_VERSION = 'v9.140';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2967,7 +2967,9 @@
     'v9.135 — [정리] 수납 관리 위쪽 버튼에서 상담용 등록 가능 시간 카톡용 안내 복사 캘린더 보기 캘린더 인쇄를 뺌 상담용과 카톡용은 시간표 화면에 그대로 있음',
     'v9.136 — [수정] 30분 단위 시간표(화면 출력 상담용 2장째)에서 토요일 9시30분부터 12시까지 다섯 줄을 한 줄로 합쳐 인쇄할 때 아래가 잘리던 문제 해결 오전 줄은 최대 인원과 이름만 간단히 표시',
     'v9.137 — [수정] 30분 단위 시간표의 여유 숫자를 그 시각에 시작해 1시간30분 동안 끝까지 남는 자리로 바꿈 예를 들어 14시에 1명이어도 15시가 5명이면 여유 1로 표시',
-    'v9.138 — [수정] 시간표 화면의 큰 표도 자리 여유를 그 시각에 시작해 1시간30분 끝까지 남는 자리로 바꿈 학부모용과 상담용 1장은 이미 수업 시간 전체 기준이라 그대로'
+    'v9.138 — [수정] 시간표 화면의 큰 표도 자리 여유를 그 시각에 시작해 1시간30분 끝까지 남는 자리로 바꿈 학부모용과 상담용 1장은 이미 수업 시간 전체 기준이라 그대로',
+    'v9.139 — [수정] 시간표에서 1시간30분 수업이 운영 종료 시각(평일 19시)을 넘기는 시작 칸(17시30분 이후 칸)은 여유가 있어 보이지 않도록 시작 불가로 표시 큰 표와 30분 단위 표 모두 적용',
+    'v9.140 — [변경] 평일(월~금) 운영 시작을 14시에서 13시30분으로 앞당김 시간표 큰 표 30분 단위 표 학부모용 상담용 빈 시간 찾기에서 13시30분 시작이 열림 종료는 19시 그대로'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4582,19 +4584,20 @@
           let capacityBadge = '';
           const openHere = (TT_OPEN_HOURS[d] || []).some(function(w) { return tMin >= w[0] && tMin < w[1]; });
           // v9.138: 여유 = 이 시각에 시작해 1시간30분 동안 끝까지 남는 자리(뒤 시간이 더 찬 경우 그 시간 기준)
-          let seatE = ttCapAt(d, tMin);
-          if (openHere) { const wEnd = TT_OPEN_HOURS[d].filter(function(w) { return tMin >= w[0] && tMin < w[1]; })[0][1]; for (let m = tMin; m < Math.min(tMin + 90, wEnd); m += 10) { seatE = Math.min(seatE, ttCapAt(d, m) - ttPlaceCount(capEntries, d, m)); } }
+          let seatE = ttCapAt(d, tMin), endClosedE = false, closeTxt = '';
+          if (openHere) { const wEnd = TT_OPEN_HOURS[d].filter(function(w) { return tMin >= w[0] && tMin < w[1]; })[0][1]; closeTxt = minToHHMM(wEnd); endClosedE = TT_FIXED_START_DAYS.indexOf(d) < 0 && tMin + 90 > wEnd; for (let m = tMin; m < Math.min(tMin + 90, wEnd); m += 10) { seatE = Math.min(seatE, ttCapAt(d, m) - ttPlaceCount(capEntries, d, m)); } }
           seatE = Math.max(0, seatE);
+          const noStartTxt = endClosedE ? '시작 불가(' + closeTxt + ' 종료)' : '자리 없음(뒤 시간 마감)';
           if (count === 0 && openHere && !matched.length && TT_NO_NEW_DAYS.indexOf(d) < 0) {
             const capE = ttCapAt(d, tMin);
-            capacityBadge = `<div style="font-size:11px; color:#9bb; margin-bottom:4px;">0/${capE} · ${seatE ? seatE + '자리 여유' : '자리 없음(뒤 시간 마감)'}</div>`;
+            capacityBadge = `<div style="font-size:11px; color:#9bb; margin-bottom:4px;">0/${capE} · ${(seatE && !endClosedE) ? seatE + '자리 여유' : noStartTxt}</div>`;
           }
           if (count > 0) {
             const capH = ttCapAt(d, tMin);
             const over = count > capH;
-            const full = count === capH || seatE === 0;
+            const full = count === capH || seatE === 0 || endClosedE;
             const color = over ? '#c0392b' : (full ? '#a66' : '#888');
-            const label = over ? `초과 ${count}/${capH}` : (count === capH ? `정원 마감 ${count}/${capH}` : (seatE === 0 ? `${count}/${capH} · 자리 없음(뒤 시간 마감)` : `${count}/${capH} · ${seatE}자리 여유`));
+            const label = over ? `초과 ${count}/${capH}` : (count === capH ? `정원 마감 ${count}/${capH}` : ((seatE === 0 || endClosedE) ? `${count}/${capH} · ${noStartTxt}` : `${count}/${capH} · ${seatE}자리 여유`));
             capacityBadge = `<div style="font-size:11px; color:${color}; font-weight:600; margin-bottom:4px;">${label}</div>`;
           }
           row += `<td style="border:1px solid #eee; padding:6px; vertical-align:top;${(!openHere && !matched.length && count === 0) ? ' background:#f4f4f4;' : ''}">${capacityBadge}${waitlistBadge(d, t, 11)}${matched.map(e=>{
@@ -4625,7 +4628,7 @@
   // 10분 단위로 훑어서, 수업 구간 내내 동시 인원이 정원 미만(또는 0명)인 연속 구간을 찾는다.
 
   // v8.82: 운영 시간(요일별 수업 가능 구간) — 시간표 "가능 시간 찾기"와 상담용 2장 출력이 함께 쓴다
-  const TT_OPEN_HOURS = { '월': [[14 * 60, 19 * 60]], '화': [[14 * 60, 19 * 60]], '수': [[14 * 60, 19 * 60]], '목': [[14 * 60, 19 * 60]], '금': [[14 * 60, 19 * 60]], '토': [[9 * 60 + 30, 12 * 60], [14 * 60 + 30, 17 * 60]] };
+  const TT_OPEN_HOURS = { '월': [[13 * 60 + 30, 19 * 60]], '화': [[13 * 60 + 30, 19 * 60]], '수': [[13 * 60 + 30, 19 * 60]], '목': [[13 * 60 + 30, 19 * 60]], '금': [[13 * 60 + 30, 19 * 60]], '토': [[9 * 60 + 30, 12 * 60], [14 * 60 + 30, 17 * 60]] };
   const TT_FIXED_START_DAYS = ['토']; // v9.60: 토요일은 중학교 본수업(10~12시, 15~17시)이라 수업 시작 시각이 정해져 있음(구간 시작 시각만 등록 가능)
   // v9.81: 토요일은 예비중2 수업(9:30~12:00, 14:30~17:00 · 2시간30분)만 있어 구간 시작에 구간 길이만큼만 등록 가능
   const ttStartAllowed = function(d, st, win, D) { return TT_FIXED_START_DAYS.indexOf(d) < 0 || (st === win[0] && (D === undefined || D === win[1] - win[0])); };
@@ -4829,9 +4832,11 @@
         const winEndT = TT_OPEN_HOURS[d].filter(function(w) { return t >= w[0] && t < w[1]; })[0][1];
         let seat = capC;
         for (let m = t; m < Math.min(t + 90, winEndT); m += 10) { seat = Math.min(seat, ttCapAt(d, m) - ttPlaceCount(withTimeEntries, d, m)); }
-        const instLeft = capC - mx; const left = instLeft < 0 ? instLeft : Math.max(0, seat);
-        const bg = left < 0 ? '#f8d7d3' : (left === 0 ? '#fde3c4' : (left <= 2 ? '#fff6d6' : '#e6f4ea'));
-        const label = (mx === 0 && left === capC) ? '<span style="color:#aaa;">비어 있음</span>' : ('<b>' + mx + '</b>/' + capC + '명' + (left > 0 ? ' <span style="color:#666;">(여유 ' + left + ')</span>' : (left === 0 ? ' <b style="color:#b35c00;">마감</b>' : ' <b style="color:#c0392b;">초과</b>')));
+        // v9.139: 1시간30분 수업이 운영 종료 시각을 넘기는 시작 칸(예: 19시 종료면 17:30 이후)은 여유가 있어도 새로 시작할 수 없으므로 "시작 불가"로 표시
+        const endClosed = TT_FIXED_START_DAYS.indexOf(d) < 0 && t + 90 > winEndT;
+        const instLeft = capC - mx; const left = instLeft < 0 ? instLeft : (endClosed ? 0 : Math.max(0, seat));
+        const bg = left < 0 ? '#f8d7d3' : (endClosed ? '#f0f0f0' : (left === 0 ? '#fde3c4' : (left <= 2 ? '#fff6d6' : '#e6f4ea')));
+        const label = (mx === 0 && left === capC) ? '<span style="color:#aaa;">비어 있음</span>' : ('<b>' + mx + '</b>/' + capC + '명' + (left > 0 ? ' <span style="color:#666;">(여유 ' + left + ')</span>' : (left === 0 ? (endClosed ? ' <span style="color:#888;">(시작 불가 · ' + minToHHMM(winEndT) + ' 종료)</span>' : ' <b style="color:#b35c00;">마감</b>') : ' <b style="color:#c0392b;">초과</b>')));
         // 이 칸 시각에 새 수업을 시작할 수 있는지(수업 시간 내내 정원 기준): ○ 가능 · △ 30분 이하 7명째 · ✕ 정원 찬 시간과 겹침 · – 운영 시간 넘김
         const sym = { ok: ['○', '#1e6b3a'], tight: ['!', '#1a5bd8'], full: ['✕', '#c0392b'], end: ['–', '#aaa'] };
         const noNew = TT_NO_NEW_DAYS.indexOf(d) >= 0; // 신규 등록을 받지 않는 요일(월요일): 현재 인원은 그대로 보여 주되 시작은 모두 ✕
