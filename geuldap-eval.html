@@ -960,7 +960,7 @@
           명
         </span>
       </div>
-      <div style="font-size:12px; color:#888; margin-bottom:12px;">학생 등록/수정에서 입력한 수업 요일·시각을 기준으로 자동 정리됩니다. 시각을 입력하지 않은 학생은 표 아래에 따로 모아 보여드려요. 각 시각 칸 위에 그 순간 실제로 겹치는 인원수(위에서 정하신 정원 기준)가 함께 표시돼요 — 시작 시각이 달라도 시간이 겹치면 포함됩니다.</div>
+      <div style="font-size:12px; color:#888; margin-bottom:12px;">학생 등록/수정에서 입력한 수업 요일·시각을 기준으로 자동 정리됩니다. 칸 위의 "자리 여유"는 그 시각에 시작해 1시간30분 동안 끝까지 남는 자리입니다. 시각을 입력하지 않은 학생은 표 아래에 따로 모아 보여드려요. 각 시각 칸 위에 그 순간 실제로 겹치는 인원수(위에서 정하신 정원 기준)가 함께 표시돼요 — 시작 시각이 달라도 시간이 겹치면 포함됩니다.</div>
       <div id="ttBlocksBox" style="margin:0 0 12px; padding:10px 12px; background:#fff8ec; border:1px solid #f0d590; border-radius:8px;"></div>
       <label style="display:flex; align-items:center; gap:6px; font-size:13px; margin:0 0 10px; cursor:pointer; font-weight:600; color:#0d6b6b;"><input type="checkbox" id="ttSlotView" style="width:auto;" onchange="renderTimetable()"> 🕐 30분 단위로 보기 <span style="font-weight:400; color:#888;">(그 시간대에 있는 모든 학생 이름을 칸마다 중복 표시 — 어느 시간에 몇 명이 있고 투입 가능한지 한눈에)</span> <button type="button" class="btn btn-secondary btn-sm" onclick="event.preventDefault(); printSlotTimetable();" style="margin-left:6px;">🖨️ 이 표 인쇄</button></label>
       <div id="ttSlotBox" style="display:none; overflow-x:auto;"></div>
@@ -2583,7 +2583,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.136';
+  const APP_VERSION = 'v9.138';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2965,7 +2965,9 @@
     'v9.133 — [추가] 출석부 아래에 보강 일정 미리 넣기 — 학생과 보강 날짜 시작 시각 수업 길이를 예약해 두면 그날 일별 출석부와 출석 하원 문자 명단에 보강 표시로 자동으로 들어옴 예약 목록에서 취소 가능 두 컴퓨터가 같게 서버에도 저장',
     'v9.134 — [추가] 수납 관리에 수납내역 엑셀 버튼 — 지금 보는 달의 정규 수납(수납 미납 휴원 전부)과 그 달 특강 수납을 이름 청구금액 할인 상태 수납일 수납방법 비고와 합계까지 엑셀에서 열리는 파일로 저장',
     'v9.135 — [정리] 수납 관리 위쪽 버튼에서 상담용 등록 가능 시간 카톡용 안내 복사 캘린더 보기 캘린더 인쇄를 뺌 상담용과 카톡용은 시간표 화면에 그대로 있음',
-    'v9.136 — [수정] 30분 단위 시간표(화면 출력 상담용 2장째)에서 토요일 9시30분부터 12시까지 다섯 줄을 한 줄로 합쳐 인쇄할 때 아래가 잘리던 문제 해결 오전 줄은 최대 인원과 이름만 간단히 표시'
+    'v9.136 — [수정] 30분 단위 시간표(화면 출력 상담용 2장째)에서 토요일 9시30분부터 12시까지 다섯 줄을 한 줄로 합쳐 인쇄할 때 아래가 잘리던 문제 해결 오전 줄은 최대 인원과 이름만 간단히 표시',
+    'v9.137 — [수정] 30분 단위 시간표의 여유 숫자를 그 시각에 시작해 1시간30분 동안 끝까지 남는 자리로 바꿈 예를 들어 14시에 1명이어도 15시가 5명이면 여유 1로 표시',
+    'v9.138 — [수정] 시간표 화면의 큰 표도 자리 여유를 그 시각에 시작해 1시간30분 끝까지 남는 자리로 바꿈 학부모용과 상담용 1장은 이미 수업 시간 전체 기준이라 그대로'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -4556,7 +4558,7 @@
     const slotBox = document.getElementById('ttSlotBox'); slotBox.style.display = slotOn ? '' : 'none';
     if (slotOn) {
       slotBox.innerHTML = ttSlotTableHtml(true, getTimetableCapEntries(), getTimetableCapacity(), true) +
-        '<div style="margin-top:8px; font-size:12px; color:#777; line-height:1.7;"><span style="background:#e6f4ea; padding:1px 8px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 8px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 8px;">정원 마감</span> <span style="background:#f8d7d3; padding:1px 8px;">초과</span> <span style="background:#f0f0f0; padding:1px 8px;">수업 없는 시간</span><br>한 학생이 여러 30분 칸에 걸쳐 수업하면 그 칸마다 이름이 나옵니다. 칸 아래 "시작 1.5h · 2h"는 그 칸 시각에 1시간30분/2시간 수업을 새로 시작할 수 있는지입니다 — ○ 가능 · <b style="color:#1a5bd8;">!</b> 30분 이하만 7명째 · ✕ 수업 중 정원이 찬 시간과 겹쳐 불가(월요일은 신규 등록을 받지 않아 모두 ✕) · – 운영 시간을 넘겨 불가. ("여유"는 그 30분만의 빈자리입니다.)</div>';
+        '<div style="margin-top:8px; font-size:12px; color:#777; line-height:1.7;"><span style="background:#e6f4ea; padding:1px 8px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 8px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 8px;">정원 마감</span> <span style="background:#f8d7d3; padding:1px 8px;">초과</span> <span style="background:#f0f0f0; padding:1px 8px;">수업 없는 시간</span><br>한 학생이 여러 30분 칸에 걸쳐 수업하면 그 칸마다 이름이 나옵니다. 칸 아래 "시작 1.5h · 2h"는 그 칸 시각에 1시간30분/2시간 수업을 새로 시작할 수 있는지입니다 — ○ 가능 · <b style="color:#1a5bd8;">!</b> 30분 이하만 7명째 · ✕ 수업 중 정원이 찬 시간과 겹쳐 불가(월요일은 신규 등록을 받지 않아 모두 ✕) · – 운영 시간을 넘겨 불가. ("여유"는 그 시각에 시작해 1시간30분 동안 끝까지 남는 자리입니다.)</div>';
     }
     setTimeout(findTimetableFreeSlots, 0);
     const { withTimeEntries, withoutTimeEntries } = getTimetableEntries();
@@ -4579,16 +4581,20 @@
           const count = concurrentCountAt(capEntries, d, tMin);
           let capacityBadge = '';
           const openHere = (TT_OPEN_HOURS[d] || []).some(function(w) { return tMin >= w[0] && tMin < w[1]; });
+          // v9.138: 여유 = 이 시각에 시작해 1시간30분 동안 끝까지 남는 자리(뒤 시간이 더 찬 경우 그 시간 기준)
+          let seatE = ttCapAt(d, tMin);
+          if (openHere) { const wEnd = TT_OPEN_HOURS[d].filter(function(w) { return tMin >= w[0] && tMin < w[1]; })[0][1]; for (let m = tMin; m < Math.min(tMin + 90, wEnd); m += 10) { seatE = Math.min(seatE, ttCapAt(d, m) - ttPlaceCount(capEntries, d, m)); } }
+          seatE = Math.max(0, seatE);
           if (count === 0 && openHere && !matched.length && TT_NO_NEW_DAYS.indexOf(d) < 0) {
             const capE = ttCapAt(d, tMin);
-            capacityBadge = `<div style="font-size:11px; color:#9bb; margin-bottom:4px;">0/${capE} · ${capE}자리 여유</div>`;
+            capacityBadge = `<div style="font-size:11px; color:#9bb; margin-bottom:4px;">0/${capE} · ${seatE ? seatE + '자리 여유' : '자리 없음(뒤 시간 마감)'}</div>`;
           }
           if (count > 0) {
             const capH = ttCapAt(d, tMin);
             const over = count > capH;
-            const full = count === capH;
+            const full = count === capH || seatE === 0;
             const color = over ? '#c0392b' : (full ? '#a66' : '#888');
-            const label = over ? `초과 ${count}/${capH}` : (full ? `정원 마감 ${count}/${capH}` : `${count}/${capH} · ${capH-count}자리 여유`);
+            const label = over ? `초과 ${count}/${capH}` : (count === capH ? `정원 마감 ${count}/${capH}` : (seatE === 0 ? `${count}/${capH} · 자리 없음(뒤 시간 마감)` : `${count}/${capH} · ${seatE}자리 여유`));
             capacityBadge = `<div style="font-size:11px; color:${color}; font-weight:600; margin-bottom:4px;">${label}</div>`;
           }
           row += `<td style="border:1px solid #eee; padding:6px; vertical-align:top;${(!openHere && !matched.length && count === 0) ? ' background:#f4f4f4;' : ''}">${capacityBadge}${waitlistBadge(d, t, 11)}${matched.map(e=>{
@@ -4818,9 +4824,14 @@
         if (!isOpen(d, t)) return '<td style="border:1px solid #e0e0e0; background:#f0f0f0;"></td>';
         let mx = 0; const names = {};
         for (let m = t; m < t + 30; m += 10) { mx = Math.max(mx, concurrentCountAt(withTimeEntries, d, m)); withTimeEntries.forEach(function(e) { if (e.day === d && timeToMinutes(e.time) <= m && m < timeToMinutes(e.time) + e.duration) names[e.name] = 1; }); }
-        const capC = ttCapAt(d, t); const left = capC - mx;
+        const capC = ttCapAt(d, t);
+        // v9.137: 여유 = 이 시각에 시작해 1시간30분 동안 끝까지 비어 있는 자리(뒤 시간이 더 찬 경우 그 시간 기준). 예: 14시 1/6명이어도 15시가 5/6이면 여유 1
+        const winEndT = TT_OPEN_HOURS[d].filter(function(w) { return t >= w[0] && t < w[1]; })[0][1];
+        let seat = capC;
+        for (let m = t; m < Math.min(t + 90, winEndT); m += 10) { seat = Math.min(seat, ttCapAt(d, m) - ttPlaceCount(withTimeEntries, d, m)); }
+        const instLeft = capC - mx; const left = instLeft < 0 ? instLeft : Math.max(0, seat);
         const bg = left < 0 ? '#f8d7d3' : (left === 0 ? '#fde3c4' : (left <= 2 ? '#fff6d6' : '#e6f4ea'));
-        const label = mx === 0 ? '<span style="color:#aaa;">비어 있음</span>' : ('<b>' + mx + '</b>/' + capC + '명' + (left > 0 ? ' <span style="color:#666;">(여유 ' + left + ')</span>' : (left === 0 ? ' <b style="color:#b35c00;">마감</b>' : ' <b style="color:#c0392b;">초과</b>')));
+        const label = (mx === 0 && left === capC) ? '<span style="color:#aaa;">비어 있음</span>' : ('<b>' + mx + '</b>/' + capC + '명' + (left > 0 ? ' <span style="color:#666;">(여유 ' + left + ')</span>' : (left === 0 ? ' <b style="color:#b35c00;">마감</b>' : ' <b style="color:#c0392b;">초과</b>')));
         // 이 칸 시각에 새 수업을 시작할 수 있는지(수업 시간 내내 정원 기준): ○ 가능 · △ 30분 이하 7명째 · ✕ 정원 찬 시간과 겹침 · – 운영 시간 넘김
         const sym = { ok: ['○', '#1e6b3a'], tight: ['!', '#1a5bd8'], full: ['✕', '#c0392b'], end: ['–', '#aaa'] };
         const noNew = TT_NO_NEW_DAYS.indexOf(d) >= 0; // 신규 등록을 받지 않는 요일(월요일): 현재 인원은 그대로 보여 주되 시작은 모두 ✕
@@ -4843,7 +4854,7 @@
     const html = '<html><head><meta charset="utf-8"><title>30분 단위 시간표</title><style>@page { size: A4 portrait; margin: 0; } *{ box-sizing:border-box; } html,body{ margin:0; } body{ padding:10mm; width:210mm; font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; margin:0; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } td,th{ line-height:1.25; } @media screen { body{ padding:16px; } }</style></head><body><div id="sheet">' +
       '<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #0d6b6b; padding-bottom:5px; margin-bottom:8px;"><div><div style="font-size:10px; letter-spacing:3px; color:#999;">' + escapeHtml(vocabAcademyName()) + '</div><div style="font-size:20px; font-weight:800; color:#0d6b6b;">30분 단위 시간표 <span style="font-size:12px; font-weight:400; color:#888;">(그 시간에 수업 중인 학생 전체)</span></div></div><div style="font-size:11px; color:#888;">' + dateText + '</div></div>' +
       ttSlotTableHtml(true, withTimeEntries, cap, false) +
-      '<div style="margin-top:6px; font-size:10px; color:#777;"><span style="background:#e6f4ea; padding:1px 6px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 6px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 6px;">정원 마감</span> <span style="background:#f8d7d3; padding:1px 6px;">초과</span> <span style="background:#f0f0f0; padding:1px 6px;">수업 없는 시간</span> · 정원 ' + cap + '명(예비중·토요일 중학교 예비2학년 수업 ' + getTimetableMidCapacity() + '명) · 한 학생이 여러 칸에 걸치면 칸마다 이름이 나옵니다 · 학생 이름이 들어 있으니 상담 자리에서 학부모께 보여드리지 마세요.</div></div></body></html>';
+      '<div style="margin-top:6px; font-size:10px; color:#777;"><span style="background:#e6f4ea; padding:1px 6px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 6px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 6px;">정원 마감</span> <span style="background:#f8d7d3; padding:1px 6px;">초과</span> <span style="background:#f0f0f0; padding:1px 6px;">수업 없는 시간</span> · 정원 ' + cap + '명(예비중·토요일 중학교 예비2학년 수업 ' + getTimetableMidCapacity() + '명) · 여유는 그 시각에 시작해 1시간30분 동안 끝까지 남는 자리 · 한 학생이 여러 칸에 걸치면 칸마다 이름이 나옵니다 · 학생 이름이 들어 있으니 상담 자리에서 학부모께 보여드리지 마세요.</div></div></body></html>';
     const w = window.open('', '_blank');
     if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
     w.document.write(html); w.document.close();
@@ -4894,7 +4905,7 @@
     // 2장: 시간표 (30분 칸, 칸 안 최대 인원)
     const page2 = '<div class="pg" style="page-break-before:always; break-before:page;"><div class="in">' + head('시간표 (수업 현황)') + blockBox +
       ttSlotTableHtml(showNames, withTimeEntries, cap, false) +
-      '<div style="margin-top:10px; font-size:11.5px; color:#777; line-height:1.7;"><span style="background:#e6f4ea; padding:1px 8px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 8px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 8px;">정원 마감</span> <span style="background:#f0f0f0; padding:1px 8px;">수업 없는 시간</span><br>· 숫자는 30분 칸 안에서 동시에 수업하는 가장 많은 인원입니다. "여유"는 그 30분의 빈자리일 뿐입니다. 새 수업은 수업 시간 내내 정원이 차지 않아야 하므로, 칸 아래의 "시작 1.5h(1시간30분) · 2h(2시간)" 표시로 판단해 주세요. ○ 가능 · <b style="color:#1a5bd8;">!</b> 30분 이하만 겹쳐 7명째(상담 후 결정) · ✕ 정원 찬 시간과 겹쳐 불가(월요일은 신규 등록을 받지 않아 모두 ✕) · – 운영 시간을 넘겨 불가.' + (showNames ? '' : ' 학생 개인정보 보호를 위해 이름은 표시하지 않았습니다.') + '</div></div></div>';
+      '<div style="margin-top:10px; font-size:11.5px; color:#777; line-height:1.7;"><span style="background:#e6f4ea; padding:1px 8px;">여유 3명 이상</span> <span style="background:#fff6d6; padding:1px 8px;">여유 1~2명</span> <span style="background:#fde3c4; padding:1px 8px;">정원 마감</span> <span style="background:#f0f0f0; padding:1px 8px;">수업 없는 시간</span><br>· 앞 숫자는 30분 칸 안에서 동시에 수업하는 가장 많은 인원이고, "여유"는 그 시각에 시작해 1시간30분 동안 끝까지 남는 자리입니다. 2시간 수업은 칸 아래의 "시작 1.5h(1시간30분) · 2h(2시간)" 표시로 판단해 주세요. ○ 가능 · <b style="color:#1a5bd8;">!</b> 30분 이하만 겹쳐 7명째(상담 후 결정) · ✕ 정원 찬 시간과 겹쳐 불가(월요일은 신규 등록을 받지 않아 모두 ✕) · – 운영 시간을 넘겨 불가.' + (showNames ? '' : ' 학생 개인정보 보호를 위해 이름은 표시하지 않았습니다.') + '</div></div></div>';
     const html = '<html><head><meta charset="utf-8"><title>수업 등록 가능 시간 안내</title><style>@page { size: A4 portrait; margin: 0; } *{ box-sizing:border-box; } body{ font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; margin:0; color:#222; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .pg{ max-width:760px; margin:0 auto; padding:12mm; } @media print { .pg{ max-width:none; width:210mm; height:296mm; overflow:hidden; } } @media screen { body{ padding:16px; } .pg{ margin-bottom:30px; } }</style></head><body>' + page1 + page2 + '<script>function fit(){ var pw = Math.floor(186 / 25.4 * 96), av = Math.floor(273 / 25.4 * 96) - 8; Array.prototype.forEach.call(document.querySelectorAll(".in"), function(el) { var z = 1; for (var i = 0; i < 8; i++) { el.style.zoom = String(z); el.style.width = Math.floor(pw / z) + "px"; var h = el.getBoundingClientRect().height; if (h <= av) break; z = Math.max(0.45, z * av / h * 0.99); } }); } fit(); window.addEventListener("load", fit);<\/script></body></html>';
     const w = window.open('', '_blank');
     if (!w) { alert('팝업이 차단되어 인쇄 창을 열 수 없어요. 팝업을 허용해 주세요.'); return; }
