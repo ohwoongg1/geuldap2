@@ -2583,7 +2583,7 @@
 
 <script>
   // ===== 버전 정보 (콘솔에서 확인: APP_VERSION 또는 페이지 로드시 자동 출력) =====
-  const APP_VERSION = 'v9.140';
+  const APP_VERSION = 'v9.142';
   const APP_VERSION_LOG = [
     'v1.0 — 탭 구조 + UI 껍데기',
     'v1.1 — AI 문제 생성 + 개념 사다리',
@@ -2969,7 +2969,9 @@
     'v9.137 — [수정] 30분 단위 시간표의 여유 숫자를 그 시각에 시작해 1시간30분 동안 끝까지 남는 자리로 바꿈 예를 들어 14시에 1명이어도 15시가 5명이면 여유 1로 표시',
     'v9.138 — [수정] 시간표 화면의 큰 표도 자리 여유를 그 시각에 시작해 1시간30분 끝까지 남는 자리로 바꿈 학부모용과 상담용 1장은 이미 수업 시간 전체 기준이라 그대로',
     'v9.139 — [수정] 시간표에서 1시간30분 수업이 운영 종료 시각(평일 19시)을 넘기는 시작 칸(17시30분 이후 칸)은 여유가 있어 보이지 않도록 시작 불가로 표시 큰 표와 30분 단위 표 모두 적용',
-    'v9.140 — [변경] 평일(월~금) 운영 시작을 14시에서 13시30분으로 앞당김 시간표 큰 표 30분 단위 표 학부모용 상담용 빈 시간 찾기에서 13시30분 시작이 열림 종료는 19시 그대로'
+    'v9.140 — [변경] 평일(월~금) 운영 시작을 14시에서 13시30분으로 앞당김 시간표 큰 표 30분 단위 표 학부모용 상담용 빈 시간 찾기에서 13시30분 시작이 열림 종료는 19시 그대로',
+    'v9.141 — [추가] 특강 활동지 출석자 학부모 안내 한꺼번에 보기 — 활동 기록 위 버튼 하나로 그날 출석자 전원의 안내 문구를 학생별 칸으로 펼쳐 칸마다 복사 버튼 하나로 카톡에 붙여넣기 전체 복사도 가능',
+    'v9.142 — [추가] 특강 활동지 학부모 안내를 이미지로 만들어 바로 복사 또는 저장 — 출석 일수 오늘 낱말 수 지금까지 낱말 수 주요 사건 오늘 낱말 누적 낱말 표시 낱말 수에 따라 뜻과 예문 뜻만 2단으로 모양이 바뀌고 누적 낱말이 많으면 2쪽으로 나뉨 학원 로고 포함 안내 표와 출석자 한꺼번에 창에 이미지 버튼'
   ];
   console.log(`%c글답 학습기 ${APP_VERSION}`, 'font-weight:bold; font-size:14px; color:#0d1b4b;');
   console.groupCollapsed('%c버전 기록 (클릭해서 펼치기)', 'color:#888; font-size:11px;');
@@ -8150,6 +8152,169 @@ ${a.name}`;
     document.body.appendChild(w); document.getElementById('wsModalText').value = text;
   }
   function wsShowMsg(lid, eid) { var L = spLecture(lid), e = spEntry(lid, eid); if (!L || !e) return; wsShowText(e.name + ' 학부모 안내 (' + wsDateLabel(_wsDate) + ')', wsMessage(L, e, _wsDate)); }
+  // v9.141: 그날 출석 인정된 학생 전원의 학부모 안내를 한 화면에 학생별로 펼치고 칸마다 복사
+  function wsShowAllMsg(lid) {
+    var L = spLecture(lid); if (!L) return; var d = _wsDate || todayLocalDateStr();
+    var list = (L.enrolled || []).filter(function(e) { return wsCounts(wsRec(L, d, e.id)); });
+    var old = document.getElementById('wsModal'); if (old) old.remove();
+    var w = document.createElement('div'); w.id = 'wsModal';
+    w.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:9999; display:flex; align-items:center; justify-content:center; padding:14px;';
+    var body = list.length ? list.map(function(e, i) {
+      return '<div style="border:1px solid #cfe6d8; border-radius:8px; padding:8px; background:#f8fdfa;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;"><b>' + escapeHtml(e.name) + '</b><span><button class="btn btn-primary btn-sm" onclick="wsCopyTo(document.getElementById(\'wsAll' + i + '\').value, this)">📋 글 복사</button> <button class="btn btn-primary btn-sm" onclick="wsShowCard(\'' + L.id + '\',\'' + e.id + '\')">🖼️ 이미지</button></span></div>' +
+        '<textarea id="wsAll' + i + '" rows="7" style="width:100%; font-size:13px; line-height:1.55;"></textarea></div>';
+    }).join('') : '<div style="padding:20px; text-align:center; color:#888;">이 날짜에 출석 인정된 학생이 없어요.</div>';
+    w.innerHTML = '<div style="background:#fff; border-radius:12px; padding:16px; width:min(620px,100%); max-height:92vh; display:flex; flex-direction:column; gap:8px;"><div style="font-weight:800; font-size:16px;">출석자 학부모 안내 (' + escapeHtml(wsDateLabel(d)) + ') · ' + list.length + '명</div>' +
+      '<div style="font-size:12px; color:#666;">학생 칸의 📋 복사를 누르고 그 학부모 카톡방에 붙여 넣으세요. 칸 안에서 문구를 고쳐도 됩니다.</div>' +
+      '<div style="overflow:auto; display:flex; flex-direction:column; gap:8px; flex:1;">' + body + '</div>' +
+      '<div style="display:flex; gap:8px; justify-content:flex-end;"><button class="btn btn-secondary btn-sm" id="wsAllCopyAll">전체 한꺼번에 복사</button><button class="btn btn-secondary btn-sm" onclick="document.getElementById(\'wsModal\').remove()">닫기</button></div></div>';
+    document.body.appendChild(w);
+    list.forEach(function(e, i) { document.getElementById('wsAll' + i).value = wsMessage(L, e, d); });
+    document.getElementById('wsAllCopyAll').onclick = function() {
+      var t = list.map(function(e, i) { return '■ ' + e.name + '\n' + document.getElementById('wsAll' + i).value; }).join('\n\n──────────\n\n');
+      wsCopyTo(t, this);
+    };
+  }
+  // ===== v9.142: 특강 활동지 학부모 안내 이미지(PNG) — 복사·저장 =====
+  function wsCardHead(c, title, name, dateTxt, logoImg) {
+    c.fillStyle = '#274277'; c.fillRect(48, 48, 984, 292); c.fillStyle = '#d4af37'; c.fillRect(48, 340, 984, 8);
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    c.fillStyle = '#e2c676'; c.font = '500 26px ' + PR_SANS; var t = '글답국어독서논술학원', x = 108; for (var i = 0; i < t.length; i++) { c.fillText(t[i], x, 128); x += c.measureText(t[i]).width + 10; }
+    c.fillStyle = '#fff'; c.font = '900 62px ' + PR_SANS; c.fillText(title, 108, 212);
+    c.font = '700 30px ' + PR_SANS; var dw = c.measureText(dateTxt).width + 52;
+    prRR(c, 108, 244, dw, 58, 29); c.fillStyle = '#3a5587'; c.fill(); c.strokeStyle = '#d4af37'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = '#fff'; c.fillText(dateTxt, 134, 285);
+    c.font = '500 32px ' + PR_SANS; c.fillText(name, 108 + dw + 20, 285);
+    prRR(c, 826, 90, 150, 150, 32); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = '#e2c676'; c.lineWidth = 4; c.stroke();
+    if (logoImg) c.drawImage(logoImg, 846, 120, 110, 90);
+  }
+  function wsCardBox(c, y, h) { prRR(c, 98, y, 884, h, 26); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = '#eee4d0'; c.lineWidth = 2; c.stroke(); }
+  function wsCardChips(c, words, x, y, maxW, fs, draw) {
+    c.font = '600 ' + fs + 'px ' + PR_SANS; var cx = x, cy = y, h = fs + 14, gap = 8;
+    words.forEach(function(w) {
+      var tw = c.measureText(w).width + 26; if (cx + tw > x + maxW) { cx = x; cy += h + gap; }
+      if (draw) { prRR(c, cx, cy, tw, h, h / 2); c.fillStyle = '#eef6f0'; c.fill(); c.strokeStyle = '#cfe6d8'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#2a6b47'; c.textAlign = 'left'; c.fillText(w, cx + 13, cy + fs + 1); }
+      cx += tw + gap;
+    });
+    return cy + h - y;
+  }
+  // 오늘 낱말 박스: mode A(뜻+예문) B(뜻만) C(2단) — 반환값은 높이, draw가 true면 그림
+  function wsCardToday(c, list, y, mode, draw) {
+    var X = 124, W = 832, h = 52;
+    if (draw) { c.fillStyle = '#2f7d4f'; c.font = '700 22px ' + PR_SANS; c.fillText('오늘 새로 익힌 낱말', X, y + 38); }
+    if (mode === 'C') {
+      var cw = 400, rows = Math.ceil(list.length / 2);
+      list.forEach(function(x, i) {
+        var cx = X + (i % 2) * (cw + 32), cy = y + h + Math.floor(i / 2) * 84;
+        if (draw) { c.fillStyle = '#274277'; c.font = '800 27px ' + PR_SANS; c.fillText(x.w, cx, cy + 28); c.fillStyle = '#555'; c.font = '500 20px ' + PR_SANS; prWrap(c, x.m, cw).slice(0, 2).forEach(function(l, k) { c.fillText(l, cx, cy + 52 + k * 24); }); }
+      });
+      return h + rows * 84 + 12;
+    }
+    var yy = y + h;
+    list.forEach(function(x, i) {
+      c.font = '500 ' + (mode === 'A' ? 25 : 23) + 'px ' + PR_SANS; var ml = prWrap(c, x.m, 620);
+      var el = []; if (mode === 'A' && x.e) { c.font = '500 22px ' + PR_SANS; el = prWrap(c, x.e, 620); }
+      var rh = Math.max(46, ml.length * 32 + el.length * 29 + 18);
+      if (draw) {
+        if (i > 0) { c.strokeStyle = '#e4dac4'; c.lineWidth = 1.5; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(X, yy - 2); c.lineTo(X + W, yy - 2); c.stroke(); c.setLineDash([]); }
+        c.fillStyle = '#274277'; c.font = '800 ' + (mode === 'A' ? 30 : 27) + 'px ' + PR_SANS; c.fillText(x.w, X, yy + 32);
+        c.fillStyle = '#333'; c.font = '500 ' + (mode === 'A' ? 25 : 23) + 'px ' + PR_SANS; ml.forEach(function(l, k) { c.fillText(l, X + 210, yy + 30 + k * 32); });
+        c.fillStyle = '#888'; c.font = '500 22px ' + PR_SANS; el.forEach(function(l, k) { c.fillText(l, X + 210, yy + 30 + ml.length * 32 + 2 + k * 29); });
+      }
+      yy += rh;
+    });
+    return yy - y + 10;
+  }
+  async function wsCardBuild(L, e, date) {
+    var r = wsRec(L, date, e.id), s = wsStat(L, e.id, date), ses = wsSessions(L);
+    var today = ((r && r.words) || []).filter(function(x) { return String(x.w || '').trim(); });
+    var st = (_students || []).find(function(x) { return x.id === e.studentId; }), gk = st ? wsGradeKey(st.grade) : '';
+    var nameTxt = e.name + ' 학생' + (gk ? ' (' + gk + ')' : '');
+    try { await Promise.all(['500 26px', '700 30px', '800 30px', '900 62px'].map(function(f) { return document.fonts.load(f + ' ' + PR_SANS, '가'); })); } catch (er) {}
+    var logoImg = await new Promise(function(res) { var im = new Image(); im.onload = function() { res(im); }; im.onerror = function() { res(null); }; im.src = PR_LOGO_SRC; });
+    function base(title) {
+      var cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; var c = cv.getContext('2d');
+      var g = c.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, '#16305e'); g.addColorStop(1, '#2b4a7e'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1350);
+      c.save(); prRR(c, 48, 48, 984, 1254, 56); c.fillStyle = '#fffdf8'; c.fill(); c.clip();
+      wsCardHead(c, title, nameTxt, wsDateLabel(date), logoImg);
+      return { cv: cv, c: c };
+    }
+    function foot(c) { c.fillStyle = '#a89a74'; c.font = '500 23px ' + PR_SANS; c.textAlign = 'center'; var t = 'G E U L D A P  ·  글답국어독서논술학원'; c.fillText(t, 540, 1276); c.textAlign = 'left'; c.restore(); }
+    var LIM = 1236, pages = [];
+    // ---- 1쪽 ----
+    var p1 = base('방학특강 활동 안내'), c = p1.c, y = 372;
+    var sw = (884 - 24) / 3, stats = [['출석', s.present, '/' + ses + '일'], ['오늘 찾은 낱말', today.length, '개'], ['지금까지 찾은 낱말', s.words.length, '개']];
+    stats.forEach(function(q, i) {
+      var sx = 98 + i * (sw + 12); prRR(c, sx, y, sw, 108, 24); c.fillStyle = '#eef4ff'; c.fill(); c.strokeStyle = '#cfdcf3'; c.lineWidth = 2; c.stroke();
+      c.textAlign = 'center'; c.fillStyle = '#51638a'; c.font = '500 22px ' + PR_SANS; c.fillText(q[0], sx + sw / 2, y + 34);
+      c.font = '800 40px ' + PR_SANS; var a = String(q[1]), b = q[2]; c.font = '800 40px ' + PR_SANS; var wa = c.measureText(a).width; c.font = '700 24px ' + PR_SANS; var wb = c.measureText(b).width;
+      var sx0 = sx + sw / 2 - (wa + wb) / 2; c.textAlign = 'left'; c.fillStyle = '#274277'; c.font = '800 40px ' + PR_SANS; c.fillText(a, sx0, y + 84); c.fillStyle = '#51638a'; c.font = '700 24px ' + PR_SANS; c.fillText(b, sx0 + wa + 2, y + 84);
+    });
+    y += 108 + 14;
+    // 책·사건
+    if (r && (r.book || r.event)) {
+      c.font = '600 26px ' + PR_SANS; var evl = r.event ? prWrap(c, r.event, 836) : [], h1 = 56 + evl.length * 36 + 14;
+      wsCardBox(c, y, h1); c.fillStyle = '#2f7d4f'; c.font = '700 22px ' + PR_SANS;
+      c.fillText(L.name + (r.book ? ' · 「' + r.book + '」' : '') + ' · 오늘 읽은 부분', 124, y + 36);
+      c.fillStyle = '#222'; c.font = '600 26px ' + PR_SANS; evl.forEach(function(l, k) { c.fillText(l, 124, y + 78 + k * 36); });
+      y += h1 + 12;
+    }
+    // 오늘 낱말 — 개수에 맞는 모양
+    if (today.length) {
+      var mode = today.length <= 4 ? 'A' : (today.length <= 8 ? 'B' : 'C'), hT = wsCardToday(c, today, y, mode, false);
+      if (y + hT + 16 > LIM && mode === 'A') { mode = 'B'; hT = wsCardToday(c, today, y, mode, false); }
+      if (y + hT + 16 > LIM && mode === 'B') { mode = 'C'; hT = wsCardToday(c, today, y, mode, false); }
+      wsCardBox(c, y, hT + 6); wsCardToday(c, today, y, mode, true); y += hT + 6 + 12;
+    }
+    // 누적 낱말 — 남는 자리에 들어가면 1쪽, 아니면 2쪽
+    var allW = s.words.map(function(x) { return x.w; }), hC = 0;
+    if (allW.length) {
+      hC = 52 + wsCardChips(c, allW, 124, 0, 832, 23, false) + 16;
+      if (y + hC <= LIM) {
+        wsCardBox(c, y, hC); c.fillStyle = '#2f7d4f'; c.font = '700 22px ' + PR_SANS; c.fillText('지금까지 찾은 낱말 ' + allW.length + '개', 124, y + 36);
+        wsCardChips(c, allW, 124, y + 52, 832, 23, true); y += hC + 12; hC = 0;
+      }
+    }
+    foot(c); pages.push(p1.cv);
+    // ---- 2쪽(누적 낱말이 1쪽에 안 들어갈 때) ----
+    if (hC) {
+      var p2 = base('지금까지 찾은 낱말'), c2 = p2.c, fs = 23;
+      while (fs > 17 && 52 + wsCardChips(c2, allW, 124, 0, 832, fs, false) + 16 > LIM - 372) fs--;
+      var shown = allW, hh = 52 + wsCardChips(c2, shown, 124, 0, 832, fs, false) + 16;
+      while (hh > LIM - 372 && shown.length > 10) { shown = shown.slice(0, shown.length - 1); hh = 52 + wsCardChips(c2, shown.concat(['…']), 124, 0, 832, fs, false) + 16; }
+      var more = shown.length < allW.length ? shown.concat(['… 외 ' + (allW.length - shown.length) + '개']) : shown;
+      wsCardBox(c2, 372, Math.min(hh + 24, LIM - 372)); c2.fillStyle = '#2f7d4f'; c2.font = '700 22px ' + PR_SANS; c2.fillText('총 ' + allW.length + '개 · 출석 ' + s.present + '/' + ses + '일', 124, 408);
+      wsCardChips(c2, more, 124, 424, 832, fs, true); foot(c2); pages.push(p2.cv);
+    }
+    return pages;
+  }
+  async function wsShowCard(lid, eid) {
+    var L = spLecture(lid), e = spEntry(lid, eid); if (!L || !e) return; var d = _wsDate || todayLocalDateStr();
+    var old = document.getElementById('wsModal'); if (old) old.remove();
+    var w = document.createElement('div'); w.id = 'wsModal';
+    w.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:9999; display:flex; align-items:center; justify-content:center; padding:14px;';
+    w.innerHTML = '<div style="background:#fff; border-radius:12px; padding:16px; width:min(720px,100%); max-height:94vh; display:flex; flex-direction:column; gap:8px;"><div style="font-weight:800; font-size:16px;">' + escapeHtml(e.name) + ' 학부모 안내 이미지 (' + escapeHtml(wsDateLabel(d)) + ')</div>' +
+      '<div id="wsCardMsg" style="font-size:12px; color:#666;">이미지 만드는 중…</div><div id="wsCardBox" style="overflow:auto; flex:1; display:flex; gap:14px; flex-wrap:wrap; justify-content:center;"></div>' +
+      '<div style="display:flex; gap:8px; justify-content:flex-end;"><button class="btn btn-secondary btn-sm" onclick="document.getElementById(\'wsModal\').remove()">닫기</button></div></div>';
+    document.body.appendChild(w);
+    try {
+      var cvs = await wsCardBuild(L, e, d), box = document.getElementById('wsCardBox'); box.innerHTML = '';
+      cvs.forEach(function(cv, k) {
+        var wrap = document.createElement('div'); wrap.style.cssText = 'text-align:center; width:300px;';
+        var im = document.createElement('img'); im.src = cv.toDataURL('image/png'); im.style.cssText = 'width:300px; border:1px solid #ddd; border-radius:8px;';
+        var nm = '이미지' + (cvs.length > 1 ? ' ' + (k + 1) + '/' + cvs.length : '');
+        var bc = document.createElement('button'); bc.type = 'button'; bc.className = 'btn btn-primary btn-sm'; bc.style.margin = '6px 4px 0'; bc.textContent = '📋 복사';
+        bc.onclick = function() { cv.toBlob(function(bl) {
+          try { navigator.clipboard.write([new ClipboardItem({ 'image/png': bl })]).then(function() { bc.textContent = '✅ 복사되었습니다'; setTimeout(function() { bc.textContent = '📋 복사'; }, 2500); }).catch(function() { document.getElementById('wsCardMsg').textContent = '복사하지 못했어요. 💾 저장해서 카톡에 끌어다 놓으세요.'; }); }
+          catch (er) { document.getElementById('wsCardMsg').textContent = '이 브라우저는 이미지 복사를 지원하지 않아요. 💾 저장해서 카톡에 끌어다 놓으세요.'; }
+        }, 'image/png'); };
+        var bs = document.createElement('button'); bs.type = 'button'; bs.className = 'btn btn-secondary btn-sm'; bs.style.margin = '6px 4px 0'; bs.textContent = '💾 저장';
+        bs.onclick = function() { cv.toBlob(function(bl) { var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = e.name + '_' + d + '_특강' + (cvs.length > 1 ? (k + 1) : '') + '.png'; document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 500); }, 'image/png'); };
+        var cap = document.createElement('div'); cap.style.cssText = 'font-size:12px; color:#666; margin-top:4px;'; cap.textContent = nm;
+        wrap.appendChild(im); wrap.appendChild(cap); wrap.appendChild(bc); wrap.appendChild(bs); box.appendChild(wrap);
+      });
+      document.getElementById('wsCardMsg').textContent = '📋 복사를 누르고 카톡 대화창에 붙여넣기(Ctrl+V) 하세요. 안 되면 💾 저장한 파일을 끌어다 놓으세요.';
+    } catch (er) { document.getElementById('wsCardMsg').textContent = '이미지를 만들지 못했어요: ' + (er && er.message || er); }
+  }
   function wsShowCum(lid, eid) { var L = spLecture(lid), e = spEntry(lid, eid); if (!L || !e) return; wsShowText(e.name + ' 누적 단어장', wsCumText(L, e)); }
   // ----- 출석 상태 직접 바꾸기 -----
   function wsSetSt(lid, eid, val) {
@@ -8280,6 +8445,7 @@ ${a.name}`;
     var h = '<div style="margin-top:10px; padding:10px; background:#f4fbf7; border:1px dashed #6fbf8f; border-radius:8px;">' +
       '<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;"><b style="font-size:13px;">📖 활동 기록 날짜</b><input type="date" value="' + escapeHtml(d) + '" onchange="wsSetDate(this.value)" style="width:auto;">' +
       dates.slice(-8).map(function(x) { return '<button class="btn btn-secondary btn-sm" style="padding:1px 7px; font-size:11px;' + (x === d ? ' background:#d9f0e2;' : '') + '" onclick="wsSetDate(\'' + x + '\')">' + wsShort(x) + '</button>'; }).join('') +
+      '<button class="btn btn-primary btn-sm" onclick="wsShowAllMsg(\'' + L.id + '\')">📋 출석자 안내 한꺼번에</button>' +
       '<button class="btn btn-primary btn-sm" onclick="wsPrintDay(\'' + L.id + '\',\'all\')">🖨️ 출석자 단어장 전체 인쇄</button><span style="font-size:11px; color:#666;">출석 ' + ses + '회 중 ' + need + '회 이상 → 👑 출석왕 후보</span></div>';
     var rows = (L.enrolled || []).map(function(e) {
       var r = wsRec(L, d, e.id), s = wsStat(L, e.id), st = r ? r.st : '', nw = r ? (r.words || []).length : 0;
@@ -8289,7 +8455,7 @@ ${a.name}`;
       return '<tr style="' + (cnt ? 'background:#f1faf4;' : st ? 'background:#fff4f2;' : '') + '"><td style="padding:4px 6px;"><b>' + escapeHtml(e.name) + '</b></td><td style="padding:4px 6px;">' + sel + ' ' + okBox + '</td>' +
         '<td style="padding:4px 6px; font-size:12px;">' + escapeHtml((r && r.book) || '') + '</td><td style="padding:4px 6px; text-align:center;">' + (r ? nw + '개' : '') + '</td>' +
         '<td style="padding:4px 6px; font-size:12px;">누적 ' + s.words.length + '개 · 출석 ' + s.present + '/' + ses + (s.present >= need ? ' 👑' : '') + '</td>' +
-        '<td style="padding:4px 6px; white-space:nowrap;">' + (cnt ? '<button class="btn btn-primary btn-sm" style="padding:1px 8px;" onclick="wsShowMsg(\'' + L.id + '\',\'' + e.id + '\')">📋 학부모 안내</button> <button class="btn btn-primary btn-sm" style="padding:1px 8px;" onclick="wsPrintDay(\'' + L.id + '\',\'' + e.id + '\')">🖨️ 단어장</button> ' : '') +
+        '<td style="padding:4px 6px; white-space:nowrap;">' + (cnt ? '<button class="btn btn-primary btn-sm" style="padding:1px 8px;" onclick="wsShowMsg(\'' + L.id + '\',\'' + e.id + '\')">📋 학부모 안내</button> <button class="btn btn-primary btn-sm" style="padding:1px 8px;" onclick="wsShowCard(\'' + L.id + '\',\'' + e.id + '\')">🖼️ 이미지</button> <button class="btn btn-primary btn-sm" style="padding:1px 8px;" onclick="wsPrintDay(\'' + L.id + '\',\'' + e.id + '\')">🖨️ 단어장</button> ' : '') +
         (s.words.length ? '<button class="btn btn-secondary btn-sm" style="padding:1px 8px;" onclick="wsShowCum(\'' + L.id + '\',\'' + e.id + '\')">📚 누적</button> <button class="btn btn-secondary btn-sm" style="padding:1px 8px;" title="누적 단어장(예문 포함) 인쇄" onclick="wsPrintCum(\'' + L.id + '\',\'' + e.id + '\')">🖨️ 누적</button>' : '') + '</td></tr>';
     }).join('');
     h += '<table style="width:100%; border-collapse:collapse; font-size:13px;"><tr style="background:#e3f3ea;"><th style="padding:4px; text-align:left;">이름</th><th style="padding:4px;">' + wsShort(d) + ' 출석</th><th style="padding:4px; text-align:left;">책</th><th style="padding:4px;">단어</th><th style="padding:4px; text-align:left;">누적</th><th style="padding:4px;"></th></tr>' + (rows || '<tr><td colspan="6" style="padding:8px; color:#888;">신청한 학생이 없어요.</td></tr>') + '</table>';
